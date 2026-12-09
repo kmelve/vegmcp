@@ -100,6 +100,33 @@ export const EXTRACT = `(() => {
   return rows;
 })()`;
 
+const ROW_SELECTOR = 'a[href*="/trafikk/fjelloverganger/"] h3';
+
+/**
+ * The list may render more rows as you scroll. Scroll the last row into view
+ * (works for the window and for an inner scroll box) until the row count stays
+ * the same three times in a row, or 30 rounds at most. Same single page load.
+ */
+export async function settleList(
+  page: { evaluate: (js: string) => Promise<any>; waitForTimeout: (ms: number) => Promise<void> },
+  { maxRounds = 30, stableRounds = 3, waitMs = 700 } = {},
+): Promise<number> {
+  const step = `(() => {
+    const rows = document.querySelectorAll('${ROW_SELECTOR}');
+    rows[rows.length - 1]?.scrollIntoView({ block: 'end' });
+    window.scrollTo(0, document.body.scrollHeight);
+    return rows.length;
+  })()`;
+  let last = -1, same = 0, count = 0;
+  for (let i = 0; i < maxRounds && same < stableRounds; i++) {
+    count = await page.evaluate(step);
+    same = count === last ? same + 1 : 0;
+    last = count;
+    await page.waitForTimeout(waitMs);
+  }
+  return count;
+}
+
 export async function loadWebPassRows(url = WEB_LIST_URL): Promise<WebPassRow[]> {
   if (process.env.VERCEL) {
     throw new Error("The vegvesen.no pilot source is for local testing only and is switched off on Vercel. Use DATEX credentials there.");
@@ -116,8 +143,8 @@ export async function loadWebPassRows(url = WEB_LIST_URL): Promise<WebPassRow[]>
     const context = await browser.newContext({ userAgent: WEB_USER_AGENT, locale: "nb-NO" });
     const page = await context.newPage();
     await page.goto(url, { waitUntil: "domcontentloaded", timeout: 45_000 });
-    await page.waitForSelector('a[href*="/trafikk/fjelloverganger/"] h3', { timeout: 45_000 });
-    await page.waitForTimeout(1500); // let the full list render
+    await page.waitForSelector(ROW_SELECTOR, { timeout: 45_000 });
+    await settleList(page);
     const rows: WebPassRow[] = await page.evaluate(EXTRACT);
     if (!rows.length) throw new Error("vegvesen.no showed no mountain passes; the page layout may have changed.");
     return rows;

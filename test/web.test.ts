@@ -71,3 +71,18 @@ test("pilot source refuses to run on Vercel", async () => {
     delete process.env.VERCEL;
   }
 });
+
+test("settleList scrolls until the row count stops growing", async () => {
+  const counts = [40, 70, 95, 107, 107, 107, 107, 107];
+  let i = 0, waits = 0;
+  const page = {
+    evaluate: async () => counts[Math.min(i++, counts.length - 1)],
+    waitForTimeout: async () => { waits++; },
+  };
+  assert.equal(await w.settleList(page, { waitMs: 0 }), 107);
+  assert.equal(i, 7); // 4 growing reads, then 3 unchanged
+  const stuck = { evaluate: async () => waits++, waitForTimeout: async () => {} };
+  waits = 0;
+  await w.settleList(stuck, { maxRounds: 5, waitMs: 0 });
+  assert.equal(waits, 5); // capped
+});
