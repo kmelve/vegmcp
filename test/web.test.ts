@@ -81,7 +81,7 @@ test("pilot source finds passes outside the curated list", async () => {
 test("pilot source refuses to run on Vercel", async () => {
   process.env.VERCEL = "1";
   try {
-    await assert.rejects(w.loadWebPassRows(), /local testing only/);
+    await assert.rejects(w.loadWebPassRows(), /never on Vercel/);
   } finally {
     delete process.env.VERCEL;
   }
@@ -120,4 +120,10 @@ test("passCentres reads lon/lat centre points and addCentres attaches them by id
   assert.equal(rows[0].lon, 7.65247798);
   assert.equal("lat" in rows[1], false);
   assert.equal(passCentres(null).size, 0);
+});
+
+test("the tunnel extractor reads tunnel cards the same way as pass cards", async () => {
+  const { EXTRACT_TUNNELS, WEB_TUNNEL_URL } = await import("../agent/lib/web-source");
+  assert.match(EXTRACT_TUNNELS, /\/trafikk\/tunneler\//);
+  assert.match(WEB_TUNNEL_URL, /layers=tun$/);
 });

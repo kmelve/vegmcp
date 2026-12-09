@@ -20,6 +20,8 @@ import { normaliseRoad } from "./roads";
 import type { Effect, RoadMessage } from "./situations";
 
 export const WEB_LIST_URL = "https://www.vegvesen.no/trafikk/hvaskjer?layers=fo";
+/** The same traffic page with the tunnel layer: vegvesen.no's selected tunnels and their status. */
+export const WEB_TUNNEL_URL = "https://www.vegvesen.no/trafikk/hvaskjer?layers=tun";
 export const WEB_USER_AGENT =
   "vegmcp-pilot/0.1 (local test; low-rate read of public vegvesen.no traffic pages)";
 
@@ -34,9 +36,24 @@ export const PILOT_MAX_AGE_MS = 45 * 60_000;
 
 export interface PilotSnapshot {
   v: 1;
-  fetchedAt: number; // when the page was read
-  source: string; // the page that was read
+  fetchedAt: number; // when the pass page was read
+  source: string; // the pass page that was read
   rows: WebPassRow[];
+  // Tunnels, read from a second page in the same round. Missing if never read.
+  tunnelsFetchedAt?: number; // when the tunnel page was last read successfully
+  tunnelSource?: string;
+  tunnels?: WebTunnelRow[];
+}
+
+export interface WebTunnelRow {
+  id: string; // vegvesen.no tunnel page id
+  name: string; // e.g. "Oslofjordtunnelen"
+  road: string; // as shown, e.g. "E134"
+  status: string; // as shown, e.g. "Åpen", "Stengt"
+  notes: string[]; // further lines on the card, Norwegian as published
+  url: string; // the tunnel's page on vegvesen.no
+  lat?: number;
+  lon?: number;
 }
 
 /** One row of the pass list as the page shows it. */
@@ -53,6 +70,7 @@ export interface WebPassRow {
 // The pass list page loads its map data from this address. We read the response the
 // page already receives; we make no extra request.
 const PASS_GEO_URL = /\/fjelloverganger-backend\.atlas\.vegvesen\.no\/v\d+\/fjelloverganger(\?|$)/;
+const TUNNEL_GEO_URL = /\/fjelloverganger-backend\.atlas\.vegvesen\.no\/v\d+\/tunneler(\?|$)/;
 
 /** Centre points by vegvesen.no pass id, from the page's map data (GeoJSON, lon/lat). */
 export function passCentres(geo: unknown): Map<string, [number, number]> {
@@ -69,7 +87,7 @@ export function passCentres(geo: unknown): Map<string, [number, number]> {
   return out;
 }
 
-export function addCentres(rows: WebPassRow[], centres: Map<string, [number, number]>): WebPassRow[] {
+export function addCentres<R extends { id: string }>(rows: R[], centres: Map<string, [number, number]>): (R & { lat?: number; lon?: number })[] {
   return rows.map((r) => {
     const c = centres.get(r.id);
     return c ? { ...r, lat: c[0], lon: c[1] } : r;
@@ -131,10 +149,10 @@ export function webPassesToMessages(passes: WebPass[]): RoadMessage[] {
 }
 
 /** Runs inside the page. Kept as plain JS so the browser can execute it. */
-export const EXTRACT = `(() => {
+const extractFor = (kind: string) => `(() => {
   const rows = [];
-  for (const a of document.querySelectorAll('a[href*="/trafikk/fjelloverganger/"]')) {
-    const m = a.getAttribute('href').match(/fjelloverganger\\/(\\d+)/);
+  for (const a of document.querySelectorAll('a[href*="/trafikk/${kind}/"]')) {
+    const m = a.getAttribute('href').match(/${kind}\\/(\\d+)/);
     const h = a.querySelector('h3');
     if (!m || !h) continue;
     const clean = (t) => (t || '').replace(/\\s+/g, ' ').trim();
@@ -144,8 +162,11 @@ export const EXTRACT = `(() => {
   }
   return rows;
 })()`;
+export const EXTRACT = extractFor("fjelloverganger");
+export const EXTRACT_TUNNELS = extractFor("tunneler");
 
-const ROW_SELECTOR = 'a[href*="/trafikk/fjelloverganger/"] h3';
+const rowSelector = (kind: string) => `a[href*="/trafikk/${kind}/"] h3`;
+const ROW_SELECTOR = rowSelector("fjelloverganger");
 
 /**
  * The list may render more rows as you scroll. Scroll the last row into view
@@ -154,10 +175,10 @@ const ROW_SELECTOR = 'a[href*="/trafikk/fjelloverganger/"] h3';
  */
 export async function settleList(
   page: { evaluate: (js: string) => Promise<any>; waitForTimeout: (ms: number) => Promise<void> },
-  { maxRounds = 30, stableRounds = 3, waitMs = 700 } = {},
+  { maxRounds = 30, stableRounds = 3, waitMs = 700, selector = ROW_SELECTOR } = {},
 ): Promise<number> {
   const step = `(() => {
-    const rows = document.querySelectorAll('${ROW_SELECTOR}');
+    const rows = document.querySelectorAll('${selector}');
     rows[rows.length - 1]?.scrollIntoView({ block: 'end' });
     window.scrollTo(0, document.body.scrollHeight);
     return rows.length;
@@ -172,9 +193,16 @@ export async function settleList(
   return count;
 }
 
-export async function loadWebPassRows(url = WEB_LIST_URL): Promise<WebPassRow[]> {
+interface Layer { url: string; kind: string; geo: RegExp; what: string }
+const LAYERS = {
+  passes: { url: WEB_LIST_URL, kind: "fjelloverganger", geo: PASS_GEO_URL, what: "mountain passes" },
+  tunnels: { url: WEB_TUNNEL_URL, kind: "tunneler", geo: TUNNEL_GEO_URL, what: "tunnels" },
+} satisfies Record<string, Layer>;
+
+/** One read of a vegvesen.no traffic list page: the rows it shows, with centre points from the map data the page loads. */
+async function loadLayer(layer: Layer, url = layer.url): Promise<(WebPassRow & { lat?: number; lon?: number })[]> {
   if (process.env.VERCEL) {
-    throw new Error("The vegvesen.no pilot source is for local testing only and is switched off on Vercel. Use DATEX credentials there.");
+    throw new Error("The vegvesen.no pilot reader runs only on the Mac mini, never on Vercel.");
   }
   const name = "playwright";
   let pw: any;
@@ -189,16 +217,26 @@ export async function loadWebPassRows(url = WEB_LIST_URL): Promise<WebPassRow[]>
     const page = await context.newPage();
     let geo: Promise<unknown> | undefined;
     page.on("response", (res: any) => {
-      if (!geo && PASS_GEO_URL.test(res.url()) && res.ok()) geo = res.json().catch(() => null);
+      if (!geo && layer.geo.test(res.url()) && res.ok()) geo = res.json().catch(() => null);
     });
+    const selector = rowSelector(layer.kind);
     await page.goto(url, { waitUntil: "domcontentloaded", timeout: 45_000 });
-    await page.waitForSelector(ROW_SELECTOR, { timeout: 45_000 });
-    await settleList(page);
-    const rows: WebPassRow[] = await page.evaluate(EXTRACT);
-    if (!rows.length) throw new Error("vegvesen.no showed no mountain passes; the page layout may have changed.");
+    await page.waitForSelector(selector, { timeout: 45_000 });
+    await settleList(page, { selector });
+    const rows: WebPassRow[] = await page.evaluate(extractFor(layer.kind));
+    if (!rows.length) throw new Error(`vegvesen.no showed no ${layer.what}; the page layout may have changed.`);
     // Positions are a bonus: without them the rows are still published.
     return addCentres(rows, passCentres(geo ? await geo : null));
   } finally {
     await browser.close();
   }
+}
+
+export function loadWebPassRows(url = WEB_LIST_URL): Promise<WebPassRow[]> {
+  return loadLayer(LAYERS.passes, url);
+}
+
+export async function loadWebTunnelRows(): Promise<WebTunnelRow[]> {
+  const rows = await loadLayer(LAYERS.tunnels);
+  return rows.map((r) => ({ ...r, url: `https://www.vegvesen.no/trafikk/tunneler/${r.id}` }));
 }
