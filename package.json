@@ -19,7 +19,8 @@
     "smoke": "node --env-file=.env --import tsx scripts/smoke.ts",
     "dev:demo": "VEGMCP_DEMO=1 eve dev",
     "smoke:web": "VEGMCP_SOURCE=web node --import tsx scripts/web-smoke.ts",
-    "dev:web": "VEGMCP_SOURCE=web eve dev"
+    "dev:web": "VEGMCP_SOURCE=web eve dev",
+    "diagnose:web": "VEGMCP_SOURCE=web node --import tsx scripts/web-diagnose.ts"
   },
   "dependencies": {
     "@vercel/connect": "2.9.2",
