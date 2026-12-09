@@ -1,10 +1,11 @@
 ---
-import { copy, type Lang } from "../content/copy";
+import { copy, PASS_NAMES, type Lang } from "../content/copy";
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const t = copy[lang];
+const other: Lang = lang === "nb" ? "en" : "nb";
 const mcpUrl = new URL("/mcp", Astro.site).toString();
-const c = t.clients;
+const d = t.dev;
 // Install links, built from the server address at build time.
 const cursorHref = `cursor://anysphere.cursor-deeplink/mcp/install?name=vegmcp&config=${encodeURIComponent(Buffer.from(JSON.stringify({ url: mcpUrl })).toString("base64"))}`;
 const vscodeHref = `vscode:mcp/install?${encodeURIComponent(JSON.stringify({ name: "vegmcp", type: "http", url: mcpUrl }))}`;
@@ -16,129 +17,227 @@ const cmds = {
   many: `npx add-mcp ${mcpUrl}`,
   other: JSON.stringify({ mcpServers: { vegmcp: { type: "http", url: mcpUrl } } }, null, 2),
 };
+const devCmds: [keyof typeof d, string | null, string | null][] = [
+  ["claudeCode", cmds.claudeCode, null],
+  ["cursor", null, cursorHref],
+  ["vscode", cmds.vscode, vscodeHref],
+  ["codex", cmds.codex, null],
+  ["gemini", cmds.gemini, null],
+  ["many", cmds.many, null],
+  ["other", cmds.other, null],
+];
 ---
 <!doctype html>
 <html lang={t.lang}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0f2a3d" />
     <title>{t.title}</title>
     <meta name="description" content={t.description} />
     <meta name="robots" content="noindex" />
+    <meta property="og:title" content={t.title} />
+    <meta property="og:description" content={t.description} />
+    <meta property="og:locale" content={lang === "nb" ? "nb_NO" : "en_GB"} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="alternate" hreflang="nb" href={new URL("/", Astro.site)} />
     <link rel="alternate" hreflang="en" href={new URL("/en/", Astro.site)} />
+    <link rel="alternate" hreflang="x-default" href={new URL("/", Astro.site)} />
     <style is:global>
-      :root { --ink:#0f2a3d; --muted:#4b6070; --line:#d8e2e8; --bg:#f6f9fb; --accent:#f5b700; --card:#fff; }
+      :root {
+        --ink: #0f2a3d; --ink-2: #163a54; --muted: #4b6070; --line: #d8e2e8; --bg: #f6f9fb;
+        --card: #fff; --sign: #f5b700; --snow: #eef4f8; --closed: #c0392b; --open: #1e7d4f;
+      }
       * { box-sizing: border-box; }
-      body { margin:0; font: 17px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); background:var(--bg); }
-      main { max-width: 760px; margin: 0 auto; padding: 24px 20px 64px; }
-      header { display:flex; justify-content:space-between; align-items:center; padding: 8px 0 32px; }
-      .brand { font-weight:700; display:flex; gap:10px; align-items:center; }
-      .badge { font-size:12px; font-weight:600; border:1px solid var(--line); border-radius:99px; padding:2px 10px; color:var(--muted); }
-      h1 { font-size: clamp(30px, 5vw, 44px); line-height:1.1; margin: 0 0 16px; }
-      h2 { font-size: 22px; margin: 48px 0 12px; }
-      h3 { font-size: 17px; margin: 20px 0 6px; }
-      .lead { font-size: 19px; color: var(--muted); }
-      pre { background: var(--ink); color:#e8f1f6; padding: 14px 16px; border-radius: 10px; overflow-x:auto; font-size:14px; }
-      code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
-      .tools { display:grid; gap:10px; padding:0; list-style:none; }
-      .tools li { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 14px; }
-      .tools code { font-weight:600; }
-      .prompts li { margin: 6px 0; }
-      .note { border-left: 4px solid var(--accent); padding: 4px 0 4px 14px; color: var(--muted); }
-      footer { margin-top: 56px; padding-top: 20px; border-top:1px solid var(--line); color:var(--muted); font-size:15px; }
+      html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+      body { margin: 0; font: 17px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }
       a { color: inherit; }
-      .url { display:flex; flex-wrap:wrap; gap:10px; align-items:center; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px 14px; margin: 16px 0 24px; }
-      .url span { color:var(--muted); font-size:14px; }
-      .url code { font-weight:600; word-break: break-all; flex:1; }
-      .clients { display:grid; gap:14px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
-      .client { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px; min-width:0; }
-      .client.wide { grid-column: 1 / -1; }
-      .client h3 { margin:0; }
-      .client .sub { margin: 2px 0 10px; color:var(--muted); font-size:14px; }
-      .client ol { margin:0; padding-left: 20px; font-size:15px; }
-      .client pre { margin:0; font-size:13px; white-space: pre-wrap; word-break: break-all; }
-      .cmd { position:relative; margin-top:10px; }
-      .cmd .copy { position:absolute; top:6px; right:6px; }
-      .copy { font: 600 13px/1 ui-sans-serif, system-ui, sans-serif; border:1px solid var(--line); background:#fff; color:var(--ink); border-radius:6px; padding:6px 10px; cursor:pointer; }
-      .btn { display:inline-block; background:var(--accent); color:var(--ink); font-weight:700; text-decoration:none; border-radius:8px; padding:9px 14px; }
+      .wrap { max-width: 960px; margin: 0 auto; padding: 0 20px; }
+      code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+      /* hero */
+      .hero { background: linear-gradient(180deg, var(--ink) 0%, var(--ink-2) 100%); color: #fff; position: relative; overflow: hidden; }
+      .hero::after { content: ""; position: absolute; inset: auto 0 0 0; height: 90px; background: var(--bg);
+        clip-path: polygon(0 70%, 12% 35%, 22% 55%, 36% 10%, 48% 48%, 60% 22%, 74% 60%, 86% 30%, 100% 55%, 100% 100%, 0 100%); }
+      .top { display: flex; justify-content: space-between; align-items: center; padding: 16px 0; }
+      .brand { font-weight: 800; display: flex; gap: 10px; align-items: center; text-decoration: none; letter-spacing: -.01em; }
+      .badge { font-size: 12px; font-weight: 600; border: 1px solid rgba(255,255,255,.35); border-radius: 99px; padding: 2px 10px; }
+      .lang { text-decoration: none; font-weight: 600; border: 1px solid rgba(255,255,255,.35); border-radius: 99px; padding: 6px 12px; font-size: 15px; }
+      .hero-grid { display: grid; gap: 28px; padding: 24px 0 120px; align-items: center; }
+      @media (min-width: 860px) { .hero-grid { grid-template-columns: 1.05fr 1fr; padding-top: 40px; } }
+      h1 { font-size: clamp(32px, 7vw, 50px); line-height: 1.07; margin: 0 0 16px; letter-spacing: -.02em; }
+      .lead { font-size: 19px; color: #cfdde7; margin: 0 0 24px; }
+      .ctas { display: flex; flex-wrap: wrap; gap: 10px; }
+      .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 18px; border-radius: 10px; font-weight: 700; text-decoration: none; }
+      .btn.primary { background: var(--sign); color: var(--ink); }
+      .btn.ghost { border: 1px solid rgba(255,255,255,.4); color: #fff; }
+
+      /* example chat */
+      .chat { background: var(--snow); color: var(--ink); border-radius: 16px; padding: 16px; box-shadow: 0 20px 50px rgba(0,0,0,.25); position: relative; z-index: 1; }
+      .chat .label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 10px; }
+      .bubble { border-radius: 14px; padding: 10px 14px; margin: 8px 0; max-width: 92%; font-size: 16px; }
+      .bubble.you { background: var(--ink); color: #fff; margin-left: auto; border-bottom-right-radius: 4px; }
+      .bubble.ai { background: #fff; border: 1px solid var(--line); border-bottom-left-radius: 4px; }
+      .bubble p { margin: 0 0 8px; } .bubble p:last-child { margin: 0; }
+      .msg { border-left: 4px solid var(--closed); background: #fbeeec; border-radius: 6px; padding: 8px 10px; margin: 8px 0; }
+      .msg strong { display: block; font-size: 14px; }
+      .msg span { display: block; font-size: 15px; }
+      .msg small { color: var(--muted); font-size: 12px; }
+
+      /* sections */
+      section.block { padding: 40px 0 8px; }
+      h2 { font-size: clamp(24px, 4.5vw, 32px); line-height: 1.15; margin: 0 0 10px; letter-spacing: -.01em; }
+      h3 { font-size: 18px; margin: 0 0 6px; }
+      .sub { color: var(--muted); margin: 0 0 20px; max-width: 640px; }
+      .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+      .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+      .card p { margin: 0; color: var(--muted); font-size: 16px; }
+      .who .card { border-top: 4px solid var(--sign); }
+
+      .prompts { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+      .prompts li { display: flex; gap: 10px; align-items: center; justify-content: space-between; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 10px 10px 16px; }
+      .prompts q { quotes: "«" "»"; font-size: 16px; }
+
+      .url { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; background: var(--ink); color: #fff; border-radius: 14px; padding: 12px 14px; margin: 0 0 16px; }
+      .url span { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--sign); }
+      .url code { font-weight: 600; word-break: break-all; flex: 1 1 220px; font-size: 16px; }
+      .copy { font: 700 14px/1 ui-sans-serif, system-ui, sans-serif; border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 8px; min-height: 40px; padding: 0 14px; cursor: pointer; flex: none; }
+      .url .copy { background: var(--sign); border-color: var(--sign); }
+
+      details.app { background: var(--card); border: 1px solid var(--line); border-radius: 12px; margin: 0 0 10px; }
+      details.app summary { list-style: none; cursor: pointer; padding: 14px 16px; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; min-height: 52px; }
+      details.app summary::-webkit-details-marker { display: none; }
+      details.app summary::after { content: "+"; font-weight: 700; font-size: 20px; color: var(--muted); }
+      details.app[open] summary::after { content: "–"; }
+      details.app summary b { font-size: 18px; }
+      details.app summary small { color: var(--muted); font-size: 14px; flex: 1; }
+      details.app .body { padding: 0 16px 14px; }
+      details.app ol { margin: 0; padding-left: 20px; }
+      details.app li { margin: 4px 0; }
+      .dev { margin-top: 24px; }
+      .dev > summary { font-weight: 700; font-size: 18px; }
+      pre { background: var(--ink); color: #e8f1f6; padding: 12px 14px; border-radius: 10px; overflow-x: auto; font-size: 13px; white-space: pre-wrap; word-break: break-all; margin: 8px 0 0; }
+      .cmd { display: grid; gap: 8px; margin-top: 8px; }
+      .cmd .copy { justify-self: start; }
+      .addbtn { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 8px; background: var(--sign); color: var(--ink); font-weight: 700; text-decoration: none; margin-top: 8px; }
+
+      .passes { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 0; }
+      .passes li { background: var(--card); border: 1px solid var(--line); border-radius: 99px; padding: 6px 12px; font-size: 15px; }
+
+      details.faq { border-bottom: 1px solid var(--line); }
+      details.faq summary { cursor: pointer; font-weight: 700; padding: 14px 0; min-height: 48px; }
+      details.faq p { margin: 0 0 14px; color: var(--muted); }
+
+      .safety { margin: 32px 0 0; background: #fff8e1; border: 1px solid #f1d98a; border-left: 6px solid var(--sign); border-radius: 12px; padding: 14px 16px; }
+      footer { margin-top: 48px; padding: 24px 0 40px; border-top: 1px solid var(--line); color: var(--muted); font-size: 15px; }
+      footer p { margin: 0 0 8px; }
     </style>
   </head>
   <body>
-    <main>
-      <header>
-        <span class="brand"><img src="/favicon.svg" width="28" height="28" alt="" /> vegmcp <span class="badge">{t.badge}</span></span>
-        <a href={t.switchHref} hreflang={lang === "nb" ? "en" : "nb"}>{t.switchLabel}</a>
-      </header>
-
-      <h1>{t.h1}</h1>
-      <p class="lead">{t.lead}</p>
-
-      <h2>{t.installH}</h2>
-      <p>{t.installLead}</p>
-      <div class="url">
-        <span>{t.urlLabel}</span>
-        <code>{mcpUrl}</code>
-        <button type="button" class="copy" data-copy={mcpUrl}>{t.copy}</button>
+    <header class="hero">
+      <div class="wrap">
+        <div class="top">
+          <a class="brand" href={lang === "nb" ? "/" : "/en/"}><img src="/favicon.svg" width="28" height="28" alt="" /> vegmcp <span class="badge">{t.badge}</span></a>
+          <a class="lang" href={t.switchHref} hreflang={other} lang={other}>{t.switchLabel}</a>
+        </div>
+        <div class="hero-grid">
+          <div>
+            <h1>{t.h1}</h1>
+            <p class="lead">{t.lead}</p>
+            <div class="ctas">
+              <a class="btn primary" href="#install">{t.ctaPrimary}</a>
+              <a class="btn ghost" href="#ask">{t.ctaSecondary}</a>
+            </div>
+          </div>
+          <figure class="chat" aria-label={t.example.label}>
+            <p class="label">{t.example.label}</p>
+            <div class="bubble you">{t.example.you}</div>
+            <div class="bubble ai">
+              <p>{t.example.before}</p>
+              <div class="msg" lang="nb">
+                <strong>{t.example.road}</strong>
+                <span>{t.example.message}</span>
+                <small>{t.example.source}</small>
+              </div>
+              <p>{t.example.after}</p>
+            </div>
+          </figure>
+        </div>
       </div>
+    </header>
 
-      <div class="clients">
-        <section class="client" id="claude">
-          <h3>{c.claude.name}</h3><p class="sub">{c.claude.note}</p>
-          <ol>{c.claude.steps.map((x) => <li>{x}</li>)}</ol>
-        </section>
-        <section class="client" id="chatgpt">
-          <h3>{c.chatgpt.name}</h3><p class="sub">{c.chatgpt.note}</p>
-          <ol>{c.chatgpt.steps.map((x) => <li>{x}</li>)}</ol>
-        </section>
-        <section class="client" id="claude-code">
-          <h3>{c.claudeCode.name}</h3><p class="sub">{c.claudeCode.note}</p>
-          <div class="cmd"><pre><code>{cmds.claudeCode}</code></pre><button type="button" class="copy" data-copy={cmds.claudeCode}>{t.copy}</button></div>
-        </section>
-        <section class="client" id="cursor">
-          <h3>{c.cursor.name}</h3><p class="sub">{c.cursor.note}</p>
-          <a class="btn" href={cursorHref}>{t.openIn} Cursor</a>
-        </section>
-        <section class="client" id="vscode">
-          <h3>{c.vscode.name}</h3><p class="sub">{c.vscode.note}</p>
-          <a class="btn" href={vscodeHref}>{t.openIn} VS Code</a>
-          <div class="cmd"><pre><code>{cmds.vscode}</code></pre><button type="button" class="copy" data-copy={cmds.vscode}>{t.copy}</button></div>
-        </section>
-        <section class="client" id="codex">
-          <h3>{c.codex.name}</h3><p class="sub">{c.codex.note}</p>
-          <div class="cmd"><pre><code>{cmds.codex}</code></pre><button type="button" class="copy" data-copy={cmds.codex}>{t.copy}</button></div>
-        </section>
-        <section class="client" id="gemini">
-          <h3>{c.gemini.name}</h3><p class="sub">{c.gemini.note}</p>
-          <div class="cmd"><pre><code>{cmds.gemini}</code></pre><button type="button" class="copy" data-copy={cmds.gemini}>{t.copy}</button></div>
-        </section>
-        <section class="client" id="many">
-          <h3>{c.many.name}</h3><p class="sub">{c.many.note}</p>
-          <div class="cmd"><pre><code>{cmds.many}</code></pre><button type="button" class="copy" data-copy={cmds.many}>{t.copy}</button></div>
-        </section>
-        <section class="client wide" id="other">
-          <h3>{c.other.name}</h3><p class="sub">{c.other.note}</p>
-          <div class="cmd"><pre><code>{cmds.other}</code></pre><button type="button" class="copy" data-copy={cmds.other}>{t.copy}</button></div>
-        </section>
-      </div>
+    <main class="wrap">
+      <section class="block who" id="who">
+        <h2>{t.whoH}</h2>
+        <div class="grid">
+          {t.who.map((c) => <div class="card"><h3>{c.title}</h3><p>{c.text}</p></div>)}
+        </div>
+      </section>
 
-      <h2>{t.toolsH}</h2>
-      <ul class="tools">
-        {t.tools.map(([name, text]) => <li><code>{name}</code><br />{text}</li>)}
-      </ul>
+      <section class="block" id="ask">
+        <h2>{t.askH}</h2>
+        <p class="sub">{t.askLead}</p>
+        <ul class="prompts">
+          {t.prompts.map((p) => <li><q>{p}</q><button type="button" class="copy" data-copy={p}>{t.copy}</button></li>)}
+        </ul>
+      </section>
 
-      <h2>{t.promptsH}</h2>
-      <ul class="prompts">{t.prompts.map((p) => <li>“{p}”</li>)}</ul>
+      <section class="block" id="install">
+        <h2>{t.installH}</h2>
+        <p class="sub">{t.installLead}</p>
+        <div class="url">
+          <span>{t.urlLabel}</span>
+          <code>{mcpUrl}</code>
+          <button type="button" class="copy" data-copy={mcpUrl}>{t.copy}</button>
+        </div>
+        {t.apps.map((a, i) => (
+          <details class="app" id={a.id} open={i === 0}>
+            <summary><b>{a.name}</b><small>{a.note}</small></summary>
+            <div class="body"><ol>{a.steps.map((s) => <li>{s}</li>)}</ol></div>
+          </details>
+        ))}
+        <details class="app dev">
+          <summary><b>{t.devH}</b></summary>
+          <div class="body">
+            <p class="sub">{t.devLead}</p>
+            {devCmds.map(([key, cmd, href]) => (
+              <details class="app" id={`dev-${key}`}>
+                <summary><b>{d[key].name}</b><small>{d[key].note}</small></summary>
+                <div class="body">
+                  {href && <a class="addbtn" href={href}>{t.openIn} {d[key].name}</a>}
+                  {cmd && <div class="cmd"><pre><code>{cmd}</code></pre><button type="button" class="copy" data-copy={cmd}>{t.copy}</button></div>}
+                </div>
+              </details>
+            ))}
+          </div>
+        </details>
+      </section>
 
-      <h2>{t.caveatH}</h2>
-      {t.caveats.map((c) => <p class="note">{c}</p>)}
+      <section class="block" id="knows">
+        <h2>{t.knowsH}</h2>
+        <div class="grid">
+          {t.knows.map((c) => <div class="card"><h3>{c.title}</h3><p>{c.text}</p></div>)}
+        </div>
+      </section>
+
+      <section class="block" id="passes">
+        <h2>{t.passesH}</h2>
+        <p class="sub">{t.passesLead}</p>
+        <ul class="passes" lang="nb">{PASS_NAMES.map((n) => <li>{n}</li>)}</ul>
+      </section>
+
+      <section class="block" id="faq">
+        <h2>{t.faqH}</h2>
+        {t.faq.map(([q, a]) => <details class="faq"><summary>{q}</summary><p>{a}</p></details>)}
+        <p class="safety">{t.safety}</p>
+      </section>
 
       <footer>
         <p><strong>{t.creditH}.</strong> {t.credit}</p>
         <p>{t.built}</p>
       </footer>
     </main>
+
     <script is:inline define:vars={{ copied: t.copied }}>
       document.querySelectorAll("button.copy").forEach((b) => {
         const label = b.textContent;
