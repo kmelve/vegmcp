@@ -10,6 +10,9 @@ export default await withEve({
     },
   },
   routes: [
+    // Discovery files (MCP server card spec): set their media types, then fall through to the site.
+    { src: "^/\\.well-known/ai-catalog\\.json$", headers: { "content-type": "application/ai-catalog+json", "access-control-allow-origin": "*" }, continue: true },
+    { src: "^/mcp/server-card$", headers: { "content-type": "application/mcp-server-card+json", "access-control-allow-origin": "*" }, continue: true },
     { src: "^/mcp$", destination: { type: "service", service: "eve" } },
     { src: "^(.*)$", destination: { type: "service", service: "web" } },
   ],

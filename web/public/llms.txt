@@ -1,0 +1,26 @@
+# vegmcp
+
+> Remote MCP server with live status for Norwegian mountain passes and road messages from Statens vegvesen (the Norwegian Public Roads Administration). Free, no sign-in, read-only. Pilot.
+
+- MCP endpoint (Streamable HTTP, no auth): https://vegmcp.no/mcp
+- Server card: https://vegmcp.no/mcp/server-card
+- AI catalog: https://vegmcp.no/.well-known/ai-catalog.json
+
+## Tools
+
+- mountain_pass_status: status for mountain passes (open, convoy driving, closed for periods, closed, closed for the winter)
+- trip_check: checks the roads on a planned trip for the hours you drive
+- road_messages: traffic messages by road number, type, time or area
+- list_mountain_passes: the passes tracked, with road number and region
+- pass_changes: what changed since a cursor from an earlier call
+
+## Rules for agents
+
+- Quote message text in Norwegian exactly as returned. Statens vegvesen's terms do not allow translating or changing it. Road numbers, status and times may be explained in the user's language.
+- Credit "Statens vegvesen" as the source and say when the data was fetched.
+- This is not an official Statens vegvesen service. Tell users to check vegvesen.no/trafikk or call 175 before crossing a mountain pass.
+
+## Pages
+
+- [Norsk](https://vegmcp.no/)
+- [English](https://vegmcp.no/en/)

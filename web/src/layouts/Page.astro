@@ -5,6 +5,21 @@ const { lang } = Astro.props;
 const t = copy[lang];
 const other: Lang = lang === "nb" ? "en" : "nb";
 const mcpUrl = new URL("/mcp", Astro.site).toString();
+const pageUrl = new URL(lang === "nb" ? "/" : "/en/", Astro.site).toString();
+const ogImage = new URL(`/og-${lang}.png`, Astro.site).toString();
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  name: "vegmcp",
+  url: pageUrl,
+  inLanguage: lang === "nb" ? "nb-NO" : "en",
+  description: t.description,
+  applicationCategory: "TravelApplication",
+  operatingSystem: "Any",
+  isAccessibleForFree: true,
+  offers: { "@type": "Offer", price: "0", priceCurrency: "NOK" },
+  image: ogImage,
+};
 const d = t.dev;
 // Install links, built from the server address at build time.
 const cursorHref = `cursor://anysphere.cursor-deeplink/mcp/install?name=vegmcp&config=${encodeURIComponent(Buffer.from(JSON.stringify({ url: mcpUrl })).toString("base64"))}`;
@@ -36,10 +51,26 @@ const devCmds: [keyof typeof d, string | null, string | null][] = [
     <title>{t.title}</title>
     <meta name="description" content={t.description} />
     <meta name="robots" content="noindex" />
+    <link rel="canonical" href={pageUrl} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="vegmcp" />
+    <meta property="og:url" content={pageUrl} />
     <meta property="og:title" content={t.title} />
     <meta property="og:description" content={t.description} />
     <meta property="og:locale" content={lang === "nb" ? "nb_NO" : "en_GB"} />
+    <meta property="og:locale:alternate" content={lang === "nb" ? "en_GB" : "nb_NO"} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={t.h1} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={t.title} />
+    <meta name="twitter:description" content={t.description} />
+    <meta name="twitter:image" content={ogImage} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="alternate" type="application/ai-catalog+json" href="/.well-known/ai-catalog.json" />
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
     <link rel="alternate" hreflang="nb" href={new URL("/", Astro.site)} />
     <link rel="alternate" hreflang="en" href={new URL("/en/", Astro.site)} />
     <link rel="alternate" hreflang="x-default" href={new URL("/", Astro.site)} />
