@@ -16,6 +16,7 @@
     "test": "node --import tsx --test test/*.test.ts",
     "build:stdio": "esbuild bin/stdio.ts --bundle --minify --platform=node --format=esm --target=node20 --outfile=dist/stdio.mjs --banner:js=\"import{createRequire}from'module';const require=createRequire(import.meta.url);\"",
     "pretest": "npm run build:stdio",
+    "build:ui": "node scripts/build-ui.mjs",
     "smoke": "node --env-file=.env --import tsx scripts/smoke.ts",
     "dev:demo": "VEGMCP_DEMO=1 eve dev",
     "smoke:web": "VEGMCP_SOURCE=web node --import tsx scripts/web-smoke.ts",
@@ -24,6 +25,7 @@
     "pilot:publish": "node --env-file=.env.local --import tsx scripts/pilot-publish.ts"
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "@vercel/blob": "^2.9.0",
     "@vercel/connect": "2.9.2",
     "ai": "^7.0.172",
@@ -32,10 +34,11 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@modelcontextprotocol/ext-apps": "^2.0.4",
     "@types/node": "26.x",
     "esbuild": "^0.28.2",
     "just-bash": "^3.6.3",
+    "leaflet": "^1.9.4",
     "playwright": "^1.65.2",
     "tsx": "^4.23.15",
     "typescript": "7.0.2",
