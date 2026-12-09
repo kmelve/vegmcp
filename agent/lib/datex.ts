@@ -1,0 +1,109 @@
+import { parseSituationPublication, type RoadMessage } from "./situations";
+import type { WebPass } from "./web-source";
+
+export const SITUATION_URL =
+  process.env.DATEX_SITUATION_URL ??
+  "https://datex-server-get-v3-1.atlas.vegvesen.no/datexapi/GetSituation/pullsnapshotdata";
+
+export const ATTRIBUTION =
+  "Kilde: Statens vegvesen (DATEX II), Norsk lisens for offentlige data (NLOD). Source: Norwegian Public Roads Administration.";
+
+// Statens vegvesen's DATEX terms: Norwegian messages must not be translated,
+// must not be distorted, and must credit Statens vegvesen as the source.
+export const TERMS_NOTE =
+  "Message text is Statens vegvesen's Norwegian original. Their terms say it must not be translated to other languages or changed. Quote it as is, in Norwegian; you may explain road, status and times in the user's language.";
+
+export class MissingCredentialsError extends Error {
+  constructor() {
+    super(
+      "No DATEX credentials configured. Set DATEX_USERNAME and DATEX_PASSWORD (free account from Statens vegvesen), or set VEGMCP_DEMO=1 to use sample data.",
+    );
+  }
+}
+
+export interface Snapshot {
+  fetchedAt: number;
+  messages: RoadMessage[];
+  demo: boolean;
+  /** Set when the temporary vegvesen.no pilot source is used. */
+  web?: { passes: WebPass[] };
+}
+
+const TTL_MS = Number(process.env.VEGMCP_CACHE_SECONDS ?? 120) * 1000;
+// Pilot source: 15 minutes by default, never under 10, to keep the load low.
+const WEB_TTL_MS = Math.max(Number(process.env.VEGMCP_WEB_CACHE_SECONDS ?? 900), 600) * 1000;
+const useWeb = () => process.env.VEGMCP_SOURCE === "web";
+let cache: Snapshot | undefined;
+let inflight: Promise<Snapshot> | undefined;
+
+// fast-xml-parser is imported lazily to keep cold starts small.
+let parser: { parse(x: string): unknown } | undefined;
+async function getParser() {
+  if (!parser) {
+    const { XMLParser } = await import("fast-xml-parser");
+    parser = new XMLParser({
+      ignoreAttributes: false,
+      attributeNamePrefix: "@_",
+      removeNSPrefix: true,
+      parseTagValue: false,
+      trimValues: true,
+    });
+  }
+  return parser;
+}
+function parseWith(xml: string): RoadMessage[] {
+  if (!parser) throw new Error("parser not ready");
+  return parseSituationPublication(parser.parse(xml));
+}
+
+export async function parseSituationXml(xml: string): Promise<RoadMessage[]> {
+  await getParser();
+  return parseWith(xml);
+}
+
+async function loadDemo(): Promise<Snapshot> {
+  const { DEMO_SITUATION_XML } = await import("./demo-data");
+  return { fetchedAt: Date.now(), messages: await parseSituationXml(DEMO_SITUATION_XML), demo: true };
+}
+
+async function loadLive(signal?: AbortSignal): Promise<Snapshot> {
+  const user = process.env.DATEX_USERNAME;
+  const pass = process.env.DATEX_PASSWORD;
+  if (!user || !pass) throw new MissingCredentialsError();
+  const res = await fetch(SITUATION_URL, {
+    headers: {
+      Authorization: `Basic ${Buffer.from(`${user}:${pass}`).toString("base64")}`,
+      Accept: "application/xml",
+      "Accept-Encoding": "gzip",
+    },
+    signal,
+  });
+  if (res.status === 401 || res.status === 403) throw new Error(`DATEX refused the credentials (HTTP ${res.status}).`);
+  if (!res.ok) throw new Error(`DATEX request failed: HTTP ${res.status}`);
+  const xml = await res.text();
+  return { fetchedAt: Date.now(), messages: await parseSituationXml(xml), demo: false };
+}
+
+async function loadWeb(): Promise<Snapshot> {
+  const { loadWebPassRows, toWebPasses, webPassesToMessages } = await import("./web-source");
+  const passes = toWebPasses(await loadWebPassRows());
+  return { fetchedAt: Date.now(), messages: webPassesToMessages(passes), demo: false, web: { passes } };
+}
+
+export async function getMessages(signal?: AbortSignal): Promise<Snapshot> {
+  if (process.env.VEGMCP_DEMO === "1") return (cache ??= await loadDemo());
+  if (cache && Date.now() - cache.fetchedAt < (useWeb() ? WEB_TTL_MS : TTL_MS)) return cache;
+  inflight ??= (useWeb() ? loadWeb() : loadLive(signal)).finally(() => (inflight = undefined));
+  cache = await inflight;
+  return cache;
+}
+
+/** For tests. */
+export function resetCache() {
+  cache = undefined;
+}
+
+/** For tests: use a prepared snapshot. */
+export function setCacheForTests(snap: Snapshot) {
+  cache = snap;
+}

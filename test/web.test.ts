@@ -1,0 +1,73 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+
+const w = await import("../agent/lib/web-source");
+const datex = await import("../agent/lib/datex");
+const q = await import("../agent/lib/queries");
+
+// Rows as vegvesen.no/trafikk's pass list showed them on Dec 9, 2026, around 19:10 UTC.
+const ROWS = [
+  { id: "81833493", name: "Hardangervidda", road: "Rv. 7", status: "Åpen", notes: ["Neste 6t: Høy risiko"] },
+  { id: "915906244", name: "Haukelifjell", road: "E134", status: "Åpen", notes: [] },
+  { id: "79213072", name: "Hemsedalsfjellet", road: "Rv. 52", status: "Stengt", notes: [] },
+  { id: "91146625", name: "Valdresflye", road: "Fv. 51", status: "Stengt", notes: [] },
+  { id: "79089974", name: "Aurlandsfjellet", road: "Fv. 5627", status: "Vinterstengt", notes: [] },
+  { id: "761980521", name: "Hol - Aurland", road: "Fv. 50", status: "Stengt i perioder", notes: ["Neste 6t: Lav risiko"] },
+  { id: "737621248", name: "Umbukta", road: "E12", status: "Åpen", notes: ["Stenger i dag kl. 21:00"] },
+  { id: "91162008", name: "Hjerkinn", road: "Fv. 29", status: "Åpen", notes: [] },
+  { id: "79213072", name: "Hemsedalsfjellet", road: "Rv. 52", status: "Stengt", notes: [] }, // duplicate
+];
+
+test("maps page statuses to effects", () => {
+  assert.equal(w.statusEffect("Stengt", []), "closed");
+  assert.equal(w.statusEffect("Vinterstengt", []), "winter_closed");
+  assert.equal(w.statusEffect("Stengt i perioder", []), "intermittent_closures");
+  assert.equal(w.statusEffect("Kolonnekjøring", []), "convoy");
+  assert.equal(w.statusEffect("Åpen", []), null);
+  assert.equal(w.statusEffect("Åpen", ["Neste 6t: Lav risiko"]), null);
+  assert.equal(w.statusEffect("Åpen", ["Neste 6t: Høy risiko"]), "weather");
+  assert.equal(w.statusEffect("Åpen", ["Stenger i dag kl. 21:00"]), "other");
+});
+
+test("dedupes rows and keeps Norwegian text as shown", () => {
+  const passes = w.toWebPasses(ROWS);
+  assert.equal(passes.length, 8);
+  const msgs = w.webPassesToMessages(passes);
+  const umbukta = msgs.find((m) => m.locationText === "Umbukta")!;
+  assert.equal(umbukta.text, "Åpen. Stenger i dag kl. 21:00");
+  assert.deepEqual(umbukta.roads, ["E12"]);
+  assert.ok(!msgs.some((m) => m.locationText === "Haukelifjell"), "open with nothing to report gives no message");
+});
+
+test("pass status works on the pilot source and says so", async () => {
+  const passes = w.toWebPasses(ROWS);
+  datex.setCacheForTests({ fetchedAt: Date.now(), messages: w.webPassesToMessages(passes), demo: false, web: { passes } });
+  const r = await q.passStatus({});
+  const by = Object.fromEntries(r.passes.map((p) => [p.id, p.state]));
+  assert.equal(by.hemsedalsfjellet, "closed");
+  assert.equal(by.valdresflya, "closed");
+  assert.equal(by.aurlandsfjellet, "winter_closed");
+  assert.equal(by.hardangervidda, "caution");
+  assert.equal(by.haukelifjell, "open");
+  assert.equal(by.dovrefjell, "open", "Hjerkinn on Fv29 must not leak into Dovrefjell on E6");
+  assert.match(String(r.pilot), /local testing/);
+  assert.match(r.source, /vegvesen\.no\/trafikk/);
+  assert.equal(r.messageLanguage, "nb");
+});
+
+test("pilot source finds passes outside the curated list", async () => {
+  const r = await q.passStatus({ pass: "Umbukta" });
+  assert.equal(r.passes[0].name, "Umbukta");
+  assert.equal(r.passes[0].state, "caution");
+  assert.equal(r.passes[0].messages[0].text, "Åpen. Stenger i dag kl. 21:00");
+  datex.resetCache();
+});
+
+test("pilot source refuses to run on Vercel", async () => {
+  process.env.VERCEL = "1";
+  try {
+    await assert.rejects(w.loadWebPassRows(), /local testing only/);
+  } finally {
+    delete process.env.VERCEL;
+  }
+});

@@ -1,0 +1,27 @@
+#!/usr/bin/env node
+// Local stdio MCP server with the same tools as the hosted /mcp endpoint.
+// Usage: DATEX_USERNAME=... DATEX_PASSWORD=... npx vegmcp
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { TOOLS } from "../agent/lib/schemas";
+import { listPasses, passStatus, roadMessages, tripCheck } from "../agent/lib/queries";
+
+const run: Record<keyof typeof TOOLS, (input: any) => Promise<unknown>> = {
+  list_mountain_passes: () => listPasses(),
+  mountain_pass_status: (i) => passStatus(i),
+  road_messages: (i) => roadMessages(i),
+  trip_check: (i) => tripCheck(i),
+};
+
+const server = new McpServer({ name: "vegmcp", version: "0.1.0" });
+for (const [name, def] of Object.entries(TOOLS) as [keyof typeof TOOLS, (typeof TOOLS)[keyof typeof TOOLS]][]) {
+  server.registerTool(name, { description: def.description, inputSchema: def.inputSchema.shape }, async (input: unknown) => {
+    try {
+      const result = await run[name](input);
+      return { content: [{ type: "text" as const, text: JSON.stringify(result) }], structuredContent: result as Record<string, unknown> };
+    } catch (err) {
+      return { isError: true, content: [{ type: "text" as const, text: err instanceof Error ? err.message : String(err) }] };
+    }
+  });
+}
+await server.connect(new StdioServerTransport());

@@ -1,0 +1,13 @@
+*.tsbuildinfo
+.DS_Store
+.env
+.env*
+!.env.example
+.eve
+.next
+.nitro
+.output
+.vercel
+.astro
+dist
+node_modules
