@@ -212,9 +212,15 @@ export async function tripCheck(input: { roads: string[]; departure?: string; ar
 }
 
 /** A pilot pass keeps the curated id (e.g. "hardangervidda") when it is the same pass, so ids stay stable. */
+/** Curated id only when the page name is that pass's own name or keyword, so a nearby stretch (Gardli - Bygdin) keeps its own id. */
 function webPassId(w: WebPass): string {
-  const c = findPass(w.name);
-  return c && c.road === (w.roadId ?? w.road) ? c.id : `vegvesen-${w.id}`;
+  const norm = (s: string) => s.trim().toLowerCase().replace(/\s*[-–—]\s*/g, "-");
+  const name = norm(w.name);
+  const road = w.roadId ?? w.road;
+  const c = PASSES.find(
+    (p) => p.road === road && (p.id === name || norm(p.name) === name || p.keywords.includes(name)),
+  );
+  return c ? c.id : `vegvesen-${w.id}`;
 }
 
 /** Every pass the current source knows, as one shape. The pilot source lists more passes than the curated list. */

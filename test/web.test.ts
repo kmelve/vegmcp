@@ -15,6 +15,7 @@ const ROWS = [
   { id: "761980521", name: "Hol - Aurland", road: "Fv. 50", status: "Stengt i perioder", notes: ["Neste 6t: Lav risiko"] },
   { id: "737621248", name: "Umbukta", road: "E12", status: "Åpen", notes: ["Stenger i dag kl. 21:00"] },
   { id: "91162008", name: "Hjerkinn", road: "Fv. 29", status: "Åpen", notes: [] },
+  { id: "1017193000", name: "Gardli - Bygdin", road: "Fv. 51", status: "Stengt", notes: [] },
   { id: "79213072", name: "Hemsedalsfjellet", road: "Rv. 52", status: "Stengt", notes: [] }, // duplicate
 ];
 
@@ -31,7 +32,7 @@ test("maps page statuses to effects", () => {
 
 test("dedupes rows and keeps Norwegian text as shown", () => {
   const passes = w.toWebPasses(ROWS);
-  assert.equal(passes.length, 8);
+  assert.equal(passes.length, 9);
   const msgs = w.webPassesToMessages(passes);
   const umbukta = msgs.find((m) => m.locationText === "Umbukta")!;
   assert.equal(umbukta.text, "Åpen. Stenger i dag kl. 21:00");
@@ -50,7 +51,9 @@ test("pass status works on the pilot source and says so", async () => {
   assert.equal(by.hardangervidda, "caution");
   assert.equal(by.haukelifjell, "open");
   assert.equal(by["vegvesen-91162008"], "open", "Hjerkinn on Fv29 keeps its own id, not Dovrefjell's");
-  assert.equal(r.passes.length, 8, "lists every pass the page shows, not only the curated ones");
+  assert.equal(by["vegvesen-1017193000"], "closed", "Gardli - Bygdin on Fv51 keeps its own id, not Valdresflye's");
+  assert.equal(new Set(r.passes.map((p: { id: string }) => p.id)).size, r.passes.length, "every pass has a unique id");
+  assert.equal(r.passes.length, 9, "lists every pass the page shows, not only the curated ones");
   assert.equal(r.passes[0].state, "closed", "problems first");
   assert.ok(r.passes.some((p) => p.name === "Umbukta"));
   assert.match(String(r.pilot), /Pilot: mountain pass status read every 15 minutes/);
@@ -60,7 +63,7 @@ test("pass status works on the pilot source and says so", async () => {
 
 test("pilot source: list and trip check cover every pass", async () => {
   const l = await q.listPasses();
-  assert.equal(l.passes.length, 8);
+  assert.equal(l.passes.length, 9);
   assert.ok(l.passes.some((p) => p.id === "hardangervidda"), "curated ids are kept");
   const t = await q.tripCheck({ roads: ["E12"] });
   assert.equal(t.passes.length, 1);
