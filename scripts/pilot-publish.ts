@@ -31,4 +31,4 @@ await put(PILOT_SNAPSHOT_PATH, JSON.stringify(snap), {
   contentType: "application/json",
   cacheControlMaxAge: 60,
 });
-log(`uploaded ${rows.length} passes`);
+log(`uploaded ${rows.length} passes, ${rows.filter((r) => r.lat != null).length} with position`);

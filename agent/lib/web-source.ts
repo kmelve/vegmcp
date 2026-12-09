@@ -46,6 +46,34 @@ export interface WebPassRow {
   road: string; // as shown, e.g. "Rv. 7"
   status: string; // e.g. "Åpen", "Stengt", "Vinterstengt", "Stengt i perioder"
   notes: string[]; // e.g. "Neste 6t: Høy risiko", "Stenger i dag kl. 21:00"
+  lat?: number; // WGS84 centre of the pass, as vegvesen.no's own map places it
+  lon?: number;
+}
+
+// The pass list page loads its map data from this address. We read the response the
+// page already receives; we make no extra request.
+const PASS_GEO_URL = /\/fjelloverganger-backend\.atlas\.vegvesen\.no\/v\d+\/fjelloverganger(\?|$)/;
+
+/** Centre points by vegvesen.no pass id, from the page's map data (GeoJSON, lon/lat). */
+export function passCentres(geo: unknown): Map<string, [number, number]> {
+  const out = new Map<string, [number, number]>();
+  const features = (geo as { features?: unknown[] } | null)?.features;
+  if (!Array.isArray(features)) return out;
+  for (const f of features as any[]) {
+    const c = f?.properties?.senter?.coordinates;
+    const id = f?.id ?? f?.properties?.id;
+    if (id == null || !Array.isArray(c) || c.length < 2) continue;
+    const [lon, lat] = c.map(Number);
+    if (Number.isFinite(lat) && Number.isFinite(lon) && lat > 57 && lat < 72 && lon > 3 && lon < 32) out.set(String(id), [lat, lon]);
+  }
+  return out;
+}
+
+export function addCentres(rows: WebPassRow[], centres: Map<string, [number, number]>): WebPassRow[] {
+  return rows.map((r) => {
+    const c = centres.get(r.id);
+    return c ? { ...r, lat: c[0], lon: c[1] } : r;
+  });
 }
 
 export interface WebPass extends WebPassRow {
@@ -159,12 +187,17 @@ export async function loadWebPassRows(url = WEB_LIST_URL): Promise<WebPassRow[]>
   try {
     const context = await browser.newContext({ userAgent: WEB_USER_AGENT, locale: "nb-NO" });
     const page = await context.newPage();
+    let geo: Promise<unknown> | undefined;
+    page.on("response", (res: any) => {
+      if (!geo && PASS_GEO_URL.test(res.url()) && res.ok()) geo = res.json().catch(() => null);
+    });
     await page.goto(url, { waitUntil: "domcontentloaded", timeout: 45_000 });
     await page.waitForSelector(ROW_SELECTOR, { timeout: 45_000 });
     await settleList(page);
     const rows: WebPassRow[] = await page.evaluate(EXTRACT);
     if (!rows.length) throw new Error("vegvesen.no showed no mountain passes; the page layout may have changed.");
-    return rows;
+    // Positions are a bonus: without them the rows are still published.
+    return addCentres(rows, passCentres(geo ? await geo : null));
   } finally {
     await browser.close();
   }

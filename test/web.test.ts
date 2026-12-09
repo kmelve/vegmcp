@@ -101,3 +101,23 @@ test("settleList scrolls until the row count stops growing", async () => {
   await w.settleList(stuck, { maxRounds: 5, waitMs: 0 });
   assert.equal(waits, 5); // capped
 });
+
+test("passCentres reads lon/lat centre points and addCentres attaches them by id", async () => {
+  const { passCentres, addCentres } = await import("../agent/lib/web-source");
+  const geo = { type: "FeatureCollection", features: [
+    { id: 81833493, properties: { senter: { type: "Point", coordinates: [7.65247798, 60.41384285] } } },
+    { id: 1, properties: { senter: { type: "Point", coordinates: [0, 0] } } },
+    { id: 2, properties: {} },
+  ] };
+  const c = passCentres(geo);
+  assert.deepEqual(c.get("81833493"), [60.41384285, 7.65247798]);
+  assert.equal(c.has("1"), false);
+  const rows = addCentres([
+    { id: "81833493", name: "Hardangervidda", road: "Rv. 7", status: "Åpen", notes: [] },
+    { id: "9", name: "X", road: "Fv. 1", status: "Åpen", notes: [] },
+  ], c);
+  assert.equal(rows[0].lat, 60.41384285);
+  assert.equal(rows[0].lon, 7.65247798);
+  assert.equal("lat" in rows[1], false);
+  assert.equal(passCentres(null).size, 0);
+});
