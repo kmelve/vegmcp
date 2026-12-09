@@ -92,9 +92,10 @@ export const EXTRACT = `(() => {
     const m = a.getAttribute('href').match(/fjelloverganger\\/(\\d+)/);
     const h = a.querySelector('h3');
     if (!m || !h) continue;
-    const ps = [...a.querySelectorAll('p')].map((p) => p.textContent.trim()).filter(Boolean);
+    const clean = (t) => (t || '').replace(/\\s+/g, ' ').trim();
+    const ps = [...a.querySelectorAll('p')].map((p) => clean(p.textContent)).filter(Boolean);
     if (ps.length < 2) continue;
-    rows.push({ id: m[1], name: h.textContent.trim(), road: ps[0], status: ps[1], notes: ps.slice(2) });
+    rows.push({ id: m[1], name: clean(h.textContent), road: ps[0], status: ps[1], notes: ps.slice(2) });
   }
   return rows;
 })()`;
