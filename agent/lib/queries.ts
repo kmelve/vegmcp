@@ -4,6 +4,7 @@ import { findPass, PASSES, type MountainPass } from "./passes";
 import { normaliseRoad } from "./roads";
 import { activeAt, activeDuring, effectRank, type Effect, type RoadMessage } from "./situations";
 import { WEB_ATTRIBUTION, WEB_PILOT_NOTE, type WebPass } from "./web-source";
+import { decodeCursor, diffPasses, encodeCursor, type PassView } from "./changes";
 
 export type PassState = "open" | "caution" | "intermittent_closures" | "convoy" | "closed" | "winter_closed";
 
@@ -188,4 +189,61 @@ export async function tripCheck(input: { roads: string[]; departure?: string; ar
     note: "Messages describe reported conditions, not forecasts. Closures and convoys can start at short notice.",
     ...meta(snap),
   };
+}
+
+/** Every pass the current source knows, as one shape. The pilot source lists more passes than the curated list. */
+function passViews(snap: Snapshot, at: Date): PassView[] {
+  if (snap.web) {
+    return snap.web.passes.map((w) => {
+      const state = stateFromWeb(w);
+      return {
+        id: `vegvesen-${w.id}`,
+        name: w.name,
+        road: w.roadId ?? w.road,
+        state,
+        summary: STATE_TEXT[state],
+        messages: [{ effect: w.effect ?? undefined, place: w.name, text: [w.status, ...w.notes].join(". ") }],
+      };
+    });
+  }
+  const active = snap.messages.filter((m) => activeAt(m, at));
+  return PASSES.map((p) => {
+    const ms = messagesForPass(p, active).sort((a, b) => effectRank(a.effect) - effectRank(b.effect));
+    const state = stateFrom(ms);
+    return { id: p.id, name: p.name, road: p.road, state, summary: STATE_TEXT[state], messages: ms.slice(0, 5).map(out) };
+  });
+}
+
+export async function passChanges(input: { since?: string; passes?: string[] }, signal?: AbortSignal) {
+  const snap = await getMessages(signal);
+  const at = new Date(snap.fetchedAt);
+  let views = passViews(snap, new Date());
+  if (input.passes?.length) {
+    const wanted = input.passes.map((q) => q.trim().toLowerCase()).filter(Boolean);
+    const ids = new Set(wanted.map((q) => findPass(q)?.id).filter(Boolean) as string[]);
+    views = views.filter((v) => ids.has(v.id) || wanted.some((q) => v.id === q || v.name.toLowerCase().includes(q)));
+    if (!views.length) throw new Error(`None of these passes are known: ${input.passes.join(", ")}. Call list_mountain_passes to see the names.`);
+  }
+  const cursor = encodeCursor(at, views);
+  const base = {
+    checkedAt: at.toISOString(),
+    cursor,
+    nextCheck: snap.web ? "The pilot source refreshes every 15 minutes, so checking more often finds nothing new." : "Checking every 5 to 15 minutes is plenty.",
+  };
+  if (!input.since) {
+    return {
+      ...base,
+      since: null,
+      changes: [],
+      note: "First check: this is the starting point. Call pass_changes again later with this cursor as `since` to get only what changed. Current state is in mountain_pass_status.",
+      watching: views.length,
+      ...meta(snap),
+    };
+  }
+  const before = decodeCursor(input.since);
+  const scope = new Set(views.map((v) => v.id));
+  // With a pass filter, only compare passes in that filter.
+  if (input.passes?.length) for (const id of [...before.passes.keys()]) if (!scope.has(id)) before.passes.delete(id);
+  const changes = diffPasses(before.passes, views);
+  return { ...base, since: before.at, changes, unchanged: views.length - changes.filter((c) => c.kind !== "no_longer_listed").length, ...meta(snap) };
 }

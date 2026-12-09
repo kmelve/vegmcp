@@ -4,6 +4,18 @@ interface Props { lang: Lang }
 const { lang } = Astro.props;
 const t = copy[lang];
 const mcpUrl = new URL("/mcp", Astro.site).toString();
+const c = t.clients;
+// Install links, built from the server address at build time.
+const cursorHref = `cursor://anysphere.cursor-deeplink/mcp/install?name=vegmcp&config=${encodeURIComponent(Buffer.from(JSON.stringify({ url: mcpUrl })).toString("base64"))}`;
+const vscodeHref = `vscode:mcp/install?${encodeURIComponent(JSON.stringify({ name: "vegmcp", type: "http", url: mcpUrl }))}`;
+const cmds = {
+  claudeCode: `claude mcp add --transport http vegmcp ${mcpUrl}`,
+  vscode: `code --add-mcp '${JSON.stringify({ name: "vegmcp", type: "http", url: mcpUrl })}'`,
+  codex: `codex mcp add vegmcp --url ${mcpUrl}`,
+  gemini: `gemini mcp add --transport http vegmcp ${mcpUrl}`,
+  many: `npx add-mcp ${mcpUrl}`,
+  other: JSON.stringify({ mcpServers: { vegmcp: { type: "http", url: mcpUrl } } }, null, 2),
+};
 ---
 <!doctype html>
 <html lang={t.lang}>
@@ -37,6 +49,20 @@ const mcpUrl = new URL("/mcp", Astro.site).toString();
       .note { border-left: 4px solid var(--accent); padding: 4px 0 4px 14px; color: var(--muted); }
       footer { margin-top: 56px; padding-top: 20px; border-top:1px solid var(--line); color:var(--muted); font-size:15px; }
       a { color: inherit; }
+      .url { display:flex; flex-wrap:wrap; gap:10px; align-items:center; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px 14px; margin: 16px 0 24px; }
+      .url span { color:var(--muted); font-size:14px; }
+      .url code { font-weight:600; word-break: break-all; flex:1; }
+      .clients { display:grid; gap:14px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+      .client { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px; min-width:0; }
+      .client.wide { grid-column: 1 / -1; }
+      .client h3 { margin:0; }
+      .client .sub { margin: 2px 0 10px; color:var(--muted); font-size:14px; }
+      .client ol { margin:0; padding-left: 20px; font-size:15px; }
+      .client pre { margin:0; font-size:13px; white-space: pre-wrap; word-break: break-all; }
+      .cmd { position:relative; margin-top:10px; }
+      .cmd .copy { position:absolute; top:6px; right:6px; }
+      .copy { font: 600 13px/1 ui-sans-serif, system-ui, sans-serif; border:1px solid var(--line); background:#fff; color:var(--ink); border-radius:6px; padding:6px 10px; cursor:pointer; }
+      .btn { display:inline-block; background:var(--accent); color:var(--ink); font-weight:700; text-decoration:none; border-radius:8px; padding:9px 14px; }
     </style>
   </head>
   <body>
@@ -50,22 +76,52 @@ const mcpUrl = new URL("/mcp", Astro.site).toString();
       <p class="lead">{t.lead}</p>
 
       <h2>{t.installH}</h2>
-      <h3>{t.remoteH}</h3>
-      <p>{t.remoteP}</p>
-      <pre><code>{mcpUrl}</code></pre>
-      <h3>{t.codeH}</h3>
-      <pre><code>claude mcp add --transport http vegmcp {mcpUrl}</code></pre>
-      <h3>{t.localH}</h3>
-      <p>{t.localP}</p>
-      <pre><code>{`{
-  "mcpServers": {
-    "vegmcp": {
-      "command": "npx",
-      "args": ["-y", "vegmcp"],
-      "env": { "DATEX_USERNAME": "…", "DATEX_PASSWORD": "…" }
-    }
-  }
-}`}</code></pre>
+      <p>{t.installLead}</p>
+      <div class="url">
+        <span>{t.urlLabel}</span>
+        <code>{mcpUrl}</code>
+        <button type="button" class="copy" data-copy={mcpUrl}>{t.copy}</button>
+      </div>
+
+      <div class="clients">
+        <section class="client" id="claude">
+          <h3>{c.claude.name}</h3><p class="sub">{c.claude.note}</p>
+          <ol>{c.claude.steps.map((x) => <li>{x}</li>)}</ol>
+        </section>
+        <section class="client" id="chatgpt">
+          <h3>{c.chatgpt.name}</h3><p class="sub">{c.chatgpt.note}</p>
+          <ol>{c.chatgpt.steps.map((x) => <li>{x}</li>)}</ol>
+        </section>
+        <section class="client" id="claude-code">
+          <h3>{c.claudeCode.name}</h3><p class="sub">{c.claudeCode.note}</p>
+          <div class="cmd"><pre><code>{cmds.claudeCode}</code></pre><button type="button" class="copy" data-copy={cmds.claudeCode}>{t.copy}</button></div>
+        </section>
+        <section class="client" id="cursor">
+          <h3>{c.cursor.name}</h3><p class="sub">{c.cursor.note}</p>
+          <a class="btn" href={cursorHref}>{t.openIn} Cursor</a>
+        </section>
+        <section class="client" id="vscode">
+          <h3>{c.vscode.name}</h3><p class="sub">{c.vscode.note}</p>
+          <a class="btn" href={vscodeHref}>{t.openIn} VS Code</a>
+          <div class="cmd"><pre><code>{cmds.vscode}</code></pre><button type="button" class="copy" data-copy={cmds.vscode}>{t.copy}</button></div>
+        </section>
+        <section class="client" id="codex">
+          <h3>{c.codex.name}</h3><p class="sub">{c.codex.note}</p>
+          <div class="cmd"><pre><code>{cmds.codex}</code></pre><button type="button" class="copy" data-copy={cmds.codex}>{t.copy}</button></div>
+        </section>
+        <section class="client" id="gemini">
+          <h3>{c.gemini.name}</h3><p class="sub">{c.gemini.note}</p>
+          <div class="cmd"><pre><code>{cmds.gemini}</code></pre><button type="button" class="copy" data-copy={cmds.gemini}>{t.copy}</button></div>
+        </section>
+        <section class="client" id="many">
+          <h3>{c.many.name}</h3><p class="sub">{c.many.note}</p>
+          <div class="cmd"><pre><code>{cmds.many}</code></pre><button type="button" class="copy" data-copy={cmds.many}>{t.copy}</button></div>
+        </section>
+        <section class="client wide" id="other">
+          <h3>{c.other.name}</h3><p class="sub">{c.other.note}</p>
+          <div class="cmd"><pre><code>{cmds.other}</code></pre><button type="button" class="copy" data-copy={cmds.other}>{t.copy}</button></div>
+        </section>
+      </div>
 
       <h2>{t.toolsH}</h2>
       <ul class="tools">
@@ -83,5 +139,15 @@ const mcpUrl = new URL("/mcp", Astro.site).toString();
         <p>{t.built}</p>
       </footer>
     </main>
+    <script is:inline define:vars={{ copied: t.copied }}>
+      document.querySelectorAll("button.copy").forEach((b) => {
+        const label = b.textContent;
+        b.addEventListener("click", async () => {
+          try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = copied; }
+          catch { b.textContent = "⚠"; }
+          setTimeout(() => (b.textContent = label), 1500);
+        });
+      });
+    </script>
   </body>
 </html>

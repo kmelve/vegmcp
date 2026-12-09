@@ -41,4 +41,12 @@ export const TOOLS = {
       arrival: z.string().optional().describe("ISO 8601 arrival time. Defaults to departure + 8 hours."),
     }),
   },
+  pass_changes: {
+    description:
+      "What changed for Norwegian mountain passes since your last check: a pass that closed, reopened, went to convoy driving (kolonnekjøring), or got new messages. Call it once without `since` to get a cursor. Later, call it with that cursor to get only the passes that changed, plus a new cursor. Good for watching passes on a planned trip." + NB,
+    inputSchema: z.object({
+      since: z.string().optional().describe("The cursor from your last pass_changes call. Leave empty on the first call."),
+      passes: z.array(z.string()).optional().describe("Only watch these passes, by name or id, e.g. ['Hemsedalsfjellet', 'haukelifjell']. Leave empty for all."),
+    }),
+  },
 } as const;
