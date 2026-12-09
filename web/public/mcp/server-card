@@ -1,7 +1,7 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json",
   "name": "no.vegmcp/vegmcp",
-  "version": "0.1.0",
+  "version": "1.10.0",
   "title": "vegmcp",
   "description": "Norwegian mountain pass status and road messages from Statens vegvesen, for trip planning.",
   "websiteUrl": "https://vegmcp.no",

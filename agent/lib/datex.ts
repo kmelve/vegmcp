@@ -33,6 +33,13 @@ const TTL_MS = Number(process.env.VEGMCP_CACHE_SECONDS ?? 120) * 1000;
 // Pilot source: 15 minutes by default, never under 10, to keep the load low.
 const WEB_TTL_MS = Math.max(Number(process.env.VEGMCP_WEB_CACHE_SECONDS ?? 900), 600) * 1000;
 const useWeb = () => process.env.VEGMCP_SOURCE === "web";
+// Pilot snapshot from Blob: explicit, or by default when there are no DATEX credentials but a Blob store is connected.
+const usePilot = () =>
+  process.env.VEGMCP_SOURCE === "pilot" ||
+  (!process.env.VEGMCP_SOURCE && !process.env.DATEX_USERNAME && !!process.env.BLOB_READ_WRITE_TOKEN);
+// How often a running instance re-reads the snapshot from Blob.
+const PILOT_RELOAD_MS = 60_000;
+let pilotLoadedAt = 0;
 let cache: Snapshot | undefined;
 let inflight: Promise<Snapshot> | undefined;
 
@@ -90,8 +97,32 @@ async function loadWeb(): Promise<Snapshot> {
   return { fetchedAt: Date.now(), messages: webPassesToMessages(passes), demo: false, web: { passes } };
 }
 
+export class PilotUnavailableError extends Error {}
+
+async function loadPilot(): Promise<Snapshot> {
+  const { get } = await import("@vercel/blob");
+  const { PILOT_SNAPSHOT_PATH, PILOT_MAX_AGE_MS, toWebPasses, webPassesToMessages } = await import("./web-source");
+  const res = await get(PILOT_SNAPSHOT_PATH, { access: "private", useCache: false });
+  if (!res) throw new PilotUnavailableError("The pilot has no data yet: nothing has been read from vegvesen.no. Check vegvesen.no/trafikk directly.");
+  const snap = JSON.parse(await new Response(res.stream).text()) as import("./web-source").PilotSnapshot;
+  if (Date.now() - snap.fetchedAt > PILOT_MAX_AGE_MS) {
+    throw new PilotUnavailableError(
+      `Pilot data is out of date: last read from vegvesen.no at ${new Date(snap.fetchedAt).toISOString()}. Check vegvesen.no/trafikk directly.`,
+    );
+  }
+  const passes = toWebPasses(snap.rows);
+  return { fetchedAt: snap.fetchedAt, messages: webPassesToMessages(passes), demo: false, web: { passes } };
+}
+
 export async function getMessages(signal?: AbortSignal): Promise<Snapshot> {
   if (process.env.VEGMCP_DEMO === "1") return (cache ??= await loadDemo());
+  if (usePilot()) {
+    if (cache && Date.now() - pilotLoadedAt < PILOT_RELOAD_MS) return cache;
+    inflight ??= loadPilot().finally(() => (inflight = undefined));
+    cache = await inflight;
+    pilotLoadedAt = Date.now();
+    return cache;
+  }
   if (cache && Date.now() - cache.fetchedAt < (useWeb() ? WEB_TTL_MS : TTL_MS)) return cache;
   inflight ??= (useWeb() ? loadWeb() : loadLive(signal)).finally(() => (inflight = undefined));
   cache = await inflight;
@@ -101,6 +132,7 @@ export async function getMessages(signal?: AbortSignal): Promise<Snapshot> {
 /** For tests. */
 export function resetCache() {
   cache = undefined;
+  pilotLoadedAt = 0;
 }
 
 /** For tests: use a prepared snapshot. */

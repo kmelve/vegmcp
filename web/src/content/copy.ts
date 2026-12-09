@@ -15,6 +15,7 @@ export type Copy = {
   lead: string;
   ctaPrimary: string;
   ctaSecondary: string;
+  board: { h: string; lead: string; loading: string; failed: string; read: string; more: string; states: Record<string, string> };
   example: { label: string; you: string; before: string; after: string; road: string; message: string; source: string };
   whoH: string;
   who: Card[];
@@ -58,12 +59,21 @@ export const copy: Record<Lang, Copy> = {
       "Koble Claude, ChatGPT eller en annen AI-assistent til trafikkmeldingene fra Statens vegvesen. Få vite om fjellovergangen er åpen, har kolonnekjøring eller er stengt før du kjører.",
     switchLabel: "English",
     switchHref: "/en/",
-    badge: "Prototype",
+    badge: "Pilot",
     h1: "Er fjellet åpent? Spør assistenten din.",
     lead:
       "vegmcp gir AI-assistenten din trafikkmeldingene fra Statens vegvesen. Spør om turen du skal kjøre, og få vite om fjellovergangen er åpen, har kolonnekjøring eller er stengt. Gratis, uten innlogging.",
     ctaPrimary: "Legg til i assistenten",
     ctaSecondary: "Se hva du kan spørre om",
+    board: {
+      h: "Fjelloverganger nå",
+      lead: "Dette er det assistenten din ser. Pilot: lest fra vegvesen.no/trafikk hvert 15. minutt.",
+      loading: "Henter status …",
+      failed: "Fikk ikke hentet status akkurat nå. Se vegvesen.no/trafikk.",
+      read: "Lest fra Statens vegvesen kl.",
+      more: "Åpne",
+      states: { open: "Åpen", caution: "Åpen, varsel", convoy: "Kolonnekjøring", intermittent_closures: "Periodevis stengt", closed: "Stengt", winter_closed: "Vinterstengt", unknown: "Ukjent" },
+    },
     example: {
       label: "Eksempel",
       you: "Vi skal til Geilo fredag ettermiddag via Hemsedal. Er fjellet åpent?",
@@ -116,22 +126,22 @@ export const copy: Record<Lang, Copy> = {
     knows: [
       { title: "Status for fjelloverganger", text: "Åpen, kolonnekjøring, periodevis stengt, stengt eller vinterstengt." },
       { title: "Turen din, time for time", text: "Alle vegene på ruta i tidsrommet du kjører, med en kort vurdering." },
-      { title: "Trafikkmeldinger", text: "Stenginger, vegarbeid og hendelser på et vegnummer, i et område eller på et tidspunkt." },
+      { title: "Trafikkmeldinger", text: "Stenginger, vegarbeid og hendelser på et vegnummer, i et område eller på et tidspunkt. Kommer etter piloten." },
       { title: "Hva som har endret seg", text: "Assistenten kan sjekke igjen senere og si fra bare om det som er nytt: stengt, åpnet igjen eller kolonne." },
     ],
     passesH: "Fjellovergangene vi følger",
-    passesLead: "Disse 16 følges ved navn. Trafikkmeldinger gjelder alle riks- og fylkesveger i landet.",
+    passesLead: "Disse 16 følges ved navn. I piloten kjenner assistenten også de andre fjellovergangene på vegvesen.no.",
     faqH: "Spørsmål og svar",
     faq: [
       ["Koster det noe?", "Nei. vegmcp er gratis og krever ingen innlogging. Du trenger en AI-assistent som kan bruke eksterne MCP-servere."],
       ["Er dette fra Statens vegvesen?", "Nei. vegmcp er et uavhengig prosjekt som bruker åpne data fra Statens vegvesen. Det er ikke laget eller godkjent av dem."],
-      ["Hvor ferske er opplysningene?", "vegmcp henter nye data fra Statens vegvesen minst hvert annet minutt. Assistenten sier når dataene ble hentet."],
+      ["Hvor ferske er opplysningene?", "I piloten leser vi status for fjellovergangene fra vegvesen.no/trafikk hvert 15. minutt. Assistenten sier når dataene ble lest. Trafikkmeldinger for andre veger kommer når vi får tilgang til Statens vegvesens datatjeneste (DATEX)."],
       ["Hvorfor står meldingene alltid på norsk?", "Statens vegvesens vilkår sier at meldingsteksten ikke skal oversettes eller endres. Vegnummer, status og tidspunkt forklares på språket du skriver på."],
       ["Hva lagres om meg?", "Ingenting. Assistenten sender bare spørsmålet om veger og tidspunkt. Alt annet du skriver, blir hos den som leverer assistenten."],
     ],
     safety: "Meldingene viser det Statens vegvesen har publisert. De er ikke prognoser, og stenginger og kolonner kan komme på kort varsel. Sjekk vegvesen.no/trafikk eller ring 175 før du kjører over fjellet.",
     creditH: "Data",
-    credit: "Trafikkdata fra Statens vegvesen (DATEX II), under Norsk lisens for offentlige data (NLOD). vegmcp er ikke tilknyttet Statens vegvesen.",
+    credit: "Data fra Statens vegvesen (vegvesen.no/trafikk i piloten). Kilde: Statens vegvesen. vegmcp er ikke tilknyttet Statens vegvesen.",
     built: "Bygget med eve fra Vercel.",
   },
   en: {
@@ -141,12 +151,21 @@ export const copy: Record<Lang, Copy> = {
       "Connect Claude, ChatGPT or another AI assistant to traffic messages from the Norwegian Public Roads Administration. Find out whether a mountain pass is open, running convoys or closed before you drive.",
     switchLabel: "Norsk",
     switchHref: "/",
-    badge: "Prototype",
+    badge: "Pilot",
     h1: "Is the mountain pass open? Ask your assistant.",
     lead:
       "vegmcp gives your AI assistant the traffic messages from Statens vegvesen, the Norwegian Public Roads Administration. Ask about the drive you're planning, and find out whether the pass is open, running convoys or closed. Free, with no sign-in.",
     ctaPrimary: "Add it to your assistant",
     ctaSecondary: "See what you can ask",
+    board: {
+      h: "Mountain passes now",
+      lead: "This is what your assistant sees. Pilot: read from vegvesen.no/trafikk every 15 minutes. Messages stay in Norwegian.",
+      loading: "Loading status …",
+      failed: "Couldn't load the status right now. See vegvesen.no/trafikk.",
+      read: "Read from Statens vegvesen at",
+      more: "Open",
+      states: { open: "Open", caution: "Open, warning", convoy: "Convoy driving", intermittent_closures: "Closed at times", closed: "Closed", winter_closed: "Closed for winter", unknown: "Unknown" },
+    },
     example: {
       label: "Example",
       you: "We're driving to Geilo on Friday afternoon via Hemsedal. Is the pass open?",
@@ -199,22 +218,22 @@ export const copy: Record<Lang, Copy> = {
     knows: [
       { title: "Mountain pass status", text: "Open, convoy driving, closed for short periods, closed, or closed for the winter." },
       { title: "Your trip, hour by hour", text: "Every road on the route for the hours you drive, with a short verdict." },
-      { title: "Traffic messages", text: "Closures, roadworks and incidents on a road number, in an area or at a given time." },
+      { title: "Traffic messages", text: "Closures, roadworks and incidents on a road number, in an area or at a given time. Coming after the pilot." },
       { title: "What has changed", text: "Your assistant can check again later and tell you only what's new: closed, reopened or convoy driving." },
     ],
     passesH: "The mountain passes we track",
-    passesLead: "These 16 are tracked by name. Traffic messages cover every national and county road in Norway.",
+    passesLead: "These 16 are tracked by name. In the pilot, your assistant also knows the other passes listed on vegvesen.no.",
     faqH: "Questions and answers",
     faq: [
       ["Does it cost anything?", "No. vegmcp is free and needs no sign-in. You need an AI assistant that can use remote MCP servers."],
       ["Is this from Statens vegvesen?", "No. vegmcp is an independent project using open data from Statens vegvesen. It isn't made or endorsed by them."],
-      ["How fresh is the information?", "vegmcp fetches new data from Statens vegvesen at least every two minutes. Your assistant tells you when the data was fetched."],
+      ["How fresh is the information?", "In the pilot, we read mountain pass status from vegvesen.no/trafikk every 15 minutes. Your assistant tells you when it was read. Traffic messages for other roads come once we have access to Statens vegvesen's data service (DATEX)."],
       ["Why are the messages always in Norwegian?", "Statens vegvesen's terms say the message text must not be translated or changed. Road numbers, status and times are explained in the language you write in."],
       ["What is stored about me?", "Nothing. Your assistant only sends the question about roads and times. Everything else you write stays with your assistant's provider."],
     ],
     safety: "Messages show what Statens vegvesen has published. They are not forecasts, and closures and convoys can start at short notice. Check vegvesen.no/trafikk or call 175 before you cross a mountain pass.",
     creditH: "Data",
-    credit: "Traffic data from Statens vegvesen (DATEX II), under the Norwegian Licence for Open Government Data (NLOD). vegmcp is not affiliated with Statens vegvesen.",
+    credit: "Data from Statens vegvesen (vegvesen.no/trafikk during the pilot). Source: Statens vegvesen. vegmcp is not affiliated with Statens vegvesen.",
     built: "Built with eve from Vercel.",
   },
 };

@@ -50,7 +50,7 @@ test("pass status works on the pilot source and says so", async () => {
   assert.equal(by.hardangervidda, "caution");
   assert.equal(by.haukelifjell, "open");
   assert.equal(by.dovrefjell, "open", "Hjerkinn on Fv29 must not leak into Dovrefjell on E6");
-  assert.match(String(r.pilot), /local testing/);
+  assert.match(String(r.pilot), /Pilot: mountain pass status read every 15 minutes/);
   assert.match(r.source, /vegvesen\.no\/trafikk/);
   assert.equal(r.messageLanguage, "nb");
 });

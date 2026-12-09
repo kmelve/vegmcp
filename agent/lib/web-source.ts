@@ -1,4 +1,9 @@
-// TEMPORARY PILOT SOURCE, for local testing only, until the DATEX account arrives.
+// PILOT SOURCE, until the DATEX account arrives.
+//
+// Limited public pilot (Knut's decision, Dec 9, 2026): a machine we run reads the
+// page every 15 minutes (scripts/pilot-publish.ts) and uploads a snapshot to a
+// private Vercel Blob store. The public deployment only reads that snapshot, so
+// visitor traffic never reaches vegvesen.no. The browser below never runs on Vercel.
 //
 // Reads the public mountain pass list on vegvesen.no/trafikk the way any
 // visitor's browser does: a real headless browser loads the page and we read
@@ -20,7 +25,19 @@ export const WEB_USER_AGENT =
 
 export const WEB_ATTRIBUTION = "Kilde: Statens vegvesen, vegvesen.no/trafikk. Source: Norwegian Public Roads Administration.";
 export const WEB_PILOT_NOTE =
-  "Temporary pilot source: mountain pass status read from Statens vegvesen's public traffic pages at a low rate. Covers mountain passes only, not other traffic messages. For local testing, not for a public service.";
+  "Pilot: mountain pass status read every 15 minutes from Statens vegvesen's public traffic pages (vegvesen.no/trafikk). Covers mountain passes only, not other traffic messages. Can be up to about 15 minutes behind; check vegvesen.no/trafikk before driving.";
+
+/** Where the pilot snapshot lives in the private Blob store. */
+export const PILOT_SNAPSHOT_PATH = "pilot/passes.json";
+/** Older than this, the pilot data is treated as unavailable rather than served. */
+export const PILOT_MAX_AGE_MS = 45 * 60_000;
+
+export interface PilotSnapshot {
+  v: 1;
+  fetchedAt: number; // when the page was read
+  source: string; // the page that was read
+  rows: WebPassRow[];
+}
 
 /** One row of the pass list as the page shows it. */
 export interface WebPassRow {

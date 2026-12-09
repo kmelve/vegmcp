@@ -1,0 +1,34 @@
+// Reads vegvesen.no's public pass list once and uploads the snapshot to the private
+// Vercel Blob store that vegmcp.no reads from. Run every 15 minutes by launchd on
+// the Mac mini (ops/no.vegmcp.pilot.plist). Never more than once per 10 minutes,
+// however it is started.
+//   node --env-file=.env.local --import tsx scripts/pilot-publish.ts
+import { readFileSync, writeFileSync } from "node:fs";
+import { put } from "@vercel/blob";
+import { loadWebPassRows, PILOT_SNAPSHOT_PATH, WEB_LIST_URL, type PilotSnapshot } from "../agent/lib/web-source";
+
+const MIN_GAP_MS = 10 * 60_000;
+const MIN_ROWS = 20; // fewer means the page changed or failed to load: keep the last good snapshot
+const stateFile = new URL("../.pilot-state.json", import.meta.url);
+const log = (m: string) => console.log(`${new Date().toISOString()} ${m}`);
+
+let last = 0;
+try { last = JSON.parse(readFileSync(stateFile, "utf8")).lastAttempt ?? 0; } catch {}
+if (Date.now() - last < MIN_GAP_MS) {
+  log(`skipped: last read ${Math.round((Date.now() - last) / 60_000)} min ago`);
+  process.exit(0);
+}
+// Count the attempt before reading, so failures also respect the limit.
+writeFileSync(stateFile, JSON.stringify({ lastAttempt: Date.now() }));
+
+const rows = await loadWebPassRows();
+if (rows.length < MIN_ROWS) throw new Error(`only ${rows.length} passes on the page; not uploading`);
+const snap: PilotSnapshot = { v: 1, fetchedAt: Date.now(), source: WEB_LIST_URL, rows };
+await put(PILOT_SNAPSHOT_PATH, JSON.stringify(snap), {
+  access: "private",
+  allowOverwrite: true,
+  addRandomSuffix: false,
+  contentType: "application/json",
+  cacheControlMaxAge: 60,
+});
+log(`uploaded ${rows.length} passes`);
