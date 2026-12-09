@@ -78,11 +78,21 @@ const STATE_TEXT: Record<PassState, string> = {
   winter_closed: "Closed for the winter season.",
 };
 
-export async function listPasses() {
+export async function listPasses(signal?: AbortSignal) {
+  const snap = await getMessages(signal);
+  if (snap.web) {
+    return {
+      passes: snap.web.passes.map((w) => ({ id: webPassId(w), name: w.name, road: w.roadId ?? w.road, page: w.url })),
+      ...meta(snap),
+    };
+  }
   return {
     passes: PASSES.map((p) => ({ id: p.id, name: p.name, road: p.road, region: p.region, seasonalWinterClosure: !!p.winterClosedSeasonally })),
   };
 }
+
+/** Problems first: closed, short closures, convoy, caution, winter closed, then open. */
+const STATE_ORDER: Record<PassState, number> = { closed: 0, intermittent_closures: 1, convoy: 2, caution: 3, winter_closed: 4, open: 5 };
 
 function stateFromWeb(p: WebPass): PassState {
   switch (p.effect) {
@@ -102,12 +112,18 @@ function stateFromWeb(p: WebPass): PassState {
 function findWebPass(snap: Snapshot, query: string): WebPass | undefined {
   const q = query.trim().toLowerCase();
   const passes = snap.web?.passes ?? [];
+  const byId = passes.find((p) => `vegvesen-${p.id}` === q || p.id === q || webPassId(p) === q);
+  if (byId) return byId;
   return passes.find((p) => p.name.toLowerCase() === q) ?? passes.find((p) => p.name.toLowerCase().includes(q));
 }
 
 export async function passStatus(input: { pass?: string; at?: string }, signal?: AbortSignal) {
   const snap = await getMessages(signal);
   const at = parseTime(input.at, new Date());
+  if (snap.web && !input.pass) {
+    const views = passViews(snap, at).sort((a, b) => STATE_ORDER[a.state as PassState] - STATE_ORDER[b.state as PassState]);
+    return { at: at.toISOString(), total: views.length, passes: views, ...meta(snap) };
+  }
   let passes = PASSES;
   if (input.pass) {
     const p = findPass(input.pass);
@@ -172,11 +188,15 @@ export async function tripCheck(input: { roads: string[]; departure?: string; ar
   });
   const window = snap.messages.filter((m) => activeDuring(m, from, to));
   const onRoute = window.filter((m) => m.roads.some((r) => roads.includes(r)));
-  const passes = PASSES.filter((p) => roads.includes(p.road)).map((p) => {
-    const ms = messagesForPass(p, onRoute);
-    const state = stateFrom(ms);
-    return { name: p.name, road: p.road, state, summary: STATE_TEXT[state] };
-  });
+  const passes = snap.web
+    ? passViews(snap, from)
+        .filter((v) => roads.includes(v.road))
+        .map((v) => ({ name: v.name, road: v.road, state: v.state, summary: v.summary, messages: v.messages.map((m) => m.text) }))
+    : PASSES.filter((p) => roads.includes(p.road)).map((p) => {
+        const ms = messagesForPass(p, onRoute);
+        const state = stateFrom(ms);
+        return { name: p.name, road: p.road, state, summary: STATE_TEXT[state] };
+      });
   const blocking = onRoute.filter((m) => ["closed", "winter_closed", "convoy", "intermittent_closures", "obstruction"].includes(m.effect));
   return {
     window: { from: from.toISOString(), to: to.toISOString() },
@@ -191,18 +211,25 @@ export async function tripCheck(input: { roads: string[]; departure?: string; ar
   };
 }
 
+/** A pilot pass keeps the curated id (e.g. "hardangervidda") when it is the same pass, so ids stay stable. */
+function webPassId(w: WebPass): string {
+  const c = findPass(w.name);
+  return c && c.road === (w.roadId ?? w.road) ? c.id : `vegvesen-${w.id}`;
+}
+
 /** Every pass the current source knows, as one shape. The pilot source lists more passes than the curated list. */
 function passViews(snap: Snapshot, at: Date): PassView[] {
   if (snap.web) {
     return snap.web.passes.map((w) => {
       const state = stateFromWeb(w);
       return {
-        id: `vegvesen-${w.id}`,
+        id: webPassId(w),
         name: w.name,
         road: w.roadId ?? w.road,
         state,
         summary: STATE_TEXT[state],
         messages: [{ effect: w.effect ?? undefined, place: w.name, text: [w.status, ...w.notes].join(". ") }],
+        page: w.url,
       };
     });
   }

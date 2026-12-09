@@ -5,6 +5,6 @@ export default defineTool({
   ...TOOLS.list_mountain_passes,
   async execute(input, ctx) {
     const { listPasses } = await import("../lib/queries");
-    return listPasses();
+    return listPasses(ctx.abortSignal);
   },
 });

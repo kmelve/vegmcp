@@ -49,10 +49,22 @@ test("pass status works on the pilot source and says so", async () => {
   assert.equal(by.aurlandsfjellet, "winter_closed");
   assert.equal(by.hardangervidda, "caution");
   assert.equal(by.haukelifjell, "open");
-  assert.equal(by.dovrefjell, "open", "Hjerkinn on Fv29 must not leak into Dovrefjell on E6");
+  assert.equal(by["vegvesen-91162008"], "open", "Hjerkinn on Fv29 keeps its own id, not Dovrefjell's");
+  assert.equal(r.passes.length, 8, "lists every pass the page shows, not only the curated ones");
+  assert.equal(r.passes[0].state, "closed", "problems first");
+  assert.ok(r.passes.some((p) => p.name === "Umbukta"));
   assert.match(String(r.pilot), /Pilot: mountain pass status read every 15 minutes/);
   assert.match(r.source, /vegvesen\.no\/trafikk/);
   assert.equal(r.messageLanguage, "nb");
+});
+
+test("pilot source: list and trip check cover every pass", async () => {
+  const l = await q.listPasses();
+  assert.equal(l.passes.length, 8);
+  assert.ok(l.passes.some((p) => p.id === "hardangervidda"), "curated ids are kept");
+  const t = await q.tripCheck({ roads: ["E12"] });
+  assert.equal(t.passes.length, 1);
+  assert.equal(t.passes[0].name, "Umbukta");
 });
 
 test("pilot source finds passes outside the curated list", async () => {

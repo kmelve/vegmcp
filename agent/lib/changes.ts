@@ -9,6 +9,7 @@
 export type Fingerprint = { state: string; hash: string };
 
 export interface PassView {
+  page?: string;
   id: string;
   name: string;
   road: string;
