@@ -33,7 +33,12 @@ const meta = (snap: Snapshot) => ({
   ...(snap.demo ? { demo: "Sample data, not live traffic." } : {}),
   ...(snap.web ? { pilot: WEB_PILOT_NOTE } : {}),
   ...(snap.datex && "fetchedAt" in snap.datex ? { messagesFetchedAt: new Date(snap.datex.fetchedAt).toISOString() } : {}),
-  ...(snap.datex && "error" in snap.datex ? { datexUnavailable: "DATEX could not be read just now, so messages come from vegvesen.no's pass list." } : {}),
+  ...(snap.datex && "error" in snap.datex
+    ? {
+        datexUnavailable: "DATEX could not be read just now, so messages come from vegvesen.no's pass list.",
+        datexReason: snap.datex.error,
+      }
+    : {}),
   source: snap.datex && "fetchedAt" in snap.datex ? `${ATTRIBUTION} Passes and tunnels: ${WEB_ATTRIBUTION}` : snap.web ? WEB_ATTRIBUTION : ATTRIBUTION,
   messageLanguage: "nb",
   terms: TERMS_NOTE,
