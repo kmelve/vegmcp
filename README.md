@@ -51,7 +51,8 @@ Over stdio, for a local MCP client: `npm run build:stdio`, then point the client
 | Setting | Source |
 | --- | --- |
 | `VEGMCP_DEMO=1` | Bundled sample data |
-| `DATEX_USERNAME` and `DATEX_PASSWORD` | Live DATEX II |
+| `DATEX_USERNAME` and `DATEX_PASSWORD`, no Blob token | Live DATEX II for everything |
+| DATEX account and `BLOB_READ_WRITE_TOKEN` | Hybrid: traffic messages from DATEX II, mountain pass and tunnel lists from the pilot snapshot (`VEGMCP_SOURCE=datex+pilot` forces it). This is what vegmcp.no runs. |
 | `BLOB_READ_WRITE_TOKEN` and no DATEX account | Pilot snapshot from Vercel Blob (`VEGMCP_SOURCE=pilot` forces it) |
 | `VEGMCP_SOURCE=web` | Reads vegvesen.no directly with Playwright (local testing only) |
 
