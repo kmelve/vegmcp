@@ -26,6 +26,8 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
+    "@sentry/mcp": "11.26.0",
+    "@sentry/node": "11.26.0",
     "@vercel/blob": "^2.9.0",
     "@vercel/connect": "2.9.2",
     "ai": "^7.0.172",

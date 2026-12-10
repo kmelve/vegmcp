@@ -17,6 +17,7 @@ vegmcp is an independent project. It is not made by or affiliated with Statens v
 | `list_mountain_passes` | The passes vegmcp tracks |
 | `tunnel_status` | Status of the tunnels vegvesen.no lists (about 40, Oslofjordtunnelen included) |
 | `pass_changes` | What changed for the passes since a cursor from an earlier call |
+| `report_problem` | Lets an agent report a tool that failed, was missing or was confusing. Only there when monitoring is on (see below) |
 
 `mountain_pass_status`, `trip_check` and `tunnel_status` also carry an [MCP Apps](https://modelcontextprotocol.io/extensions/apps) view. Apps that support it show a map in the chat (Kartverket topo tiles, CC BY 4.0). Other apps get the same data as JSON.
 
@@ -42,7 +43,17 @@ The endpoint is public and read-only, so it keeps each call small:
 - Request bodies over 32 KB get 413, and JSON-RPC batches over 10 messages get 400.
 - A call takes at most 20 roads, 30 passes for `pass_changes` and 100 characters per pass or tunnel name.
 
-The website uses Vercel Web Analytics for page views. The MCP endpoint has no analytics.
+## Monitoring
+
+The MCP endpoint can send monitoring to [Sentry](https://sentry.io/). It's off unless `SENTRY_DSN` is set: without it, Sentry isn't loaded and nothing is sent.
+
+With it on:
+
+- Each tool call is traced with its tool name, client app, duration and whether it failed ([MCP monitoring](https://docs.sentry.io/platforms/javascript/guides/node/mcp-monitoring/)). Tool inputs and outputs, IP addresses, headers and cookies are not recorded.
+- Failures on the server's side, such as DATEX or the pilot snapshot being unavailable, are reported as errors. A caller's mistake, such as an unknown pass or a road number that can't be read, is not.
+- A `report_problem` tool ([agent feedback](https://docs.sentry.io/platforms/javascript/guides/node/mcp-monitoring/agent-feedback/), `@sentry/mcp`, beta) lets agents send a short report of what they tried and what went wrong. Server-side errors point the agent to it. Reports arrive in Sentry's User Feedback, tagged by kind, impact and tool.
+
+`SENTRY_TRACES_SAMPLE_RATE` (0 to 1, default 1) traces a share of calls if the volume grows. The website uses Vercel Web Analytics for page views, without cookies.
 
 ## Run it yourself
 
@@ -68,7 +79,7 @@ Over stdio, for a local MCP client: `npm run build:stdio`, then point the client
 | `BLOB_READ_WRITE_TOKEN` and no DATEX account | Pilot snapshot from Vercel Blob (`VEGMCP_SOURCE=pilot` forces it) |
 | `VEGMCP_SOURCE=web` | Reads vegvesen.no directly with Playwright (local testing only) |
 
-Other settings: `VEGMCP_CACHE_SECONDS` (how long a DATEX read is kept, default 120) and `VEGMCP_ANSWER_CACHE_SECONDS` (default 60).
+Other settings: `VEGMCP_CACHE_SECONDS` (how long a DATEX read is kept, default 120), `VEGMCP_ANSWER_CACHE_SECONDS` (default 60), and `SENTRY_DSN` and `SENTRY_TRACES_SAMPLE_RATE` for monitoring.
 
 ### Deploy to Vercel
 
@@ -76,6 +87,7 @@ Other settings: `VEGMCP_CACHE_SECONDS` (how long a DATEX read is kept, default 1
 npx eve link --non-interactive --project <your-project>
 npx vercel env add DATEX_USERNAME production
 npx vercel env add DATEX_PASSWORD production
+npx vercel env add SENTRY_DSN production   # optional, turns on monitoring
 npx eve deploy --non-interactive --yes
 ```
 
@@ -88,7 +100,7 @@ Only if you need it. `scripts/pilot-publish.ts` reads the pages once and uploads
 ## Project layout
 
 - `agent/` the [eve](https://vercel.com/docs/frameworks/agents/eve) agent. `channels/mcp.ts` serves the tools at `/mcp` through `agent/lib/app-server.ts` (the official MCP SDK, stateless, no auth). It publishes tools only, so the public endpoint can't start model runs.
-- `agent/lib/` sources (DATEX, pilot, demo, hybrid), the DATEX parser, the pass and tunnel queries, the answer cache and the request limits.
+- `agent/lib/` sources (DATEX, pilot, demo, hybrid), the DATEX parser, the pass and tunnel queries, the answer cache, the request limits and the optional Sentry monitoring (`monitoring.ts`).
 - `agent/tools/` one file per tool.
 - `bin/stdio.ts` the same tools over stdio.
 - `ui/pass-map/` the map view. `npm run build:ui` bundles it into `agent/lib/ui/pass-map-html.ts` (generated, committed).

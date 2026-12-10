@@ -11,6 +11,7 @@ import { LATEST_PROTOCOL_VERSION, SUPPORTED_PROTOCOL_VERSIONS } from "@modelcont
 import { PASSES } from "./passes";
 import { TOOLS } from "./schemas";
 import { cachedAnswer } from "./answer-cache";
+import { getMonitor, type Monitor } from "./monitoring";
 import { listPasses, passChanges, passStatus, roadMessages, tripCheck, tunnelStatus } from "./queries";
 
 export const PASS_MAP_URI = "ui://vegmcp/pass-map.html";
@@ -46,19 +47,18 @@ export function withPositions<T>(result: T): T {
   return result;
 }
 
-export function createAppServer(html: string) {
+export function createAppServer(html: string, monitor?: Monitor | null) {
   const server = new McpServer({ name: "vegmcp", version: "0.1.0" });
+  monitor?.instrument(server);
   for (const [name, def] of Object.entries(TOOLS) as [keyof typeof TOOLS, (typeof TOOLS)[keyof typeof TOOLS]][]) {
     server.registerTool(
       name,
       { description: def.description, inputSchema: def.inputSchema.shape, ...(WITH_MAP.has(name) ? { _meta: UI_META } : {}) },
+      // A thrown error reaches the caller as an isError result with its message (the
+      // SDK does this), and monitoring sees what was thrown.
       async (input: unknown) => {
-        try {
-          const result = await cachedAnswer(name, input, () => RUN[name](input));
-          return { content: [{ type: "text" as const, text: JSON.stringify(result) }], structuredContent: result as Record<string, unknown> };
-        } catch (err) {
-          return { isError: true, content: [{ type: "text" as const, text: err instanceof Error ? err.message : String(err) }] };
-        }
+        const result = await cachedAnswer(name, input, () => RUN[name](input));
+        return { content: [{ type: "text" as const, text: JSON.stringify(result) }], structuredContent: result as Record<string, unknown> };
       },
     );
   }
@@ -113,16 +113,28 @@ export async function limitRequest(request: Request): Promise<Request | Response
   return new Request(request.url, { method: "POST", headers: request.headers, body });
 }
 
-export async function handleAppRequest(request: Request, html: string): Promise<Response> {
-  const limited = await limitRequest(withKnownProtocolVersion(request));
-  if (limited instanceof Response) return limited;
-  request = limited;
-  const server = createAppServer(html);
+async function serve(request: Request, html: string, monitor: Monitor | null): Promise<Response> {
+  const server = createAppServer(html, monitor);
   const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
   await server.connect(transport);
   try {
     return await transport.handleRequest(request);
   } finally {
     void server.close();
+  }
+}
+
+/** waitUntil keeps the function alive after the answer, so monitoring can send what it recorded. */
+export async function handleAppRequest(request: Request, html: string, waitUntil?: (task: Promise<unknown>) => void): Promise<Response> {
+  const limited = await limitRequest(withKnownProtocolVersion(request));
+  if (limited instanceof Response) return limited;
+  const monitor = await getMonitor();
+  if (!monitor) return serve(limited, html, null);
+  try {
+    return await monitor.run(limited, () => serve(limited, html, monitor));
+  } finally {
+    const sent = monitor.flush().catch(() => false);
+    if (waitUntil) waitUntil(sent);
+    else await sent;
   }
 }

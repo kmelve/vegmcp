@@ -63,6 +63,13 @@ export const about: Record<Lang, About> = {
         ],
       },
       {
+        h: "Hva vi måler",
+        p: [
+          "MCP-endepunktet bruker [Sentry](https://sentry.io/) til å telle hvilke verktøy som kalles, hvor lang tid de tar og hvilke som feiler. Det lagrer ikke hva assistenten spør om eller hva serveren svarer, og heller ikke IP-adresser.",
+          "Feiler et verktøy hos oss, kan assistenten melde fra med verktøyet report_problem: en kort beskrivelse av hva den prøvde og hva som gikk galt. Nettsiden bruker Vercel Web Analytics, uten informasjonskapsler.",
+        ],
+      },
+      {
         h: "Åpen kildekode",
         p: ["Koden er åpen under MIT-lisensen, på [github.com/kmelve/vegmcp](https://github.com/kmelve/vegmcp). Feilmeldinger og forbedringer er velkomne."],
       },
@@ -122,6 +129,13 @@ export const about: Record<Lang, About> = {
         h: "Built with",
         p: [
           "The server runs on [Vercel](https://vercel.com/) and is built with [eve](https://vercel.com/eve) from Vercel. The MCP endpoint uses the official [MCP SDK](https://github.com/modelcontextprotocol/typescript-sdk), because it lets the tools carry a map. The map is built with MCP Apps, [Leaflet](https://leafletjs.com/) and Kartverket's maps. The website is built with [Astro](https://astro.build/).",
+        ],
+      },
+      {
+        h: "What we measure",
+        p: [
+          "The MCP endpoint uses [Sentry](https://sentry.io/) to count which tools are called, how long they take and which fail. It doesn't keep what your assistant asks or what the server answers, nor IP addresses.",
+          "If a tool fails on our side, the assistant can say so with the report_problem tool: a short note on what it tried and what went wrong. The website uses Vercel Web Analytics, without cookies.",
         ],
       },
       {
