@@ -95,6 +95,7 @@ export const copy: Record<Lang, Copy> = {
     prompts: [
       "Vi kjører Oslo–Bergen over Hardangervidda fredag kl. 8. Er det kolonnekjøring?",
       "Hvilke fjelloverganger er stengt akkurat nå?",
+      "Er Oslofjordtunnelen åpen i kveld?",
       "Er det noe på E16 over Filefjell i ettermiddag?",
       "Sjekk Haukelifjell igjen om en time og si fra hvis noe har endret seg.",
     ],
@@ -124,7 +125,7 @@ export const copy: Record<Lang, Copy> = {
     },
     knowsH: "Hva assistenten får vite",
     knows: [
-      { title: "Status for fjelloverganger", text: "Åpen, kolonnekjøring, periodevis stengt, stengt eller vinterstengt." },
+      { title: "Fjelloverganger og tunneler", text: "Åpen, kolonnekjøring, periodevis stengt, stengt eller vinterstengt. Også om lag 40 tunneler, som Oslofjordtunnelen." },
       { title: "Turen din, time for time", text: "Alle vegene på ruta i tidsrommet du kjører, med en kort vurdering." },
       { title: "Trafikkmeldinger", text: "Stenginger, vegarbeid og hendelser på et vegnummer, i et område eller på et tidspunkt. Kommer etter piloten." },
       { title: "Hva som har endret seg", text: "Assistenten kan sjekke igjen senere og si fra bare om det som er nytt: stengt, åpnet igjen eller kolonne." },
@@ -187,6 +188,7 @@ export const copy: Record<Lang, Copy> = {
     prompts: [
       "We're driving Oslo to Bergen over Hardangervidda on Friday at 8. Is there convoy driving?",
       "Which mountain passes are closed right now?",
+      "Is Oslofjordtunnelen open tonight?",
       "Anything on the E16 over Filefjell this afternoon?",
       "Check Haukelifjell again in an hour and tell me if anything has changed.",
     ],
@@ -216,7 +218,7 @@ export const copy: Record<Lang, Copy> = {
     },
     knowsH: "What your assistant learns",
     knows: [
-      { title: "Mountain pass status", text: "Open, convoy driving, closed for short periods, closed, or closed for the winter." },
+      { title: "Mountain passes and tunnels", text: "Open, convoy driving, closed for short periods, closed, or closed for the winter. Also about 40 tunnels, such as Oslofjordtunnelen." },
       { title: "Your trip, hour by hour", text: "Every road on the route for the hours you drive, with a short verdict." },
       { title: "Traffic messages", text: "Closures, roadworks and incidents on a road number, in an area or at a given time. Coming after the pilot." },
       { title: "What has changed", text: "Your assistant can check again later and tell you only what's new: closed, reopened or convoy driving." },
