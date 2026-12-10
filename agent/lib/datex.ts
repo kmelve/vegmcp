@@ -1,5 +1,5 @@
 import { parseSituationPublication, type RoadMessage } from "./situations";
-import type { WebPass } from "./web-source";
+import type { WebPass, WebTunnel } from "./web-source";
 
 export const SITUATION_URL =
   process.env.DATEX_SITUATION_URL ??
@@ -26,7 +26,7 @@ export interface Snapshot {
   messages: RoadMessage[];
   demo: boolean;
   /** Set when the temporary vegvesen.no pilot source is used. */
-  web?: { passes: WebPass[] };
+  web?: { passes: WebPass[]; tunnels?: WebTunnel[]; tunnelsFetchedAt?: number };
 }
 
 const TTL_MS = Number(process.env.VEGMCP_CACHE_SECONDS ?? 120) * 1000;
@@ -101,7 +101,7 @@ export class PilotUnavailableError extends Error {}
 
 async function loadPilot(): Promise<Snapshot> {
   const { get } = await import("@vercel/blob");
-  const { PILOT_SNAPSHOT_PATH, PILOT_MAX_AGE_MS, toWebPasses, webPassesToMessages } = await import("./web-source");
+  const { PILOT_SNAPSHOT_PATH, PILOT_MAX_AGE_MS, toWebPasses, toWebTunnels, webPassesToMessages } = await import("./web-source");
   const res = await get(PILOT_SNAPSHOT_PATH, { access: "private", useCache: false });
   if (!res) throw new PilotUnavailableError("The pilot has no data yet: nothing has been read from vegvesen.no. Check vegvesen.no/trafikk directly.");
   const snap = JSON.parse(await new Response(res.stream).text()) as import("./web-source").PilotSnapshot;
@@ -111,7 +111,15 @@ async function loadPilot(): Promise<Snapshot> {
     );
   }
   const passes = toWebPasses(snap.rows);
-  return { fetchedAt: snap.fetchedAt, messages: webPassesToMessages(passes), demo: false, web: { passes } };
+  // Tunnels are read in the same round but kept separately; drop them when their own read is too old.
+  const freshTunnels = snap.tunnels && snap.tunnelsFetchedAt && Date.now() - snap.tunnelsFetchedAt <= PILOT_MAX_AGE_MS;
+  const tunnels = freshTunnels ? toWebTunnels(snap.tunnels!) : undefined;
+  return {
+    fetchedAt: snap.fetchedAt,
+    messages: webPassesToMessages(passes),
+    demo: false,
+    web: { passes, ...(tunnels ? { tunnels, tunnelsFetchedAt: snap.tunnelsFetchedAt } : {}) },
+  };
 }
 
 export async function getMessages(signal?: AbortSignal): Promise<Snapshot> {

@@ -4,7 +4,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { TOOLS } from "../agent/lib/schemas";
-import { listPasses, passChanges, passStatus, roadMessages, tripCheck } from "../agent/lib/queries";
+import { listPasses, passChanges, passStatus, roadMessages, tripCheck, tunnelStatus } from "../agent/lib/queries";
 
 const run: Record<keyof typeof TOOLS, (input: any) => Promise<unknown>> = {
   list_mountain_passes: () => listPasses(),
@@ -12,6 +12,7 @@ const run: Record<keyof typeof TOOLS, (input: any) => Promise<unknown>> = {
   road_messages: (i) => roadMessages(i),
   trip_check: (i) => tripCheck(i),
   pass_changes: (i) => passChanges(i),
+  tunnel_status: (i) => tunnelStatus(i),
 };
 
 const server = new McpServer({ name: "vegmcp", version: "0.1.0" });

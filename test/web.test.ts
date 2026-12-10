@@ -127,3 +127,30 @@ test("the tunnel extractor reads tunnel cards the same way as pass cards", async
   assert.match(EXTRACT_TUNNELS, /\/trafikk\/tunneler\//);
   assert.match(WEB_TUNNEL_URL, /layers=tun$/);
 });
+
+test("tunnel status, trip check tunnels and pass positions on the pilot source", async () => {
+  // Made-up rows in the shape of the pilot snapshot; names and roads as vegvesen.no shows them.
+  const passes = w.toWebPasses([{ id: "81833493", name: "Hardangervidda", road: "Rv. 7", status: "Åpen", notes: [], lat: 60.41, lon: 7.65 }]);
+  const tunnels = w.toWebTunnels([
+    { id: "1", name: "Oslofjordtunnelen", road: "E134", status: "Stengt", notes: ["Stengt for vedlikehold"], url: "", lat: 59.67, lon: 10.6 },
+    { id: "2", name: "Lærdalstunnelen", road: "E16", status: "Åpen", notes: [], url: "https://www.vegvesen.no/trafikk/tunneler/2" },
+    { id: "2", name: "Lærdalstunnelen", road: "E16", status: "Åpen", notes: [], url: "" }, // duplicate
+  ]);
+  assert.equal(tunnels.length, 2);
+  datex.setCacheForTests({ fetchedAt: Date.now(), messages: w.webPassesToMessages(passes), demo: false, web: { passes, tunnels, tunnelsFetchedAt: Date.now() } });
+
+  const all = await q.tunnelStatus({});
+  assert.equal(all.tunnels[0].name, "Oslofjordtunnelen", "closures first");
+  assert.equal(all.tunnels[0].state, "closed");
+  assert.equal(all.tunnels[0].messages[0].text, "Stengt. Stengt for vedlikehold", "Norwegian text as shown");
+  assert.equal(all.tunnels[0].page, "https://www.vegvesen.no/trafikk/tunneler/1");
+  assert.equal(all.tunnels[0].lat, 59.67);
+  assert.equal((await q.tunnelStatus({ tunnel: "lærdal" })).tunnels[0].road, "E16");
+  assert.equal((await q.tunnelStatus({ roads: ["E 134"] })).tunnels.length, 1);
+  await assert.rejects(q.tunnelStatus({ tunnel: "nowhere" }), /No tunnel called/);
+
+  const trip = await q.tripCheck({ roads: ["E134", "Rv7"] });
+  assert.deepEqual(trip.tunnels?.map((t) => t.name), ["Oslofjordtunnelen"]);
+  const hv = (await q.passStatus({})).passes.find((p: { name: string }) => p.name === "Hardangervidda") as { lat?: number };
+  assert.equal(hv.lat, 60.41, "pass positions from the snapshot come through");
+});

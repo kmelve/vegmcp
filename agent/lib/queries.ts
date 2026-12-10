@@ -3,7 +3,7 @@ import { minDistanceKm, type LatLon } from "./geo";
 import { findPass, PASSES, type MountainPass } from "./passes";
 import { normaliseRoad } from "./roads";
 import { activeAt, activeDuring, effectRank, type Effect, type RoadMessage } from "./situations";
-import { WEB_ATTRIBUTION, WEB_PILOT_NOTE, type WebPass } from "./web-source";
+import { WEB_ATTRIBUTION, WEB_PILOT_NOTE, type WebPass, type WebTunnel } from "./web-source";
 import { decodeCursor, diffPasses, encodeCursor, type PassView } from "./changes";
 
 export type PassState = "open" | "caution" | "intermittent_closures" | "convoy" | "closed" | "winter_closed";
@@ -94,7 +94,7 @@ export async function listPasses(signal?: AbortSignal) {
 /** Problems first: closed, short closures, convoy, caution, winter closed, then open. */
 const STATE_ORDER: Record<PassState, number> = { closed: 0, intermittent_closures: 1, convoy: 2, caution: 3, winter_closed: 4, open: 5 };
 
-function stateFromWeb(p: WebPass): PassState {
+function stateFromWeb(p: { effect: Effect | null }): PassState {
   switch (p.effect) {
     case null:
       return "open";
@@ -191,7 +191,7 @@ export async function tripCheck(input: { roads: string[]; departure?: string; ar
   const passes = snap.web
     ? passViews(snap, from)
         .filter((v) => roads.includes(v.road))
-        .map((v) => ({ name: v.name, road: v.road, state: v.state, summary: v.summary, messages: v.messages.map((m) => m.text) }))
+        .map((v) => ({ id: v.id, name: v.name, road: v.road, state: v.state, summary: v.summary, messages: v.messages.map((m) => m.text), page: v.page, lat: v.lat, lon: v.lon }))
     : PASSES.filter((p) => roads.includes(p.road)).map((p) => {
         const ms = messagesForPass(p, onRoute);
         const state = stateFrom(ms);
@@ -205,6 +205,7 @@ export async function tripCheck(input: { roads: string[]; departure?: string; ar
       ? `${blocking.length} message(s) could stop or delay the trip. Check them before you leave.`
       : "No closures or convoy driving reported on these roads for this window.",
     passes,
+    ...(snap.web?.tunnels ? { tunnels: tunnelViews(snap.web.tunnels).filter((t) => roads.includes(t.road)) } : {}),
     messages: onRoute.sort((a, b) => effectRank(a.effect) - effectRank(b.effect)).slice(0, 40).map(out),
     note: "Messages describe reported conditions, not forecasts. Closures and convoys can start at short notice.",
     ...meta(snap),
@@ -212,6 +213,60 @@ export async function tripCheck(input: { roads: string[]; departure?: string; ar
 }
 
 /** A pilot pass keeps the curated id (e.g. "hardangervidda") when it is the same pass, so ids stay stable. */
+const TUNNEL_TEXT: Record<PassState, string> = {
+  open: "No closure reported. Check conditions before you drive.",
+  caution: "Open, with messages that may slow you down.",
+  intermittent_closures: "Closed at times. Expect waits.",
+  convoy: "Convoy driving.",
+  closed: "Closed. Find another route or wait for it to open.",
+  winter_closed: "Closed for the season.",
+};
+
+function tunnelViews(tunnels: WebTunnel[]) {
+  return tunnels
+    .map((t) => {
+      const state = stateFromWeb(t);
+      return {
+        id: `tunnel-${t.id}`,
+        kind: "tunnel" as const,
+        name: t.name,
+        road: t.roadId ?? t.road,
+        state,
+        summary: TUNNEL_TEXT[state],
+        messages: [{ effect: t.effect ?? undefined, place: t.name, text: [t.status, ...t.notes].join(". ") }],
+        page: t.url,
+        ...(t.lat != null && t.lon != null ? { lat: t.lat, lon: t.lon } : {}),
+      };
+    })
+    .sort((a, b) => STATE_ORDER[a.state] - STATE_ORDER[b.state] || a.name.localeCompare(b.name, "nb"));
+}
+
+/** Status of the tunnels vegvesen.no lists on its traffic page (about 40). Pilot source only for now. */
+export async function tunnelStatus(input: { tunnel?: string; roads?: string[] }, signal?: AbortSignal) {
+  const snap = await getMessages(signal);
+  if (!snap.web?.tunnels) {
+    throw new Error("Tunnel status isn't available right now. It comes from vegvesen.no's tunnel list, read every 15 minutes; check vegvesen.no/trafikk directly.");
+  }
+  let tunnels = tunnelViews(snap.web.tunnels);
+  if (input.roads?.length) {
+    const roads = input.roads.map((r) => normaliseRoad(r) ?? r);
+    tunnels = tunnels.filter((t) => roads.includes(t.road));
+  }
+  if (input.tunnel) {
+    const q = input.tunnel.trim().toLowerCase();
+    const hit = tunnels.filter((t) => t.id === q || t.name.toLowerCase() === q);
+    const found = hit.length ? hit : tunnels.filter((t) => t.name.toLowerCase().includes(q));
+    if (!found.length) throw new Error(`No tunnel called "${input.tunnel}" on vegvesen.no's tunnel list. Leave tunnel empty to see all.`);
+    tunnels = found;
+  }
+  return {
+    tunnels,
+    tunnelsFetchedAt: new Date(snap.web.tunnelsFetchedAt ?? snap.fetchedAt).toISOString(),
+    note: "Covers the tunnels vegvesen.no lists on its traffic page, not every tunnel in Norway. Other tunnel closures show in road_messages.",
+    ...meta(snap),
+  };
+}
+
 /** Curated id only when the page name is that pass's own name or keyword, so a nearby stretch (Gardli - Bygdin) keeps its own id. */
 function webPassId(w: WebPass): string {
   const norm = (s: string) => s.trim().toLowerCase().replace(/\s*[-–—]\s*/g, "-");
@@ -236,6 +291,7 @@ function passViews(snap: Snapshot, at: Date): PassView[] {
         summary: STATE_TEXT[state],
         messages: [{ effect: w.effect ?? undefined, place: w.name, text: [w.status, ...w.notes].join(". ") }],
         page: w.url,
+        ...(w.lat != null && w.lon != null ? { lat: w.lat, lon: w.lon } : {}),
       };
     });
   }

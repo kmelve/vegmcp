@@ -12,6 +12,8 @@ Status: prototype. Tested on hand-written sample data only. The DATEX parser fol
 | `trip_check` | Roads on a route + travel window → verdict, passes on the route, overlapping messages |
 | `road_messages` | Traffic messages by road, effect, time or point and radius |
 | `list_mountain_passes` | The tracked passes |
+| `tunnel_status` | Status of the tunnels vegvesen.no lists (about 40, Oslofjordtunnelen included). Pilot source only for now |
+| `pass_changes` | What changed for passes since a cursor from an earlier call |
 
 ## Layout
 
@@ -20,6 +22,8 @@ Status: prototype. Tested on hand-written sample data only. The DATEX parser fol
 - `bin/stdio.ts` the same tools over stdio, bundled to `dist/stdio.mjs` for `npx vegmcp` (not published).
 - `web/` Astro landing page, Norwegian at `/`, English at `/en/`. `noindex` until launch.
 - `vercel.ts` one Vercel project: landing page at `/`, MCP at `/mcp`.
+- `agent/channels/apps.ts` + `agent/lib/app-server.ts` (test): the same tools at `/mcp-apps`, built with the official MCP SDK so `mountain_pass_status` and `trip_check` can carry an [MCP Apps](https://modelcontextprotocol.io/extensions/apps) map view. Hosts with MCP Apps show a map (Kartverket topo tiles, CC BY 4.0) in the chat; other hosts get the JSON as before. eve's `mcpChannel` can't attach UI yet.
+- `ui/pass-map/` the map view source. `npm run build:ui` bundles it into `agent/lib/ui/pass-map-html.ts` (generated, committed). Open `dist/pass-map.html#demo` to see it with sample data.
 
 ## Run it
 

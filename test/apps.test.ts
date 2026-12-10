@@ -1,0 +1,45 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+
+process.env.VEGMCP_DEMO = "1";
+const { handleAppRequest, PASS_MAP_URI, MCP_APP_MIME } = await import("../agent/lib/app-server");
+const { PASS_MAP_HTML } = await import("../agent/lib/ui/pass-map-html");
+
+async function rpc(method: string, params: Record<string, unknown> = {}) {
+  const res = await handleAppRequest(
+    new Request("http://local/mcp-apps", {
+      method: "POST",
+      headers: { "content-type": "application/json", accept: "application/json, text/event-stream" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+    }),
+    PASS_MAP_HTML,
+  );
+  assert.equal(res.status, 200, await res.clone().text());
+  const body = await res.json();
+  assert.ok(!body.error, JSON.stringify(body.error));
+  return body.result;
+}
+
+test("map tools point to the ui resource; others don't", async () => {
+  const { tools } = await rpc("tools/list");
+  const by = Object.fromEntries(tools.map((t: any) => [t.name, t]));
+  assert.equal(tools.length, 6);
+  assert.equal(by.tunnel_status._meta?.ui?.resourceUri, PASS_MAP_URI);
+  assert.equal(by.mountain_pass_status._meta?.ui?.resourceUri, PASS_MAP_URI);
+  assert.equal(by.trip_check._meta?.ui?.resourceUri, PASS_MAP_URI);
+  assert.equal(by.pass_changes._meta, undefined);
+});
+
+test("ui resource is the map view with the tile origin allowed", async () => {
+  const { contents } = await rpc("resources/read", { uri: PASS_MAP_URI });
+  assert.equal(contents[0].mimeType, MCP_APP_MIME);
+  assert.match(contents[0].text, /<html/);
+  assert.deepEqual(contents[0]._meta.ui.csp.resourceDomains, ["https://cache.kartverket.no"]);
+});
+
+test("pass status carries map positions for curated passes", async () => {
+  const r = await rpc("tools/call", { name: "mountain_pass_status", arguments: { at: "2026-12-09T10:00:00+01:00" } });
+  const hv = r.structuredContent.passes.find((p: any) => p.id === "hardangervidda");
+  assert.equal(typeof hv.lat, "number");
+  assert.equal(typeof hv.lon, "number");
+});

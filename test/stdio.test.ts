@@ -7,7 +7,7 @@ test("stdio build lists and runs the tools", async () => {
   const client = new Client({ name: "test", version: "0" });
   await client.connect(new StdioClientTransport({ command: process.execPath, args: ["dist/stdio.mjs"], env: { ...process.env, VEGMCP_DEMO: "1" } as Record<string, string> }));
   const { tools } = await client.listTools();
-  assert.deepEqual(tools.map((t) => t.name).sort(), ["list_mountain_passes", "mountain_pass_status", "pass_changes", "road_messages", "trip_check"]);
+  assert.deepEqual(tools.map((t) => t.name).sort(), ["list_mountain_passes", "mountain_pass_status", "pass_changes", "road_messages", "trip_check", "tunnel_status"]);
   const r: any = await client.callTool({ name: "trip_check", arguments: { roads: ["Rv7"], departure: "2026-12-09T08:00:00+01:00" } });
   assert.equal(r.structuredContent.passes[0].state, "convoy");
   const missing: any = await client.callTool({ name: "road_messages", arguments: { roads: ["bogus"] } });
