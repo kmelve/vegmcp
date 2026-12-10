@@ -50,8 +50,10 @@ The MCP endpoint can send monitoring to [Sentry](https://sentry.io/). It's off u
 With it on:
 
 - Each tool call is traced with its tool name, client app, duration and whether it failed ([MCP monitoring](https://docs.sentry.io/platforms/javascript/guides/node/mcp-monitoring/)). Tool inputs and outputs, IP addresses, headers and cookies are not recorded.
-- Failures on the server's side, such as DATEX or the pilot snapshot being unavailable, are reported as errors. A caller's mistake, such as an unknown pass or a road number that can't be read, is not.
+- Failures on the server's side, such as DATEX or the pilot snapshot being unavailable, are reported as errors. A caller's mistake, such as an unknown pass or a road number that can't be read, is not, and neither is a request the MCP transport turns away, such as a browser opening /mcp.
 - A `report_problem` tool ([agent feedback](https://docs.sentry.io/platforms/javascript/guides/node/mcp-monitoring/agent-feedback/), `@sentry/mcp`, beta) lets agents send a short report of what they tried and what went wrong. Server-side errors point the agent to it. Reports arrive in Sentry's User Feedback, tagged by kind, impact and tool.
+
+- The pilot reader checks in with a [Sentry Cron monitor](https://docs.sentry.io/product/crons/) (`vegmcp-pilot`) when `SENTRY_DSN` is in its `.env.local`. Sentry opens an issue when two runs in a row fail or don't happen, before the snapshot counts as out of date at 45 minutes. A failed run also sends its error.
 
 `SENTRY_TRACES_SAMPLE_RATE` (0 to 1, default 1) traces a share of calls if the volume grows. The website uses Vercel Web Analytics for page views, without cookies.
 
@@ -95,7 +97,7 @@ Then add `https://<your-domain>/mcp` to an MCP client, for example `claude mcp a
 
 ### Running the pilot reader
 
-Only if you need it. `scripts/pilot-publish.ts` reads the pages once and uploads the snapshot. `ops/no.vegmcp.pilot.plist` is a launchd template that runs it every 15 minutes on macOS: replace the paths, copy it to `~/Library/LaunchAgents/` and load it with `launchctl`. It needs Playwright (`npm i -D playwright && npx playwright install chromium`) and `BLOB_READ_WRITE_TOKEN` in `.env.local`.
+Only if you need it. `scripts/pilot-publish.ts` reads the pages once and uploads the snapshot. `ops/no.vegmcp.pilot.plist` is a launchd template that runs it every 15 minutes on macOS: replace the paths, copy it to `~/Library/LaunchAgents/` and load it with `launchctl`. It needs Playwright (`npm i -D playwright && npx playwright install chromium`) and `BLOB_READ_WRITE_TOKEN` in `.env.local`. Add `SENTRY_DSN` there too to get an alert when runs stop.
 
 ## Project layout
 
