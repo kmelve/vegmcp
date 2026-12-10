@@ -13,6 +13,7 @@
 - road_messages: traffic messages by road number, type, time or area
 - list_mountain_passes: the passes tracked, with road number and region
 - pass_changes: what changed since a cursor from an earlier call
+- tunnel_status: status for the road tunnels vegvesen.no lists (about 40, such as Oslofjordtunnelen)
 
 ## Rules for agents
 

@@ -12,6 +12,8 @@ Status: prototype. Tested on hand-written sample data only. The DATEX parser fol
 | `trip_check` | Roads on a route + travel window → verdict, passes on the route, overlapping messages |
 | `road_messages` | Traffic messages by road, effect, time or point and radius |
 | `list_mountain_passes` | The tracked passes |
+| `tunnel_status` | Status of the tunnels vegvesen.no lists (about 40, Oslofjordtunnelen included). Pilot source only for now |
+| `pass_changes` | What changed for passes since a cursor from an earlier call |
 
 ## Layout
 

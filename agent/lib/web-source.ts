@@ -130,6 +130,23 @@ export function toWebPasses(rows: WebPassRow[]): WebPass[] {
   return out;
 }
 
+export interface WebTunnel extends WebTunnelRow {
+  roadId: string | null;
+  effect: Effect | null;
+}
+
+/** Tunnel rows from the pilot snapshot, deduped, with the same status reading as passes. */
+export function toWebTunnels(rows: WebTunnelRow[]): WebTunnel[] {
+  const seen = new Set<string>();
+  const out: WebTunnel[] = [];
+  for (const r of rows) {
+    if (!r.id || seen.has(r.id)) continue;
+    seen.add(r.id);
+    out.push({ ...r, roadId: normaliseRoad(r.road), effect: statusEffect(r.status, r.notes), url: r.url || `https://www.vegvesen.no/trafikk/tunneler/${r.id}` });
+  }
+  return out;
+}
+
 /** Turn passes with something to report into messages the query layer understands. */
 export function webPassesToMessages(passes: WebPass[]): RoadMessage[] {
   return passes

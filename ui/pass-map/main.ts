@@ -15,9 +15,12 @@ interface Pass {
   page?: string;
   lat?: number;
   lon?: number;
+  kind?: "tunnel";
 }
 interface Result {
   passes?: Pass[];
+  tunnels?: Pass[];
+  tunnelsFetchedAt?: string;
   verdict?: string;
   dataFetchedAt?: string;
   at?: string;
@@ -37,7 +40,9 @@ const ORDER: State[] = ["closed", "intermittent_closures", "convoy", "caution", 
 const T = {
   nb: {
     title: "Fjelloverganger",
-    trip: "Fjelloverganger på turen",
+    trip: "Fjelloverganger og tunneler på turen",
+    tunnels: "Tunneler",
+    tunnel: "tunnel",
     states: { closed: "Stengt", intermittent_closures: "Stengt i perioder", convoy: "Kolonne", caution: "Åpen, med merknad", winter_closed: "Vinterstengt", open: "Åpen" } as Record<State, string>,
     data: "Data fra",
     refresh: "Oppdater",
@@ -50,7 +55,9 @@ const T = {
   },
   en: {
     title: "Mountain passes",
-    trip: "Mountain passes on your trip",
+    trip: "Mountain passes and tunnels on your trip",
+    tunnels: "Tunnels",
+    tunnel: "tunnel",
     states: { closed: "Closed", intermittent_closures: "Closed at times", convoy: "Convoy", caution: "Open, with notes", winter_closed: "Closed for winter", open: "Open" } as Record<State, string>,
     data: "Data from",
     refresh: "Refresh",
@@ -95,9 +102,10 @@ function openPage(url?: string) {
 
 function render(r: Result, trip: boolean) {
   last = r;
-  const passes = sortPasses(r.passes ?? []);
-  $("title").textContent = trip ? t.trip : t.title;
-  const when = r.dataFetchedAt ?? r.at;
+  const tunnels = (r.tunnels ?? []).map((p) => ({ ...p, kind: "tunnel" as const }));
+  const passes = sortPasses([...(r.passes ?? []), ...tunnels]);
+  $("title").textContent = trip ? t.trip : r.passes ? t.title : r.tunnels ? t.tunnels : t.title;
+  const when = r.dataFetchedAt ?? r.tunnelsFetchedAt ?? r.at;
   $("time").textContent = when
     ? `${t.data} ${new Date(when).toLocaleTimeString(lang === "nb" ? "nb-NO" : "en-GB", { hour: "2-digit", minute: "2-digit" })}`
     : "";
@@ -120,12 +128,13 @@ function render(r: Result, trip: boolean) {
     const problem = p.state !== "open";
     const m = L.circleMarker([p.lat, p.lon], {
       radius: problem ? 8 : 5,
-      color: "#fff",
-      weight: 1.5,
+      // Tunnels get a dark ring so they stand apart from passes.
+      color: p.kind === "tunnel" ? "#1d1d1f" : "#fff",
+      weight: p.kind === "tunnel" ? 2.5 : 1.5,
       fillColor: COLORS[p.state],
       fillOpacity: 0.95,
     }).addTo(layer);
-    m.bindTooltip(`${esc(p.name)} (${esc(p.road)})`);
+    m.bindTooltip(`${esc(p.name)} (${esc(p.road)}${p.kind === "tunnel" ? `, ${t.tunnel}` : ""})`);
     m.on("click", () => select(p));
     pts.push([p.lat, p.lon]);
   }
@@ -139,7 +148,7 @@ function render(r: Result, trip: boolean) {
     ? shown
         .map(
           (p, i) =>
-            `<li data-i="${i}"><i style="background:${COLORS[p.state]}"></i><b>${esc(p.name)}</b> <span class="road">${esc(p.road)}</span><span class="state">${esc(t.states[p.state])}</span>${
+            `<li data-i="${i}"><i style="background:${COLORS[p.state]}"></i><b>${esc(p.name)}</b> <span class="road">${esc(p.road)}${p.kind === "tunnel" ? ` · ${esc(t.tunnel)}` : ""}</span><span class="state">${esc(t.states[p.state])}</span>${
               p.messages?.length ? `<div class="msg" lang="nb">${esc(p.messages.map(msgText).join(" · "))}</div>` : ""
             }</li>`,
         )
@@ -187,7 +196,7 @@ function applyContext() {
 
 app.ontoolinput = (params) => {
   const name = app.getHostContext()?.toolInfo?.tool?.name;
-  if (name === "trip_check" || name === "mountain_pass_status") lastTool = { name, args: (params.arguments ?? {}) as Record<string, unknown> };
+  if (name === "trip_check" || name === "mountain_pass_status" || name === "tunnel_status") lastTool = { name, args: (params.arguments ?? {}) as Record<string, unknown> };
 };
 app.ontoolresult = (result) => {
   const sc = result.structuredContent as (Result & { roads?: string[] }) | undefined;

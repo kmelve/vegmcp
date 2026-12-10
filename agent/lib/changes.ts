@@ -16,6 +16,8 @@ export interface PassView {
   state: string;
   summary: string;
   messages: { text: string; effect?: string; place?: string }[];
+  lat?: number;
+  lon?: number;
 }
 
 const STATES = ["open", "caution", "intermittent_closures", "convoy", "closed", "winter_closed"] as const;

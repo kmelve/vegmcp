@@ -41,6 +41,14 @@ export const TOOLS = {
       arrival: z.string().optional().describe("ISO 8601 arrival time. Defaults to departure + 8 hours."),
     }),
   },
+  tunnel_status: {
+    description:
+      "Status of Norwegian road tunnels that Statens vegvesen lists on its traffic page (about 40, such as Oslofjordtunnelen on E134): open, closed, closed at times or convoy. Leave tunnel empty for all, closures first. Filter by road numbers to check a route." + NB,
+    inputSchema: z.object({
+      tunnel: z.string().optional().describe("Tunnel name, e.g. 'Oslofjordtunnelen'. Part of the name works."),
+      roads: z.array(z.string()).optional().describe("Only tunnels on these roads, such as 'E134', 'E16'."),
+    }),
+  },
   pass_changes: {
     description:
       "What changed for Norwegian mountain passes since your last check: a pass that closed, reopened, went to convoy driving (kolonnekjøring), or got new messages. Call it once without `since` to get a cursor. Later, call it with that cursor to get only the passes that changed, plus a new cursor. Good for watching passes on a planned trip." + NB,

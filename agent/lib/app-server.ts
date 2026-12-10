@@ -1,5 +1,5 @@
 // MCP server with an interactive map view (MCP Apps, spec 2026-01-26).
-// Same five tools as /mcp; mountain_pass_status and trip_check also point to a
+// Same tools as /mcp; mountain_pass_status, trip_check and tunnel_status also point to a
 // ui:// resource, which hosts that support MCP Apps show as a map in the chat.
 // Hosts without MCP Apps ignore the _meta and use the JSON as before.
 //
@@ -9,7 +9,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { PASSES } from "./passes";
 import { TOOLS } from "./schemas";
-import { listPasses, passChanges, passStatus, roadMessages, tripCheck } from "./queries";
+import { listPasses, passChanges, passStatus, roadMessages, tripCheck, tunnelStatus } from "./queries";
 
 export const PASS_MAP_URI = "ui://vegmcp/pass-map.html";
 export const MCP_APP_MIME = "text/html;profile=mcp-app";
@@ -23,8 +23,9 @@ const RUN: Record<keyof typeof TOOLS, Run> = {
   road_messages: (i) => roadMessages(i),
   trip_check: (i) => tripCheck(i).then(withPositions),
   pass_changes: (i) => passChanges(i),
+  tunnel_status: (i) => tunnelStatus(i),
 };
-const WITH_MAP = new Set<keyof typeof TOOLS>(["mountain_pass_status", "trip_check"]);
+const WITH_MAP = new Set<keyof typeof TOOLS>(["mountain_pass_status", "trip_check", "tunnel_status"]);
 
 const norm = (s: string) => s.trim().toLowerCase().replace(/\s*[-–—]\s*/g, "-");
 
