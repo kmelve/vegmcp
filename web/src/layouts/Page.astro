@@ -88,6 +88,9 @@ const poles = Array.from({ length: 14 }, (_, i) => {
     <link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet" />
     <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
     <WebMcp />
+    {/* Vercel Web Analytics: cookieless page views, served by Vercel on the same domain. */}
+    <script is:inline>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+    <script is:inline defer src="/_vercel/insights/script.js"></script>
   </head>
   <body>
     <header class="hero">
