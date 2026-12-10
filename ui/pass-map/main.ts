@@ -77,7 +77,7 @@ let showAll = false;
 let last: Result | undefined;
 let lastTool: { name: string; args: Record<string, unknown> } = { name: "mountain_pass_status", args: {} };
 
-const map = L.map("map", { zoomControl: true, attributionControl: true, scrollWheelZoom: false }).setView([64.5, 13], 4);
+const map = L.map("map", { zoomControl: true, attributionControl: true, scrollWheelZoom: false }).setView([61, 9], 5);
 L.tileLayer("https://cache.kartverket.no/v1/wmts/1.0.0/topo/default/webmercator/{z}/{y}/{x}.png", {
   maxZoom: 17,
   attribution: '© <a href="https://www.kartverket.no/" target="_blank" rel="noopener">Kartverket</a> (CC BY 4.0) · Data: Statens vegvesen',
@@ -138,7 +138,8 @@ function render(r: Result, trip: boolean) {
     m.on("click", () => select(p));
     pts.push([p.lat, p.lon]);
   }
-  if (trip && pts.length) map.fitBounds(L.latLngBounds(pts), { padding: [30, 30], maxZoom: 9 });
+  // Zoom to what the answer is about: one pass up close, many passes as a group.
+  if (pts.length) map.fitBounds(L.latLngBounds(pts), { padding: [24, 24], maxZoom: pts.length === 1 ? 9 : 8 });
   const missing = passes.filter((p) => p.lat == null || p.lon == null).length;
   $("nomap").textContent = missing ? t.noMap(missing) : "";
 

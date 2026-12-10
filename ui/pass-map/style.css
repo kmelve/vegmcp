@@ -13,8 +13,10 @@ button.link { border: 0; background: none; padding: 6px 0; color: var(--muted); 
 i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
 #wrap { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 10px; }
 @media (max-width: 560px) { #wrap { grid-template-columns: 1fr; } }
-#map { height: 380px; border-radius: 8px; border: 1px solid var(--line); }
-#side { max-height: 380px; overflow: auto; }
+/* 4:3 so the map takes less height in a chat; the list scrolls beside it. */
+#map { aspect-ratio: 4 / 3; width: 100%; border-radius: 8px; border: 1px solid var(--line); }
+#wrap { align-items: start; }
+#side { max-height: 300px; overflow: auto; }
 #list { list-style: none; margin: 0; padding: 0; }
 #list li { padding: 6px 4px; border-bottom: 1px solid var(--line); cursor: pointer; }
 #list li.empty { cursor: default; color: var(--muted); }
