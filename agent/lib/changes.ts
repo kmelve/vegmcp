@@ -6,6 +6,8 @@
 // the same change detector a later MCP Events extension endpoint
 // (io.modelcontextprotocol/events, poll delivery) would sit on.
 
+import { InputError } from "./errors";
+
 export type Fingerprint = { state: string; hash: string };
 
 export interface PassView {
@@ -49,7 +51,7 @@ export function encodeCursor(at: Date, passes: PassView[]): string {
 }
 
 export function decodeCursor(cursor: string): { at: string; passes: Map<string, Fingerprint> } {
-  const fail = () => new Error("That cursor isn't one this server gave out. Call pass_changes without `since` to start again.");
+  const fail = () => new InputError("That cursor isn't one this server gave out. Call pass_changes without `since` to start again.");
   if (cursor.length > MAX_CURSOR_CHARS) throw fail();
   let raw: unknown;
   try {

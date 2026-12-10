@@ -1,3 +1,4 @@
+import { InputError } from "./errors";
 import { ATTRIBUTION, getMessages, TERMS_NOTE, type Snapshot } from "./datex";
 import { minDistanceKm, type LatLon } from "./geo";
 import { findPass, PASSES, type MountainPass } from "./passes";
@@ -50,7 +51,7 @@ const meta = (snap: Snapshot) => ({
 function parseTime(v: string | undefined, fallback: Date): Date {
   if (!v) return fallback;
   const t = Date.parse(v);
-  if (Number.isNaN(t)) throw new Error(`Could not read the time "${v}". Use ISO 8601, e.g. 2026-12-24T08:00:00+01:00.`);
+  if (Number.isNaN(t)) throw new InputError(`Could not read the time "${v}". Use ISO 8601, e.g. 2026-12-24T08:00:00+01:00.`);
   return new Date(t);
 }
 
@@ -148,7 +149,7 @@ export async function passStatus(input: { pass?: string; at?: string }, signal?:
           ...meta(snap),
         };
       }
-      throw new Error(`Unknown pass "${input.pass}". Call list_mountain_passes to see the names.`);
+      throw new InputError(`Unknown pass "${input.pass}". Call list_mountain_passes to see the names.`);
     }
     passes = [p];
   }
@@ -171,7 +172,7 @@ export async function roadMessages(
   const at = parseTime(input.at, new Date());
   const roads = (input.roads ?? []).map((r) => {
     const n = normaliseRoad(r);
-    if (!n) throw new Error(`Could not read the road "${r}". Use forms like E16, Rv7 or Fv55.`);
+    if (!n) throw new InputError(`Could not read the road "${r}". Use forms like E16, Rv7 or Fv55.`);
     return n;
   });
   let ms = snap.messages.filter((m) => activeAt(m, at));
@@ -190,10 +191,10 @@ export async function tripCheck(input: { roads: string[]; departure?: string; ar
   const snap = await getMessages(signal);
   const from = parseTime(input.departure, new Date());
   const to = parseTime(input.arrival, new Date(from.getTime() + 8 * 3600_000));
-  if (to < from) throw new Error("Arrival is before departure.");
+  if (to < from) throw new InputError("Arrival is before departure.");
   const roads = input.roads.map((r) => {
     const n = normaliseRoad(r);
-    if (!n) throw new Error(`Could not read the road "${r}". Use forms like E16, Rv7 or Fv55.`);
+    if (!n) throw new InputError(`Could not read the road "${r}". Use forms like E16, Rv7 or Fv55.`);
     return n;
   });
   const window = snap.messages.filter((m) => activeDuring(m, from, to));
@@ -266,7 +267,7 @@ export async function tunnelStatus(input: { tunnel?: string; roads?: string[] },
     const q = input.tunnel.trim().toLowerCase();
     const hit = tunnels.filter((t) => t.id === q || t.name.toLowerCase() === q);
     const found = hit.length ? hit : tunnels.filter((t) => t.name.toLowerCase().includes(q));
-    if (!found.length) throw new Error(`No tunnel called "${input.tunnel}" on vegvesen.no's tunnel list. Leave tunnel empty to see all.`);
+    if (!found.length) throw new InputError(`No tunnel called "${input.tunnel}" on vegvesen.no's tunnel list. Leave tunnel empty to see all.`);
     tunnels = found;
   }
   return {
@@ -321,7 +322,7 @@ export async function passChanges(input: { since?: string; passes?: string[] }, 
     const wanted = input.passes.map((q) => q.trim().toLowerCase()).filter(Boolean);
     const ids = new Set(wanted.map((q) => findPass(q)?.id).filter(Boolean) as string[]);
     views = views.filter((v) => ids.has(v.id) || wanted.some((q) => v.id === q || v.name.toLowerCase().includes(q)));
-    if (!views.length) throw new Error(`None of these passes are known: ${input.passes.join(", ")}. Call list_mountain_passes to see the names.`);
+    if (!views.length) throw new InputError(`None of these passes are known: ${input.passes.join(", ")}. Call list_mountain_passes to see the names.`);
   }
   const cursor = encodeCursor(at, views);
   const base = {
