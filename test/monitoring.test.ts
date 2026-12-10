@@ -102,3 +102,29 @@ test("report_problem sends a feedback report to Sentry", async () => {
   assert.match(body, /"feedback.kind":"broken"/);
   assert.match(body, /"user_agent":"test-agent\/1.0"/);
 });
+
+test("Vercel's ping checks are not traced, other requests are", async () => {
+  const { createServer } = await import("node:http");
+  const { isIgnoredPath } = await import("../agent/lib/monitoring");
+  assert.ok(isIgnoredPath("/_vercel/ping"));
+  assert.ok(!isIgnoredPath("/mcp"));
+  const server = createServer((_req, res) => res.end("ok"));
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const { port } = server.address() as { port: number };
+  try {
+    sent.length = 0;
+    await (await fetch(`http://127.0.0.1:${port}/_vercel/ping`)).text();
+    await (await fetch(`http://127.0.0.1:${port}/elsewhere`)).text();
+    const Sentry = await import("@sentry/node");
+    await Sentry.flush(2000);
+    // Only the server's side counts; the test's own fetch calls are traced as clients.
+    const served = items()
+      .filter(([type]) => type === "span")
+      .flatMap(([, p]) => p.items as any[])
+      .filter((s) => s.attributes?.["sentry.op"]?.value === "http.server")
+      .map((s) => s.attributes["url.path"].value);
+    assert.deepEqual(served, ["/elsewhere"], "the ordinary request is traced, the ping is not");
+  } finally {
+    server.close();
+  }
+});

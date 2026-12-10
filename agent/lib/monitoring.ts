@@ -5,6 +5,7 @@
 //
 // Tool inputs and outputs are not recorded, nor are IP addresses, headers or
 // cookies. Errors in what the caller asked for (InputError) are not reported.
+// Vercel's own health checks (/_vercel/ping and the like) are not traced.
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { InputError } from "./errors";
 
@@ -35,6 +36,11 @@ export function getMonitor(): Promise<Monitor | null> {
   return ready;
 }
 
+/** Requests that aren't traced: Vercel's own checks, which can arrive several times a second. */
+export function isIgnoredPath(urlPath: string): boolean {
+  return urlPath === "/_vercel" || urlPath.startsWith("/_vercel/");
+}
+
 function sampleRate(): number {
   const n = Number(process.env.SENTRY_TRACES_SAMPLE_RATE ?? 1);
   return Number.isFinite(n) && n >= 0 && n <= 1 ? n : 1;
@@ -48,6 +54,7 @@ export async function startMonitor(dsn: string | undefined, options: MonitorOpti
     environment: process.env.VERCEL_ENV ?? "development",
     release: process.env.VERCEL_GIT_COMMIT_SHA || undefined,
     tracesSampleRate: sampleRate(),
+    integrations: [Sentry.httpIntegration({ ignoreIncomingRequests: (urlPath) => isIgnoredPath(urlPath) })],
     dataCollection: {
       userInfo: false,
       cookies: false,
