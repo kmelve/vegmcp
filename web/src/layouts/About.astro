@@ -1,6 +1,6 @@
 ---
 import { copy, type Lang } from "../content/copy";
-import { about, ABOUT_PATH } from "../content/about";
+import { about, ABOUT_PATH, linkify } from "../content/about";
 import WebMcp from "../components/WebMcp.astro";
 import "../styles/site.css";
 interface Props { lang: Lang }
@@ -48,7 +48,7 @@ const ogImage = new URL(`/og-${lang}.png`, Astro.site).toString();
         </div>
         <div class="intro about-intro">
           <h1>{a.h1}</h1>
-          <p class="lead">{a.lead}</p>
+          <p class="lead" set:html={linkify(a.lead)} />
         </div>
       </div>
     </header>
@@ -56,10 +56,10 @@ const ogImage = new URL(`/og-${lang}.png`, Astro.site).toString();
       {a.sections.map((s) => (
         <section>
           <h2>{s.h}</h2>
-          {s.p.map((p) => <p>{p}</p>)}
+          {s.p.map((p) => <p set:html={linkify(p)} />)}
           {s.list && (
             <dl class="tools">
-              {s.list.map(([name, text]) => (<><dt><code>{name}</code></dt><dd>{text}</dd></>))}
+              {s.list.map(([name, text]) => (<><dt><code>{name}</code></dt><dd set:html={linkify(text)} /></>))}
             </dl>
           )}
         </section>
