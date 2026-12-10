@@ -5,7 +5,9 @@
 //
 // Tool inputs and outputs are not recorded, nor are IP addresses, headers or
 // cookies. Errors in what the caller asked for (InputError) are not reported.
-// Vercel's own health checks (/_vercel/ping and the like) are not traced.
+// Vercel's own health checks (/_vercel/ping and the like) are not traced. Requests the
+// MCP transport turns away as malformed (a browser opening /mcp, a client that doesn't
+// accept event streams) get their 4xx answer as before but aren't reported as errors.
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { InputError } from "./errors";
 
@@ -41,6 +43,15 @@ export function isIgnoredPath(urlPath: string): boolean {
   return urlPath === "/_vercel" || urlPath.startsWith("/_vercel/");
 }
 
+// Messages the MCP SDK's HTTP transport reports for requests it answers with a 4xx.
+const CLIENT_PROTOCOL_ERROR = /^(Not Acceptable|Unsupported Media Type|Method not allowed|Bad Request|Invalid Request|Parse error|Conflict|Session not found|Invalid event ID)\b/;
+
+/** True for an event that only says a client sent a request the MCP transport turned away. */
+export function isClientProtocolError(event: { exception?: { values?: Array<{ value?: string; mechanism?: { type?: string } }> } }): boolean {
+  const ex = event.exception?.values?.at(-1);
+  return ex?.mechanism?.type === "auto.ai.mcp_server" && CLIENT_PROTOCOL_ERROR.test(ex.value ?? "");
+}
+
 function sampleRate(): number {
   const n = Number(process.env.SENTRY_TRACES_SAMPLE_RATE ?? 1);
   return Number.isFinite(n) && n >= 0 && n <= 1 ? n : 1;
@@ -64,7 +75,7 @@ export async function startMonitor(dsn: string | undefined, options: MonitorOpti
       genAI: { inputs: false, outputs: false },
       mcp: { inputs: false, outputs: false },
     },
-    beforeSend: (event, hint) => (hint.originalException instanceof InputError ? null : event),
+    beforeSend: (event, hint) => (hint.originalException instanceof InputError || isClientProtocolError(event) ? null : event),
     ...(options.transport ? { transport: options.transport as never } : {}),
   });
   return {

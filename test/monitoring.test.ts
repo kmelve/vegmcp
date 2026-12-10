@@ -128,3 +128,13 @@ test("Vercel's ping checks are not traced, other requests are", async () => {
     server.close();
   }
 });
+
+test("a browser opening /mcp gets its 406 but isn't reported as an error", async () => {
+  sent.length = 0;
+  const res = await handleAppRequest(
+    new Request("http://local/mcp", { method: "GET", headers: { accept: "text/html", "user-agent": "Mozilla/5.0" } }),
+    PASS_MAP_HTML,
+  );
+  assert.equal(res.status, 406);
+  assert.equal(items().filter(([type]) => type === "event").length, 0);
+});
