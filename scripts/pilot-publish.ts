@@ -1,6 +1,6 @@
 // Reads vegvesen.no's public pass list and tunnel list once each and uploads the snapshot to the private
 // Vercel Blob store that vegmcp.no reads from. Run every 15 minutes by launchd on
-// the Mac mini (ops/no.vegmcp.pilot.plist). Never more than once per 10 minutes,
+// one always-on machine (template: ops/no.vegmcp.pilot.plist). Never more than once per 10 minutes,
 // however it is started.
 //   node --env-file=.env.local --import tsx scripts/pilot-publish.ts
 import { readFileSync, writeFileSync } from "node:fs";

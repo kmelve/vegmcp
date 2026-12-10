@@ -64,7 +64,7 @@ export const about: Record<Lang, About> = {
       },
       {
         h: "Åpen kildekode",
-        p: ["Planen er å gjøre koden åpen når tilgangen til Statens vegvesens API er på plass."],
+        p: ["Koden er åpen under MIT-lisensen, på github.com/kmelve/vegmcp. Feilmeldinger og forbedringer er velkomne."],
       },
       {
         h: "Før du kjører",
@@ -126,7 +126,7 @@ export const about: Record<Lang, About> = {
       },
       {
         h: "Open source",
-        p: ["The plan is to open source the code once access to Statens vegvesen's API is in place."],
+        p: ["The code is open source under the MIT license, at github.com/kmelve/vegmcp. Issues and improvements are welcome."],
       },
       {
         h: "Before you drive",

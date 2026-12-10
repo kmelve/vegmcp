@@ -47,7 +47,26 @@
   "engines": {
     "node": "26.x"
   },
-  "description": "MCP server for Norwegian road status and mountain passes, with data from Statens vegvesen (DATEX II). Built on eve.",
+  "description": "MCP server for Norwegian road status: mountain passes, tunnels and traffic messages from Statens vegvesen, with a map view for MCP Apps. Built on eve.",
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "norway",
+    "traffic",
+    "mountain-pass",
+    "statens-vegvesen",
+    "datex",
+    "mcp-apps"
+  ],
+  "homepage": "https://vegmcp.no",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kmelve/vegmcp.git"
+  },
+  "bugs": {
+    "url": "https://github.com/kmelve/vegmcp/issues"
+  },
+  "author": "Knut Melvær",
   "license": "MIT",
   "bin": {
     "vegmcp": "dist/stdio.mjs"

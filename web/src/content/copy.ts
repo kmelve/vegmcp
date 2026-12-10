@@ -1,3 +1,6 @@
+/** The public source repository. */
+export const REPO_URL = "https://github.com/kmelve/vegmcp";
+
 export type Lang = "nb" | "en";
 
 type Client = { id: string; name: string; note: string; steps: string[] };
@@ -42,6 +45,8 @@ export type Copy = {
   creditH: string;
   credit: string;
   built: string;
+  /** Footer link to the source code on GitHub. */
+  source: string;
 };
 
 // The passes vegmcp tracks by name (agent/lib/passes.ts).
@@ -143,6 +148,7 @@ export const copy: Record<Lang, Copy> = {
     creditH: "Data",
     credit: "Data fra Statens vegvesen (vegvesen.no/trafikk i piloten). Kilde: Statens vegvesen. vegmcp er ikke tilknyttet Statens vegvesen.",
     built: "Bygget med eve fra Vercel.",
+    source: "Kildekode (MIT)",
   },
   en: {
     lang: "en",
@@ -235,5 +241,6 @@ export const copy: Record<Lang, Copy> = {
     creditH: "Data",
     credit: "Data from Statens vegvesen (vegvesen.no/trafikk during the pilot). Source: Statens vegvesen. vegmcp is not affiliated with Statens vegvesen.",
     built: "Built with eve from Vercel.",
+    source: "Source code (MIT)",
   },
 };

@@ -1,15 +1,16 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json",
   "name": "no.vegmcp/vegmcp",
-  "version": "1.10.0",
+  "version": "0.1.0",
   "title": "vegmcp",
   "description": "Norwegian mountain pass and tunnel status and road messages from Statens vegvesen, for trip planning. Hosts with MCP Apps show a map.",
   "websiteUrl": "https://vegmcp.no",
+  "repository": { "url": "https://github.com/kmelve/vegmcp", "source": "github" },
   "icons": [
     { "src": "https://vegmcp.no/icon-512.png", "mimeType": "image/png", "sizes": ["512x512"] },
     { "src": "https://vegmcp.no/favicon.svg", "mimeType": "image/svg+xml", "sizes": ["any"] }
   ],
   "remotes": [
-    { "type": "streamable-http", "url": "https://vegmcp.no/mcp", "supportedProtocolVersions": ["2025-06-18"] }
+    { "type": "streamable-http", "url": "https://vegmcp.no/mcp", "supportedProtocolVersions": ["2025-11-25", "2025-06-18", "2025-03-26"] }
   ]
 }

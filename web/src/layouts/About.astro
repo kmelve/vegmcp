@@ -1,5 +1,5 @@
 ---
-import { copy, type Lang } from "../content/copy";
+import { copy, REPO_URL, type Lang } from "../content/copy";
 import { about, ABOUT_PATH } from "../content/about";
 import WebMcp from "../components/WebMcp.astro";
 import "../styles/site.css";
@@ -66,7 +66,7 @@ const ogImage = new URL(`/og-${lang}.png`, Astro.site).toString();
     <footer>
       <div class="wrap">
         <p><strong>{t.creditH}.</strong> {t.credit}</p>
-        <p>{t.built}</p>
+        <p>{t.built} <a href={REPO_URL}>{t.source}</a></p>
       </div>
     </footer>
   </body>

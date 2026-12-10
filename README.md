@@ -1,69 +1,92 @@
 # vegmcp
 
-MCP server for Norwegian road status and mountain passes, built on [eve](https://vercel.com/docs/frameworks/agents/eve) (Vercel's agent framework). Data: Statens vegvesen, DATEX II, under NLOD.
+An MCP server for Norwegian road status: mountain passes, convoy driving, closures, tunnels and traffic messages from Statens vegvesen. Ask your AI assistant "can I drive over Haukelifjell tonight?" and it gets the answer from the official source, with a map where the app supports it.
 
-Status: prototype. Tested on hand-written sample data only. The DATEX parser follows the DATEX II v3 schema and still needs one run against a live snapshot (`npm run smoke`).
+- **Use it:** add `https://vegmcp.no/mcp` as a connector in Claude, ChatGPT, Cursor, VS Code or any MCP client. No sign-in, no API key.
+- **Read about it:** [vegmcp.no](https://vegmcp.no) (Norwegian) and [vegmcp.no/en](https://vegmcp.no/en/) (English).
+
+vegmcp is an independent project. It is not made by or affiliated with Statens vegvesen.
 
 ## Tools
 
 | Tool | What it does |
 | --- | --- |
-| `mountain_pass_status` | Status for 16 curated passes: open, caution, convoy, closed for short periods, closed, winter closed |
-| `trip_check` | Roads on a route + travel window → verdict, passes on the route, overlapping messages |
-| `road_messages` | Traffic messages by road, effect, time or point and radius |
-| `list_mountain_passes` | The tracked passes |
-| `tunnel_status` | Status of the tunnels vegvesen.no lists (about 40, Oslofjordtunnelen included). Pilot source only for now |
-| `pass_changes` | What changed for passes since a cursor from an earlier call |
+| `mountain_pass_status` | Status for one pass or all of them: open, caution, convoy driving, closed at times, closed, closed for winter |
+| `trip_check` | Roads on a route plus a travel window: a verdict, the passes on the route and the messages that overlap |
+| `road_messages` | Traffic messages by road, effect, time, or point and radius |
+| `list_mountain_passes` | The passes vegmcp tracks |
+| `tunnel_status` | Status of the tunnels vegvesen.no lists (about 40, Oslofjordtunnelen included) |
+| `pass_changes` | What changed for the passes since a cursor from an earlier call |
 
-## Layout
+`mountain_pass_status`, `trip_check` and `tunnel_status` also carry an [MCP Apps](https://modelcontextprotocol.io/extensions/apps) view. Apps that support it show a map in the chat (Kartverket topo tiles, CC BY 4.0). Other apps get the same data as JSON.
 
-- `agent/` eve agent. `channels/mcp.ts` publishes the tools at `/mcp` with no auth, through `agent/lib/app-server.ts` (official MCP SDK, stateless). It publishes tools only, so the public endpoint can't start model runs. `channels/eve.ts` is `localDev()` only.
-- `agent/lib/` shared logic: DATEX fetch and cache, parser, pass list, queries.
-- `bin/stdio.ts` the same tools over stdio, bundled to `dist/stdio.mjs` for `npx vegmcp` (not published).
-- `web/` Astro landing page, Norwegian at `/`, English at `/en/`. `noindex` until launch.
-- `vercel.ts` one Vercel project: landing page at `/`, MCP at `/mcp`.
-- Map view: `mountain_pass_status`, `trip_check` and `tunnel_status` carry an [MCP Apps](https://modelcontextprotocol.io/extensions/apps) view. Hosts with MCP Apps show a map (Kartverket topo tiles, CC BY 4.0) in the chat; other hosts get the JSON as before. This is why `/mcp` uses the official SDK: eve's `mcpChannel` can't attach UI yet.
-- `ui/pass-map/` the map view source. `npm run build:ui` bundles it into `agent/lib/ui/pass-map-html.ts` (generated, committed). Open `dist/pass-map.html#demo` to see it with sample data.
+Every result carries the source, the time the data was read and Statens vegvesen's terms. Message text stays in Norwegian, as published, because the terms don't allow translating it. The assistant can explain road, status and times in your language.
 
-## Run it
+## Data sources
 
-Needs Node 24+.
+**DATEX II (the intended source).** Statens vegvesen publishes traffic situations through [DATEX II v3.1](https://www.vegvesen.no/fag/teknologi/apne-data/et-utvalg-apne-data/hva-er-datex/), free with an account, under the Norwegian Licence for Open Government Data (NLOD). Their terms: credit Statens vegvesen as the source, don't distort or translate messages, and keep the account's username and password confidential. vegmcp reads the feed on the server, caches it for two minutes and never passes the credentials on.
+
+**Pilot (what vegmcp.no runs today).** Until DATEX is live on vegmcp.no, the site serves mountain pass and tunnel status read from the public traffic pages on vegvesen.no/trafikk:
+
+- One always-on machine loads the two pages in a headless browser every 15 minutes, never more than once per 10 minutes, with an honest user agent (`vegmcp-pilot/0.1`). It sends no app ID or borrowed header and doesn't call Vegvesen's backend directly. robots.txt allows /trafikk.
+- It uploads a snapshot to Vercel Blob. The public site only reads that snapshot, so visitor traffic never reaches vegvesen.no. The reader refuses to run on Vercel.
+- This is a small pilot by the maintainer, not a pattern to copy at scale. If you run your own copy, please use DATEX.
+
+## Run it yourself
+
+Needs Node 22 or newer (Vercel builds with Node 26).
 
 ```bash
 npm install && (cd web && npm install)
-cp .env.example .env            # add DATEX_USERNAME and DATEX_PASSWORD
-npm test                         # 9 tests on sample data
-npm run smoke                    # live check against Vegvesen: record types, coverage, pass table
-VEGMCP_DEMO=1 npx vercel dev --local   # whole site + /mcp on sample data
+cp .env.example .env     # add DATEX_USERNAME and DATEX_PASSWORD, or set VEGMCP_DEMO=1
+npm test                 # runs on bundled sample data, no account needed
+npm run smoke            # one live read of DATEX: record types, coverage, pass table
+npm run dev:demo         # the MCP server on sample data
 ```
 
-## Deploy (waits on Knut)
+Over stdio, for a local MCP client: `npm run build:stdio`, then point the client at `node dist/stdio.mjs` with `DATEX_USERNAME` and `DATEX_PASSWORD` in its environment.
+
+### Source modes
+
+| Setting | Source |
+| --- | --- |
+| `VEGMCP_DEMO=1` | Bundled sample data |
+| `DATEX_USERNAME` and `DATEX_PASSWORD` | Live DATEX II |
+| `BLOB_READ_WRITE_TOKEN` and no DATEX account | Pilot snapshot from Vercel Blob (`VEGMCP_SOURCE=pilot` forces it) |
+| `VEGMCP_SOURCE=web` | Reads vegvesen.no directly with Playwright (local testing only) |
+
+### Deploy to Vercel
 
 ```bash
-npx vercel link                  # pick or create the project on your account
+npx eve link --non-interactive --project <your-project>
 npx vercel env add DATEX_USERNAME production
 npx vercel env add DATEX_PASSWORD production
-npx eve deploy
+npx eve deploy --non-interactive --yes
 ```
 
-Then check `https://<domain>/mcp` with `claude mcp add --transport http vegmcp https://<domain>/mcp`.
+Then add `https://<your-domain>/mcp` to an MCP client, for example `claude mcp add --transport http vegmcp https://<your-domain>/mcp`.
 
-## Data and terms
+### Running the pilot reader
 
-- DATEX II v3.1 GetSituation: `https://datex-server-get-v3-1.atlas.vegvesen.no/datexapi/GetSituation/pullsnapshotdata`, free account required, NLOD, credit Statens vegvesen as the source.
-- DATEX terms (order page, read Dec 9): don't distort messages, don't translate Norwegian messages into other languages, keep the username and password confidential (never pass them to end users), always credit Statens vegvesen. vegmcp passes message text through in Norwegian and adds `messageLanguage` and a `terms` note to every result; English labels are only for its own fields (road, status, times).
-- Order form: https://www.vegvesen.no/fag/teknologi/apne-data/et-utvalg-apne-data/hva-er-datex/bestille-tilgang-til-datex/ (asks for company or organisation and org number).
-- Every tool result carries the source line. The site footer credits Statens vegvesen and says vegmcp is not affiliated.
-- Pass coordinates in `agent/lib/passes.ts` are approximate; matching leans on road number + place names.
+Only if you need it. `scripts/pilot-publish.ts` reads the pages once and uploads the snapshot. `ops/no.vegmcp.pilot.plist` is a launchd template that runs it every 15 minutes on macOS: replace the paths, copy it to `~/Library/LaunchAgents/` and load it with `launchctl`. It needs Playwright (`npm i -D playwright && npx playwright install chromium`) and `BLOB_READ_WRITE_TOKEN` in `.env.local`.
 
-## Temporary pilot source (local testing only)
+## Project layout
 
-Until the DATEX account arrives, vegmcp can read mountain pass status from the public pass list on vegvesen.no/trafikk.
+- `agent/` the [eve](https://vercel.com/docs/frameworks/agents/eve) agent. `channels/mcp.ts` serves the tools at `/mcp` through `agent/lib/app-server.ts` (the official MCP SDK, stateless, no auth). It publishes tools only, so the public endpoint can't start model runs.
+- `agent/lib/` sources (DATEX, pilot, demo), the DATEX parser, the pass list and the queries.
+- `agent/tools/` one file per tool.
+- `bin/stdio.ts` the same tools over stdio.
+- `ui/pass-map/` the map view. `npm run build:ui` bundles it into `agent/lib/ui/pass-map-html.ts` (generated, committed).
+- `web/` the Astro site: Norwegian at `/`, English at `/en/`, an about page, WebMCP and MCP discovery files.
+- `vercel.ts` one Vercel project: the site at `/`, MCP at `/mcp`.
+- `test/` Node's test runner on sample data.
 
-- **How:** a headless browser loads the page the way a visitor's browser does, and vegmcp reads what it shows. No app ID or borrowed header is sent, and Vegvesen's backend isn't called directly. robots.txt on www.vegvesen.no allows /trafikk (checked Dec 9, 2026).
-- **Load:** one page load per refresh, cached 15 minutes (`VEGMCP_WEB_CACHE_SECONDS`, never under 600). The browser identifies itself as `vegmcp-pilot/0.1`.
-- **Covers:** status for about 100 mountain passes (open, closed, winter closed, closed at times, convoy) plus the page's short notes such as "Stenger i dag kl. 21:00". Not other traffic messages.
-- **Limits:** for local testing only. Vegvesen publishes no terms for reusing the website itself, so this is not for a public service, and it refuses to run on Vercel. Text stays in Norwegian and is credited to Statens vegvesen.
-- **Run it:** `npm i -D playwright && npx playwright install chromium`, then `npm run smoke:web` for one read, or `npm run dev:web` to serve the tools.
+Pass coordinates in `agent/lib/passes.ts` are approximate. Matching leans on road numbers and place names.
 
-Switch to DATEX by removing `VEGMCP_SOURCE=web` and setting `DATEX_USERNAME` and `DATEX_PASSWORD`.
+## Contributing
+
+Issues and pull requests are welcome. Please run `npm test` before you open one, and keep Statens vegvesen's terms in mind: Norwegian message text stays untranslated and every result credits the source.
+
+## License
+
+The code is [MIT](LICENSE). The data belongs to Statens vegvesen and comes under [NLOD](https://data.norge.no/nlod/en/2.0). Map tiles are © Kartverket, CC BY 4.0.
