@@ -46,12 +46,36 @@ const devCmds: [keyof typeof d, string | null, string | null][] = [
 ];
 // Cars behind the plow in the hero's convoy: colour and head start on the loop.
 const convoy = ["#c92a2a", "#f1f3f5", "#1c7ed6", "#343a40", "#2b8a3e"].map((fill, i) => ({ fill, begin: `${-6 + i}s` }));
-// Snow poles along the road in the hero scene: x, ground y, height.
-const poles = Array.from({ length: 14 }, (_, i) => {
-  const x = 40 + i * 92;
-  const y = 214 + Math.sin(i * 0.55) * 10 + i * 1.5;
-  return { x, y, h: 34 - i * 0.8 };
+// The hero road, as a cubic Bézier in two parts (the "S" part mirrors the first control point).
+const ROAD = "M-20 252 C 260 214, 520 238, 760 222 S 1160 206, 1340 226";
+const roadSegs: [number, number][][] = [
+  [[-20, 252], [260, 214], [520, 238], [760, 222]],
+  [[760, 222], [1000, 206], [1160, 206], [1340, 226]],
+];
+const bez = (q: [number, number][], t: number, k: 0 | 1) =>
+  (1 - t) ** 3 * q[0][k] + 3 * (1 - t) ** 2 * t * q[1][k] + 3 * (1 - t) * t ** 2 * q[2][k] + t ** 3 * q[3][k];
+// Road centre height at a given x (x grows with t on both parts, so bisect).
+const roadY = (x: number) => {
+  const q = x <= 760 ? roadSegs[0] : roadSegs[1];
+  let lo = 0, hi = 1;
+  for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (bez(q, m, 0) < x) lo = m; else hi = m; }
+  return bez(q, (lo + hi) / 2, 1);
+};
+// Snow poles in pairs, one on each side of the road at the same spot: the far one a little smaller.
+const poles = Array.from({ length: 12 }, (_, i) => 60 + i * 108).flatMap((x) => {
+  const y = roadY(x);
+  return [
+    { x: x + 4, y: y - 12, h: 26 },
+    { x, y: y + 25, h: 22 },
+  ];
 });
+// Falling snow: a fixed field of flakes in two depths, drawn twice so the loop is seamless.
+let seed = 7;
+const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+const flakes = (n: number, rMin: number, rMax: number) =>
+  Array.from({ length: n }, () => ({ x: rand() * 1400, y: rand() * 260, r: rMin + rand() * (rMax - rMin) }));
+const snowFar = flakes(120, 0.8, 1.6);
+const snowNear = flakes(55, 1.6, 2.8);
 ---
 <!doctype html>
 <html lang={t.lang}>
@@ -116,13 +140,18 @@ const poles = Array.from({ length: 14 }, (_, i) => {
           <linearGradient id="near" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" /><stop offset="1" stop-color="#e3edf6" /></linearGradient>
         </defs>
         <path d="M0 150 L120 92 L210 128 L330 60 L450 122 L560 84 L700 140 L820 70 L930 118 L1060 66 L1180 120 L1320 88 V260 H0 Z" fill="url(#far)" opacity=".55" />
+        {/* Snow caps on the far peaks. */}
+        <path d="M95 104 L120 92 L148 105 L132 102 L120 110 L108 101 Z M302 74 L330 60 L362 76 L344 73 L330 82 L316 72 Z M538 95 L560 84 L586 96 L570 94 L560 101 L548 93 Z M792 84 L820 70 L852 86 L834 83 L820 92 L806 82 Z M1032 80 L1060 66 L1092 82 L1074 79 L1060 88 L1046 78 Z M1296 99 L1320 88 L1320 100 L1308 98 Z" fill="#ffffff" opacity=".9" />
         <path d="M0 196 L150 132 L260 170 L400 118 L540 176 L680 128 L800 168 L960 116 L1100 170 L1220 138 L1320 160 V260 H0 Z" fill="url(#near)" />
         <path d="M400 118 L360 136 L390 140 L372 160 L420 140 Z M960 116 L925 134 L955 138 L940 156 L985 136 Z" fill="#c9d9ea" />
-        <path id="road" d="M-20 252 C 260 214, 520 238, 760 222 S 1160 206, 1340 226" fill="none" stroke="#7d8d99" stroke-width="16" stroke-linecap="round" />
-        <path d="M-20 252 C 260 214, 520 238, 760 222 S 1160 206, 1340 226" fill="none" stroke="#f5c400" stroke-width="2" stroke-dasharray="18 14" />
+        {/* Ploughed snow banks either side of the road, then the road itself. */}
+        <path d={ROAD} fill="none" stroke="#ffffff" stroke-width="30" stroke-linecap="round" />
+        <path d={ROAD} fill="none" stroke="#dbe6f0" stroke-width="20" stroke-linecap="round" />
+        <path id="road" d={ROAD} fill="none" stroke="#8796a1" stroke-width="16" stroke-linecap="round" />
+        <path d={ROAD} fill="none" stroke="#f5c400" stroke-width="2" stroke-dasharray="18 14" />
         {poles.map((p) => (
           <g>
-            <rect x={p.x} y={p.y - p.h} width="3.5" height={p.h} fill="#f1f4f7" />
+            <rect x={p.x} y={p.y - p.h} width="3.5" height={p.h} fill="#f1f4f7" stroke="#c3d0db" stroke-width=".6" />
             <rect x={p.x} y={p.y - p.h} width="3.5" height={p.h * 0.35} fill="#e8501f" />
           </g>
         ))}
@@ -154,6 +183,17 @@ const poles = Array.from({ length: 14 }, (_, i) => {
               <animateMotion dur="30s" begin={c.begin} repeatCount="indefinite" rotate="auto"><mpath href="#road" /></animateMotion>
             </g>
           ))}
+        </g>
+        {/* Falling snow: two depths, each field drawn twice and slid down one scene height on a loop. */}
+        <g class="snow" fill="#ffffff">
+          <g opacity=".75">
+            {[0, -260].map((dy) => <g transform={`translate(0 ${dy})`}>{snowFar.map((f) => <circle cx={f.x} cy={f.y} r={f.r} />)}</g>)}
+            <animateTransform attributeName="transform" type="translate" values="0 0; -40 260" dur="16s" repeatCount="indefinite" />
+          </g>
+          <g opacity=".95">
+            {[0, -260].map((dy) => <g transform={`translate(0 ${dy})`}>{snowNear.map((f) => <circle cx={f.x} cy={f.y} r={f.r} />)}</g>)}
+            <animateTransform attributeName="transform" type="translate" values="0 0; -70 260" dur="9s" repeatCount="indefinite" />
+          </g>
         </g>
       </svg>
     </header>
