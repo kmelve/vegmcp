@@ -1,10 +1,10 @@
 // MCP server with an interactive map view (MCP Apps, spec 2026-01-26).
-// Same tools as /mcp; mountain_pass_status, trip_check and tunnel_status also point to a
+// mountain_pass_status, trip_check and tunnel_status point to a
 // ui:// resource, which hosts that support MCP Apps show as a map in the chat.
 // Hosts without MCP Apps ignore the _meta and use the JSON as before.
 //
-// Served at /mcp-apps by agent/channels/apps.ts while it's tested; eve's own
-// mcpChannel can't attach _meta or resources yet.
+// Served at /mcp by agent/channels/mcp.ts; eve's own mcpChannel can't attach
+// _meta or resources yet. agent/tools/ keeps the same tools for eve's local chat.
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { PASSES } from "./passes";

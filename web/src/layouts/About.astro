@@ -1,0 +1,73 @@
+---
+import { copy, type Lang } from "../content/copy";
+import { about, ABOUT_PATH } from "../content/about";
+import WebMcp from "../components/WebMcp.astro";
+import "../styles/site.css";
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = copy[lang];
+const a = about[lang];
+const other: Lang = lang === "nb" ? "en" : "nb";
+const home = lang === "nb" ? "/" : "/en/";
+const pageUrl = new URL(ABOUT_PATH[lang], Astro.site).toString();
+const ogImage = new URL(`/og-${lang}.png`, Astro.site).toString();
+---
+<!doctype html>
+<html lang={t.lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0057a8" />
+    <title>{a.title}</title>
+    <meta name="description" content={a.description} />
+    <link rel="canonical" href={pageUrl} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="vegmcp" />
+    <meta property="og:url" content={pageUrl} />
+    <meta property="og:title" content={a.title} />
+    <meta property="og:description" content={a.description} />
+    <meta property="og:image" content={ogImage} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="alternate" hreflang="nb" href={new URL(ABOUT_PATH.nb, Astro.site)} />
+    <link rel="alternate" hreflang="en" href={new URL(ABOUT_PATH.en, Astro.site)} />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet" />
+    <WebMcp />
+  </head>
+  <body>
+    <header class="hero">
+      <div class="wrap">
+        <div class="top">
+          <a class="brand" href={home}><img src="/favicon.svg" width="30" height="30" alt="" /> vegmcp <span class="pill">{t.badge}</span></a>
+          <nav class="nav"><a class="lang" href={ABOUT_PATH[other]} hreflang={other} lang={other}>{t.switchLabel}</a></nav>
+        </div>
+        <div class="intro about-intro">
+          <h1>{a.h1}</h1>
+          <p class="lead">{a.lead}</p>
+        </div>
+      </div>
+    </header>
+    <main class="wrap prose">
+      {a.sections.map((s) => (
+        <section>
+          <h2>{s.h}</h2>
+          {s.p.map((p) => <p>{p}</p>)}
+          {s.list && (
+            <dl class="tools">
+              {s.list.map(([name, text]) => (<><dt><code>{name}</code></dt><dd>{text}</dd></>))}
+            </dl>
+          )}
+        </section>
+      ))}
+      <p><a class="btn primary back" href={home}>{a.back}</a></p>
+    </main>
+    <footer>
+      <div class="wrap">
+        <p><strong>{t.creditH}.</strong> {t.credit}</p>
+        <p>{t.built}</p>
+      </div>
+    </footer>
+  </body>
+</html>

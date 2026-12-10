@@ -135,7 +135,7 @@ export const copy: Record<Lang, Copy> = {
     faq: [
       ["Koster det noe?", "Nei. vegmcp er gratis og krever ingen innlogging. Du trenger en AI-assistent som kan bruke eksterne MCP-servere."],
       ["Er dette fra Statens vegvesen?", "Nei. vegmcp er et uavhengig prosjekt som bruker åpne data fra Statens vegvesen. Det er ikke laget eller godkjent av dem."],
-      ["Hvor ferske er opplysningene?", "I piloten leser vi status for fjellovergangene fra vegvesen.no/trafikk hvert 15. minutt. Assistenten sier når dataene ble lest. Trafikkmeldinger for andre veger kommer når vi får tilgang til Statens vegvesens datatjeneste (DATEX)."],
+      ["Hvor ferske er opplysningene?", "I piloten leser vi status for fjelloverganger og tunneler fra vegvesen.no/trafikk hvert 15. minutt. Assistenten sier når dataene ble lest. Trafikkmeldinger for andre veger kommer når vi får tilgang til Statens vegvesens datatjeneste (DATEX)."],
       ["Hvorfor står meldingene alltid på norsk?", "Statens vegvesens vilkår sier at meldingsteksten ikke skal oversettes eller endres. Vegnummer, status og tidspunkt forklares på språket du skriver på."],
       ["Hva lagres om meg?", "Ingenting. Assistenten sender bare spørsmålet om veger og tidspunkt. Alt annet du skriver, blir hos den som leverer assistenten."],
     ],
@@ -227,7 +227,7 @@ export const copy: Record<Lang, Copy> = {
     faq: [
       ["Does it cost anything?", "No. vegmcp is free and needs no sign-in. You need an AI assistant that can use remote MCP servers."],
       ["Is this from Statens vegvesen?", "No. vegmcp is an independent project using open data from Statens vegvesen. It isn't made or endorsed by them."],
-      ["How fresh is the information?", "In the pilot, we read mountain pass status from vegvesen.no/trafikk every 15 minutes. Your assistant tells you when it was read. Traffic messages for other roads come once we have access to Statens vegvesen's data service (DATEX)."],
+      ["How fresh is the information?", "In the pilot, we read mountain pass and tunnel status from vegvesen.no/trafikk every 15 minutes. Your assistant tells you when it was read. Traffic messages for other roads come once we have access to Statens vegvesen's data service (DATEX)."],
       ["Why are the messages always in Norwegian?", "Statens vegvesen's terms say the message text must not be translated or changed. Road numbers, status and times are explained in the language you write in."],
       ["What is stored about me?", "Nothing. Your assistant only sends the question about roads and times. Everything else you write stays with your assistant's provider."],
     ],

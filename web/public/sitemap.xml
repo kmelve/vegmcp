@@ -10,4 +10,14 @@
     <xhtml:link rel="alternate" hreflang="nb" href="https://vegmcp.no/" />
     <xhtml:link rel="alternate" hreflang="en" href="https://vegmcp.no/en/" />
   </url>
+  <url>
+    <loc>https://vegmcp.no/om/</loc>
+    <xhtml:link rel="alternate" hreflang="nb" href="https://vegmcp.no/om/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://vegmcp.no/en/about/" />
+  </url>
+  <url>
+    <loc>https://vegmcp.no/en/about/</loc>
+    <xhtml:link rel="alternate" hreflang="nb" href="https://vegmcp.no/om/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://vegmcp.no/en/about/" />
+  </url>
 </urlset>

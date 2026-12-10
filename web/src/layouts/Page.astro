@@ -1,5 +1,8 @@
 ---
 import { copy, PASS_NAMES, type Lang } from "../content/copy";
+import WebMcp from "../components/WebMcp.astro";
+import { about, ABOUT_PATH } from "../content/about";
+import "../styles/site.css";
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const t = copy[lang];
@@ -41,6 +44,8 @@ const devCmds: [keyof typeof d, string | null, string | null][] = [
   ["many", cmds.many, null],
   ["other", cmds.other, null],
 ];
+// Cars behind the plow in the hero's convoy: colour and head start on the loop.
+const convoy = ["#c92a2a", "#f1f3f5", "#1c7ed6", "#343a40", "#2b8a3e"].map((fill, i) => ({ fill, begin: `${-6 + i}s` }));
 // Snow poles along the road in the hero scene: x, ground y, height.
 const poles = Array.from({ length: 14 }, (_, i) => {
   const x = 40 + i * 92;
@@ -82,130 +87,17 @@ const poles = Array.from({ length: 14 }, (_, i) => {
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet" />
     <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
-    <style is:global>
-      /* VOICE everyday: a trip-planning helper for people driving over Norwegian mountains
-         IDEA the roadside pass board at the foot of a fjellovergang, under road-sign blue
-         PICTURE a snowy pass with orange-tipped snow poles, then the live board of every tracked pass
-         COLOUR snow white ground, ink, road-sign blue field, snow-pole orange for closed, sign green for open
-         TYPE Overpass 800 (highway-sign lettering) + Overpass
-         LAYOUT laptop: title across the top of the blue field, scene full-bleed beneath, board in two columns; phone: title, scene, board stacked */
-      :root { color-scheme: light dark;
-        --bg: light-dark(#ffffff, #0d1820); --ink: light-dark(#0d1b26, #eef3f7); --muted: light-dark(#4a5a66, #a7b4be);
-        --line: light-dark(#dfe6ec, #24343f); --tint: light-dark(#f2f5f8, #14232e);
-        --sign: #0057a8; --sign-ink: #ffffff; --pole: light-dark(#d9480f, #ff7a45);
-        --open: light-dark(#1d7a45, #52c98c); --warn: light-dark(#a15c00, #f0b44c); }
-      :root[data-theme=light] { color-scheme: light; }
-      :root[data-theme=dark] { color-scheme: dark; }
-      * { box-sizing: border-box; min-width: 0; }
-      html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
-      body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.55 Overpass, ui-sans-serif, system-ui, sans-serif; overflow-x: clip; }
-      a { color: inherit; }
-      img, svg { max-width: 100%; }
-      code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
-      .wrap { max-width: 1180px; margin: 0 auto; padding: 0 max(5vw, 16px); }
-      h1, h2, h3 { font-weight: 800; letter-spacing: -.02em; line-height: 1.05; margin: 0; }
-      h1 { font-size: clamp(36px, 6.4vw, 64px); max-width: 16ch; }
-      h2 { font-size: clamp(28px, 4vw, 40px); margin-bottom: 12px; }
-      h3 { font-size: 19px; margin-bottom: 6px; line-height: 1.2; }
-      .sub { color: var(--muted); max-width: 60ch; margin: 0 0 24px; }
-      section.band { padding-block: clamp(40px, 6vw, 80px); }
-
-      /* first screen */
-      .hero { background: var(--sign); color: var(--sign-ink); }
-      .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-block: 18px; }
-      .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 20px; text-decoration: none; }
-      .pill { font-size: 13px; font-weight: 600; background: rgba(255,255,255,.16); border-radius: 99px; padding: 3px 10px; }
-      .lang { font-weight: 600; text-decoration: none; padding: 10px 4px; }
-      .intro { display: grid; gap: 24px; padding-block: 28px 8px; }
-      @media (min-width: 900px) { .intro { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: end; } }
-      .lead { font-size: 19px; margin: 0; max-width: 46ch; color: #dbe8f6; }
-      .ctas { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
-      .btn { display: inline-flex; align-items: center; min-height: 48px; padding: 0 20px; border-radius: 8px; font-weight: 800; text-decoration: none; }
-      .btn.primary { background: #fff; color: var(--sign); }
-      .btn.ghost { color: #fff; background: rgba(255,255,255,.14); }
-      .scene { display: block; width: 100%; height: clamp(150px, 22vw, 260px); }
-
-      /* live board */
-      .board-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px 24px; }
-      .board-head .sub { margin: 0; }
-      .stamp { color: var(--muted); font-size: 15px; white-space: nowrap; }
-      .board { list-style: none; padding: 0; margin: 20px 0 0; display: grid; column-gap: 40px; }
-      @media (min-width: 820px) { .board { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-      .board li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 2px 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
-      .board .name { font-weight: 800; font-size: 18px; }
-      .board .road { color: var(--muted); font-weight: 600; margin-left: 6px; font-size: 15px; }
-      .board .state { font-weight: 800; white-space: nowrap; display: flex; align-items: center; gap: 8px; }
-      .board .state::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: currentColor; }
-      .board .text { grid-column: 1 / -1; color: var(--muted); font-size: 15px; }
-      .s-open { color: var(--open); } .s-caution, .s-convoy, .s-intermittent_closures { color: var(--warn); }
-      .s-closed, .s-winter_closed { color: var(--pole); } .s-unknown { color: var(--muted); }
-      .board .empty { color: var(--muted); border: 0; }
-
-      /* ask */
-      .ask { display: grid; gap: 32px; }
-      @media (min-width: 900px) { .ask { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; } }
-      .prompts { list-style: none; padding: 0; margin: 0; }
-      .prompts li { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 14px 0; border-bottom: 1px solid var(--line); }
-      .prompts q { quotes: "«" "»"; font-size: 17px; }
-      .chat { background: var(--tint); border-radius: 16px; padding: 18px; margin: 0; }
-      .chat .label { color: var(--muted); font-size: 14px; margin: 0 0 8px; }
-      .bubble { border-radius: 14px; padding: 10px 14px; margin: 8px 0; max-width: 90%; }
-      .bubble.you { background: var(--sign); color: #fff; margin-left: auto; border-bottom-right-radius: 4px; }
-      .bubble.ai { background: var(--bg); border-bottom-left-radius: 4px; }
-      .bubble p { margin: 0 0 8px; } .bubble p:last-child { margin: 0; }
-      .msg { background: var(--tint); border-radius: 8px; padding: 8px 12px; margin: 8px 0; }
-      .msg strong { display: block; }
-      .msg .closedtxt { color: var(--pole); font-weight: 600; }
-      .msg small { color: var(--muted); font-size: 13px; }
-
-      /* who, knows */
-      .cols { display: grid; gap: 28px 32px; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); }
-      .cols p { margin: 0; color: var(--muted); }
-      .tinted { background: var(--tint); }
-
-      /* install */
-      .url { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; background: var(--sign); color: #fff; border-radius: 12px; padding: 14px 16px; margin: 0 0 20px; }
-      .url span { font-weight: 600; }
-      .url code { flex: 1 1 220px; font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
-      .copy { font: 800 15px/1 Overpass, ui-sans-serif, system-ui, sans-serif; border: 0; border-radius: 8px; min-height: 44px; padding: 0 16px; cursor: pointer; background: var(--tint); color: var(--ink); flex: none; }
-      .url .copy { background: #fff; color: var(--sign); }
-      .apps { border-top: 1px solid var(--line); }
-      details.app { border-bottom: 1px solid var(--line); }
-      details.app summary { list-style: none; cursor: pointer; display: flex; align-items: baseline; gap: 12px; padding: 16px 0; min-height: 56px; }
-      details.app summary::-webkit-details-marker { display: none; }
-      details.app summary b { font-size: 20px; }
-      details.app summary small { color: var(--muted); font-size: 15px; flex: 1; }
-      details.app summary::after { content: "+"; font-weight: 800; font-size: 22px; color: var(--sign); }
-      details.app[open] > summary::after { content: "–"; }
-      details.app .body { padding: 0 0 18px; }
-      details.app ol { margin: 0; padding-left: 22px; max-width: 60ch; }
-      details.app li { margin: 6px 0; }
-      .dev .apps { margin-top: 8px; }
-      pre { background: var(--tint); padding: 12px 14px; border-radius: 8px; overflow-x: auto; font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; margin: 8px 0 0; }
-      .cmd { display: grid; gap: 8px; }
-      .cmd .copy { justify-self: start; }
-      .addbtn { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 8px; background: var(--sign); color: #fff; font-weight: 800; text-decoration: none; margin-bottom: 8px; }
-
-      .passes { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 0; }
-      .passes li { background: var(--bg); border-radius: 99px; padding: 6px 14px; font-weight: 600; }
-
-      .faq { max-width: 760px; }
-      details.q { border-bottom: 1px solid var(--line); }
-      details.q summary { cursor: pointer; font-weight: 800; font-size: 18px; padding: 16px 0; }
-      details.q p { margin: 0 0 16px; color: var(--muted); }
-      .safety { margin: 28px 0 0; font-weight: 600; max-width: 62ch; }
-
-      footer { border-top: 1px solid var(--line); padding-block: 28px 44px; color: var(--muted); font-size: 15px; }
-      footer p { margin: 0 0 6px; }
-      @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
-    </style>
+    <WebMcp />
   </head>
   <body>
     <header class="hero">
       <div class="wrap">
         <div class="top">
           <a class="brand" href={lang === "nb" ? "/" : "/en/"}><img src="/favicon.svg" width="30" height="30" alt="" /> vegmcp <span class="pill">{t.badge}</span></a>
-          <a class="lang" href={t.switchHref} hreflang={other} lang={other}>{t.switchLabel}</a>
+          <nav class="nav">
+            <a href={ABOUT_PATH[lang]}>{about[lang].h1}</a>
+            <a class="lang" href={t.switchHref} hreflang={other} lang={other}>{t.switchLabel}</a>
+          </nav>
         </div>
         <div class="intro">
           <h1>{t.h1}</h1>
@@ -226,7 +118,7 @@ const poles = Array.from({ length: 14 }, (_, i) => {
         <path d="M0 150 L120 92 L210 128 L330 60 L450 122 L560 84 L700 140 L820 70 L930 118 L1060 66 L1180 120 L1320 88 V260 H0 Z" fill="url(#far)" opacity=".55" />
         <path d="M0 196 L150 132 L260 170 L400 118 L540 176 L680 128 L800 168 L960 116 L1100 170 L1220 138 L1320 160 V260 H0 Z" fill="url(#near)" />
         <path d="M400 118 L360 136 L390 140 L372 160 L420 140 Z M960 116 L925 134 L955 138 L940 156 L985 136 Z" fill="#c9d9ea" />
-        <path d="M-20 252 C 260 214, 520 238, 760 222 S 1160 206, 1340 226" fill="none" stroke="#7d8d99" stroke-width="16" stroke-linecap="round" />
+        <path id="road" d="M-20 252 C 260 214, 520 238, 760 222 S 1160 206, 1340 226" fill="none" stroke="#7d8d99" stroke-width="16" stroke-linecap="round" />
         <path d="M-20 252 C 260 214, 520 238, 760 222 S 1160 206, 1340 226" fill="none" stroke="#f5c400" stroke-width="2" stroke-dasharray="18 14" />
         {poles.map((p) => (
           <g>
@@ -234,6 +126,35 @@ const poles = Array.from({ length: 14 }, (_, i) => {
             <rect x={p.x} y={p.y - p.h} width="3.5" height={p.h * 0.35} fill="#e8501f" />
           </g>
         ))}
+        {/* Kolonnekjøring: a plow leads a short column of cars over the pass, on a loop. */}
+        <g class="convoy">
+          <g>
+            <g transform="translate(0 5) scale(1.35)">
+              <rect x="-15" y="-13" width="23" height="10" rx="1.5" fill="#f59f00" />
+              <rect x="7" y="-16" width="10" height="13" rx="2" fill="#e8590c" />
+              <rect x="10.5" y="-14" width="5" height="4.5" rx=".8" fill="#d0ebff" />
+              <path d="M17 -10 L25 -2 L17 -2 Z" fill="#495057" />
+              <rect x="9" y="-19.5" width="6" height="3.5" rx="1" fill="#ffd43b">
+                <animate attributeName="opacity" values="1;.15;1" dur=".7s" repeatCount="indefinite" />
+              </rect>
+              <circle cx="-9" cy="-2" r="3.2" fill="#212529" />
+              <circle cx="11" cy="-2" r="3.2" fill="#212529" />
+            </g>
+            <animateMotion dur="30s" begin="-7s" repeatCount="indefinite" rotate="auto"><mpath href="#road" /></animateMotion>
+          </g>
+          {convoy.map((c) => (
+            <g>
+              <g transform="translate(0 5) scale(1.35)">
+                <path d="M-11 -3.5 L-11 -8 Q-10.5 -10 -7.5 -10 L-4 -14 L4.5 -14 L8.5 -10 L11 -9 L11 -3.5 Z" fill={c.fill} />
+                <path d="M-3 -13 L4 -13 L7 -10.2 L-5.2 -10.2 Z" fill="#d0ebff" opacity=".9" />
+                <rect x="9.5" y="-8.5" width="2" height="1.8" fill="#fff3bf" />
+                <circle cx="-6" cy="-3" r="2.7" fill="#212529" />
+                <circle cx="6" cy="-3" r="2.7" fill="#212529" />
+              </g>
+              <animateMotion dur="30s" begin={c.begin} repeatCount="indefinite" rotate="auto"><mpath href="#road" /></animateMotion>
+            </g>
+          ))}
+        </g>
       </svg>
     </header>
 
@@ -351,12 +272,16 @@ const poles = Array.from({ length: 14 }, (_, i) => {
     <footer>
       <div class="wrap">
         <p><strong>{t.creditH}.</strong> {t.credit}</p>
-        <p>{t.built}</p>
+        <p>{t.built} <a href={ABOUT_PATH[lang]}>{about[lang].h1}</a></p>
       </div>
     </footer>
 
     <script is:inline define:vars={{ copied: t.copied, b: t.board, lang }}>
       {
+        // Respect reduced motion: hold the convoy still, in view.
+        const scene = document.querySelector("svg.scene");
+        if (scene && matchMedia("(prefers-reduced-motion: reduce)").matches) { scene.pauseAnimations(); scene.setCurrentTime(9); }
+
         for (const btn of document.querySelectorAll("button.copy")) {
           const label = btn.textContent;
           btn.addEventListener("click", async () => {
