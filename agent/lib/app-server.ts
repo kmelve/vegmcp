@@ -10,6 +10,7 @@ import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/
 import { LATEST_PROTOCOL_VERSION, SUPPORTED_PROTOCOL_VERSIONS } from "@modelcontextprotocol/sdk/types.js";
 import { PASSES } from "./passes";
 import { TOOLS } from "./schemas";
+import { cachedAnswer } from "./answer-cache";
 import { listPasses, passChanges, passStatus, roadMessages, tripCheck, tunnelStatus } from "./queries";
 
 export const PASS_MAP_URI = "ui://vegmcp/pass-map.html";
@@ -53,7 +54,7 @@ export function createAppServer(html: string) {
       { description: def.description, inputSchema: def.inputSchema.shape, ...(WITH_MAP.has(name) ? { _meta: UI_META } : {}) },
       async (input: unknown) => {
         try {
-          const result = await RUN[name](input);
+          const result = await cachedAnswer(name, input, () => RUN[name](input));
           return { content: [{ type: "text" as const, text: JSON.stringify(result) }], structuredContent: result as Record<string, unknown> };
         } catch (err) {
           return { isError: true, content: [{ type: "text" as const, text: err instanceof Error ? err.message : String(err) }] };
@@ -84,8 +85,38 @@ export function withKnownProtocolVersion(request: Request): Request {
   return new Request(request, { headers });
 }
 
+// The largest real request is a pass_changes call with a full cursor (up to 16,000
+// characters), so 32 KB leaves room and turns away anything much bigger.
+export const MAX_BODY_BYTES = 32 * 1024;
+// JSON-RPC batches are not part of current MCP, but the SDK still reads them.
+export const MAX_BATCH = 10;
+
+const rpcError = (status: number, message: string) =>
+  new Response(JSON.stringify({ jsonrpc: "2.0", id: null, error: { code: -32600, message } }), {
+    status,
+    headers: { "content-type": "application/json" },
+  });
+
+/** Turns away request bodies over MAX_BODY_BYTES and batches over MAX_BATCH. Returns a Response to send, or the request to go on with. */
+export async function limitRequest(request: Request): Promise<Request | Response> {
+  if (request.method !== "POST") return request;
+  const tooLarge = () => rpcError(413, `Request body is over ${MAX_BODY_BYTES} bytes.`);
+  if (Number(request.headers.get("content-length") ?? 0) > MAX_BODY_BYTES) return tooLarge();
+  const body = await request.arrayBuffer();
+  if (body.byteLength > MAX_BODY_BYTES) return tooLarge();
+  try {
+    const parsed = JSON.parse(new TextDecoder().decode(body));
+    if (Array.isArray(parsed) && parsed.length > MAX_BATCH) return rpcError(400, `Send at most ${MAX_BATCH} messages in one batch.`);
+  } catch {
+    // Not JSON: the SDK answers with its own parse error.
+  }
+  return new Request(request.url, { method: "POST", headers: request.headers, body });
+}
+
 export async function handleAppRequest(request: Request, html: string): Promise<Response> {
-  request = withKnownProtocolVersion(request);
+  const limited = await limitRequest(withKnownProtocolVersion(request));
+  if (limited instanceof Response) return limited;
+  request = limited;
   const server = createAppServer(html);
   const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
   await server.connect(transport);
