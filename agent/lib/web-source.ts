@@ -1,6 +1,6 @@
 // PILOT SOURCE, until the DATEX account arrives.
 //
-// Limited public pilot (Knut's decision, Dec 9, 2026): a machine we run reads the
+// Limited public pilot (the maintainer's decision, Dec 9, 2026): a machine we run reads the
 // page every 15 minutes (scripts/pilot-publish.ts) and uploads a snapshot to a
 // private Vercel Blob store. The public deployment only reads that snapshot, so
 // visitor traffic never reaches vegvesen.no. The browser below never runs on Vercel.
@@ -219,7 +219,7 @@ const LAYERS = {
 /** One read of a vegvesen.no traffic list page: the rows it shows, with centre points from the map data the page loads. */
 async function loadLayer(layer: Layer, url = layer.url): Promise<(WebPassRow & { lat?: number; lon?: number })[]> {
   if (process.env.VERCEL) {
-    throw new Error("The vegvesen.no pilot reader runs only on the Mac mini, never on Vercel.");
+    throw new Error("The vegvesen.no pilot reader runs only on the pilot machine, never on Vercel.");
   }
   const name = "playwright";
   let pw: any;

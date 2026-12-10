@@ -1,5 +1,5 @@
 ---
-import { copy, PASS_NAMES, type Lang } from "../content/copy";
+import { copy, REPO_URL, AUTHOR, PASS_NAMES, type Lang } from "../content/copy";
 import WebMcp from "../components/WebMcp.astro";
 import { about, ABOUT_PATH } from "../content/about";
 import "../styles/site.css";
@@ -315,7 +315,8 @@ const snowNear = flakes(55, 1.6, 2.8);
     <footer>
       <div class="wrap">
         <p><strong>{t.creditH}.</strong> {t.credit}</p>
-        <p>{t.built} <a href={ABOUT_PATH[lang]}>{about[lang].h1}</a></p>
+        <p>{t.built} <a href={ABOUT_PATH[lang]}>{about[lang].h1}</a> · <a href={REPO_URL}>{t.source}</a></p>
+        <p>{t.madeBy} {AUTHOR.name} · <a href={AUTHOR.x} rel="me">X</a> · <a href={AUTHOR.linkedin} rel="me">LinkedIn</a></p>
       </div>
     </footer>
 

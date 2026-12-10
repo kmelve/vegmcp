@@ -5,6 +5,7 @@
 - MCP endpoint (Streamable HTTP, no auth): https://vegmcp.no/mcp
 - Server card: https://vegmcp.no/mcp/server-card
 - AI catalog: https://vegmcp.no/.well-known/ai-catalog.json
+- Source code (MIT): https://github.com/kmelve/vegmcp
 
 ## Tools
 
