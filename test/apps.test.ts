@@ -43,3 +43,21 @@ test("pass status carries map positions for curated passes", async () => {
   assert.equal(typeof hv.lat, "number");
   assert.equal(typeof hv.lon, "number");
 });
+
+test("a newer protocol version header is accepted, not rejected", async () => {
+  const res = await handleAppRequest(
+    new Request("http://local/mcp", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        accept: "application/json, text/event-stream",
+        "mcp-protocol-version": "2026-07-28",
+      },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "trip_check", arguments: { roads: ["Rv7"] } } }),
+    }),
+    PASS_MAP_HTML,
+  );
+  assert.equal(res.status, 200, await res.clone().text());
+  const body = await res.json();
+  assert.ok(!body.error, JSON.stringify(body.error));
+});

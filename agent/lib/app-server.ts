@@ -7,6 +7,7 @@
 // _meta or resources yet. agent/tools/ keeps the same tools for eve's local chat.
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
+import { LATEST_PROTOCOL_VERSION, SUPPORTED_PROTOCOL_VERSIONS } from "@modelcontextprotocol/sdk/types.js";
 import { PASSES } from "./passes";
 import { TOOLS } from "./schemas";
 import { listPasses, passChanges, passStatus, roadMessages, tripCheck, tunnelStatus } from "./queries";
@@ -71,7 +72,20 @@ export function createAppServer(html: string) {
 }
 
 /** Stateless Streamable HTTP: a fresh server and transport per request. */
+// The server is stateless, so the mcp-protocol-version header only tells us which
+// version the client speaks. The SDK answers 400 to a version it doesn't know, which
+// broke clients on a newer spec (Claude sends 2026-07-28). Treat an unknown version
+// as the newest one we support, as the old endpoint did.
+export function withKnownProtocolVersion(request: Request): Request {
+  const version = request.headers.get("mcp-protocol-version");
+  if (version === null || SUPPORTED_PROTOCOL_VERSIONS.includes(version)) return request;
+  const headers = new Headers(request.headers);
+  headers.set("mcp-protocol-version", LATEST_PROTOCOL_VERSION);
+  return new Request(request, { headers });
+}
+
 export async function handleAppRequest(request: Request, html: string): Promise<Response> {
+  request = withKnownProtocolVersion(request);
   const server = createAppServer(html);
   const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
   await server.connect(transport);
