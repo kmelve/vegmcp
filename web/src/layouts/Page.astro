@@ -1,5 +1,5 @@
 ---
-import { copy, REPO_URL, PASS_NAMES, type Lang } from "../content/copy";
+import { copy, REPO_URL, AUTHOR, PASS_NAMES, type Lang } from "../content/copy";
 import WebMcp from "../components/WebMcp.astro";
 import { about, ABOUT_PATH } from "../content/about";
 import "../styles/site.css";
@@ -273,6 +273,7 @@ const poles = Array.from({ length: 14 }, (_, i) => {
       <div class="wrap">
         <p><strong>{t.creditH}.</strong> {t.credit}</p>
         <p>{t.built} <a href={ABOUT_PATH[lang]}>{about[lang].h1}</a> · <a href={REPO_URL}>{t.source}</a></p>
+        <p>{t.madeBy} {AUTHOR.name} · <a href={AUTHOR.x} rel="me">X</a> · <a href={AUTHOR.linkedin} rel="me">LinkedIn</a></p>
       </div>
     </footer>
 
