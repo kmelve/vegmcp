@@ -17,12 +17,12 @@ Status: prototype. Tested on hand-written sample data only. The DATEX parser fol
 
 ## Layout
 
-- `agent/` eve agent. `channels/mcp.ts` publishes the tools at `/mcp` with no auth and `agent: false`, so the public endpoint can't start model runs. `channels/eve.ts` is `localDev()` only.
+- `agent/` eve agent. `channels/mcp.ts` publishes the tools at `/mcp` with no auth, through `agent/lib/app-server.ts` (official MCP SDK, stateless). It publishes tools only, so the public endpoint can't start model runs. `channels/eve.ts` is `localDev()` only.
 - `agent/lib/` shared logic: DATEX fetch and cache, parser, pass list, queries.
 - `bin/stdio.ts` the same tools over stdio, bundled to `dist/stdio.mjs` for `npx vegmcp` (not published).
 - `web/` Astro landing page, Norwegian at `/`, English at `/en/`. `noindex` until launch.
 - `vercel.ts` one Vercel project: landing page at `/`, MCP at `/mcp`.
-- `agent/channels/apps.ts` + `agent/lib/app-server.ts` (test): the same tools at `/mcp-apps`, built with the official MCP SDK so `mountain_pass_status` and `trip_check` can carry an [MCP Apps](https://modelcontextprotocol.io/extensions/apps) map view. Hosts with MCP Apps show a map (Kartverket topo tiles, CC BY 4.0) in the chat; other hosts get the JSON as before. eve's `mcpChannel` can't attach UI yet.
+- Map view: `mountain_pass_status`, `trip_check` and `tunnel_status` carry an [MCP Apps](https://modelcontextprotocol.io/extensions/apps) view. Hosts with MCP Apps show a map (Kartverket topo tiles, CC BY 4.0) in the chat; other hosts get the JSON as before. This is why `/mcp` uses the official SDK: eve's `mcpChannel` can't attach UI yet.
 - `ui/pass-map/` the map view source. `npm run build:ui` bundles it into `agent/lib/ui/pass-map-html.ts` (generated, committed). Open `dist/pass-map.html#demo` to see it with sample data.
 
 ## Run it

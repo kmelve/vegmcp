@@ -3,7 +3,7 @@
   "name": "no.vegmcp/vegmcp",
   "version": "1.10.0",
   "title": "vegmcp",
-  "description": "Norwegian mountain pass status and road messages from Statens vegvesen, for trip planning.",
+  "description": "Norwegian mountain pass and tunnel status and road messages from Statens vegvesen, for trip planning. Hosts with MCP Apps show a map.",
   "websiteUrl": "https://vegmcp.no",
   "icons": [
     { "src": "https://vegmcp.no/icon-512.png", "mimeType": "image/png", "sizes": ["512x512"] },

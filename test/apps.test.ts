@@ -7,7 +7,7 @@ const { PASS_MAP_HTML } = await import("../agent/lib/ui/pass-map-html");
 
 async function rpc(method: string, params: Record<string, unknown> = {}) {
   const res = await handleAppRequest(
-    new Request("http://local/mcp-apps", {
+    new Request("http://local/mcp", {
       method: "POST",
       headers: { "content-type": "application/json", accept: "application/json, text/event-stream" },
       body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),

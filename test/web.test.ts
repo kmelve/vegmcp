@@ -56,7 +56,7 @@ test("pass status works on the pilot source and says so", async () => {
   assert.equal(r.passes.length, 9, "lists every pass the page shows, not only the curated ones");
   assert.equal(r.passes[0].state, "closed", "problems first");
   assert.ok(r.passes.some((p) => p.name === "Umbukta"));
-  assert.match(String(r.pilot), /Pilot: mountain pass status read every 15 minutes/);
+  assert.match(String(r.pilot), /Pilot: mountain pass and tunnel status read every 15 minutes/);
   assert.match(r.source, /vegvesen\.no\/trafikk/);
   assert.equal(r.messageLanguage, "nb");
 });

@@ -1,0 +1,140 @@
+import type { Lang } from "./copy";
+
+type Section = { h: string; p: string[]; list?: [string, string][] };
+export type About = {
+  title: string;
+  description: string;
+  h1: string;
+  lead: string;
+  sections: Section[];
+  back: string;
+};
+
+export const ABOUT_PATH: Record<Lang, string> = { nb: "/om/", en: "/en/about/" };
+
+export const about: Record<Lang, About> = {
+  nb: {
+    title: "Om vegmcp: slik virker det",
+    description: "Hva vegmcp er, hvor dataene kommer fra, og hvordan MCP-serveren, kartet og WebMCP henger sammen.",
+    h1: "Om vegmcp",
+    lead:
+      "vegmcp er en MCP-server som gir AI-assistenter status for fjelloverganger og tunneler fra Statens vegvesen. Den er gratis, krever ingen innlogging og kan bare lese. Tjenesten er i pilot.",
+    sections: [
+      {
+        h: "Ett endepunkt for alle assistenter",
+        p: [
+          "Alle verktøyene ligger på én adresse: https://vegmcp.no/mcp. Den bruker MCP over Streamable HTTP og krever ingen innlogging. Assistenten kaller verktøyene og får svar som strukturerte data, alltid med kilde og tidspunkt for når dataene ble lest.",
+        ],
+        list: [
+          ["mountain_pass_status", "Status for fjellovergangene vegvesen.no viser: åpen, kolonnekjøring, stengt i perioder, stengt eller vinterstengt."],
+          ["trip_check", "Sjekker vegene på en planlagt tur for tidsrommet du kjører, med fjelloverganger og tunneler på ruten."],
+          ["tunnel_status", "Status for tunnelene vegvesen.no viser, rundt 40, blant dem Oslofjordtunnelen."],
+          ["road_messages", "Trafikkmeldinger etter vegnummer, type, tid eller område. I piloten gjelder det bare fjelloverganger."],
+          ["list_mountain_passes", "Fjellovergangene vegmcp følger, med vegnummer og område."],
+          ["pass_changes", "Hva som har endret seg siden forrige gang assistenten spurte."],
+        ],
+      },
+      {
+        h: "Kart i samtalen",
+        p: [
+          "Assistenter som støtter MCP Apps, blant dem Claude, ChatGPT, VS Code og Goose, viser et kart rett i samtalen når de svarer om fjelloverganger, tunneler eller en tur. Hver fjellovergang og tunnel er farget etter status, avvikene står i en liste ved siden av, og hver av dem lenker til siden sin på vegvesen.no. Kartet oppdaterer seg hvert femte minutt mens det er åpent.",
+          "Assistenter uten MCP Apps får de samme dataene som tekst. Kartgrunnlaget er fra Kartverket (CC BY 4.0).",
+        ],
+      },
+      {
+        h: "WebMCP på vegmcp.no",
+        p: [
+          "Nettsiden registrerer de samme verktøyene i nettleseren med WebMCP, et utkast til nettstandard fra Web Machine Learning Community Group i W3C. En AI-agent i nettleseren din kan da slå opp status her uten at du installerer noe.",
+          "Dette virker bare i nettlesere som har tatt i bruk WebMCP, og er foreløpig eksperimentelt. Nettlesere uten WebMCP laster ingenting ekstra.",
+        ],
+      },
+      {
+        h: "Hvor dataene kommer fra",
+        p: [
+          "Statens vegvesen publiserer trafikkmeldinger gjennom datatjenesten DATEX. Vi har bedt om tilgang. Fram til den er på plass, leser en planlagt jobb de offentlige trafikksidene på vegvesen.no hvert 15. minutt, for fjelloverganger og tunneler. Jobben leser høyst fire ganger i timen, logger ikke inn og sier i hver forespørsel hvem den er.",
+          "Resultatet lagres som én fil som serveren svarer fra. Er dataene eldre enn 45 minutter, svarer serveren ikke med dem.",
+          "Meldingsteksten gjengis på norsk og uendret, slik Statens vegvesens vilkår krever. vegmcp er ikke tilknyttet Statens vegvesen.",
+        ],
+      },
+      {
+        h: "Bygget med",
+        p: [
+          "Serveren kjører på Vercel og er bygget med eve fra Vercel. MCP-endepunktet bruker det offisielle MCP SDK-et, fordi det lar verktøyene ha kart. Kartet er laget med MCP Apps, Leaflet og kart fra Kartverket. Nettsiden er laget med Astro.",
+        ],
+      },
+      {
+        h: "Åpen kildekode",
+        p: ["Planen er å gjøre koden åpen når tilgangen til Statens vegvesens API er på plass."],
+      },
+      {
+        h: "Før du kjører",
+        p: [
+          "Meldingene viser det Statens vegvesen har publisert. De er ikke prognoser, og stenginger og kolonner kan komme på kort varsel. Sjekk vegvesen.no/trafikk eller ring 175 før du kjører over fjellet.",
+        ],
+      },
+    ],
+    back: "Til forsiden",
+  },
+  en: {
+    title: "About vegmcp: how it works",
+    description: "What vegmcp is, where its data comes from, and how the MCP server, the map and WebMCP fit together.",
+    h1: "About vegmcp",
+    lead:
+      "vegmcp is an MCP server that gives AI assistants the status of Norwegian mountain passes and tunnels from Statens vegvesen, the Norwegian Public Roads Administration. It's free, needs no sign-in and can only read. It's a pilot.",
+    sections: [
+      {
+        h: "One endpoint for every assistant",
+        p: [
+          "Every tool lives at one address: https://vegmcp.no/mcp. It speaks MCP over Streamable HTTP and needs no sign-in. Your assistant calls the tools and gets structured data back, always with the source and the time the data was read.",
+        ],
+        list: [
+          ["mountain_pass_status", "Status for the mountain passes vegvesen.no shows: open, convoy driving, closed at times, closed or closed for the winter."],
+          ["trip_check", "Checks the roads on a planned trip for the hours you drive, with the passes and tunnels on the route."],
+          ["tunnel_status", "Status for the tunnels vegvesen.no shows, about 40, Oslofjordtunnelen among them."],
+          ["road_messages", "Traffic messages by road number, type, time or area. During the pilot, mountain passes only."],
+          ["list_mountain_passes", "The passes vegmcp tracks, with road number and region."],
+          ["pass_changes", "What changed since your assistant last asked."],
+        ],
+      },
+      {
+        h: "A map in the chat",
+        p: [
+          "Assistants that support MCP Apps, including Claude, ChatGPT, VS Code and Goose, show a map right in the chat when they answer about passes, tunnels or a trip. Each pass and tunnel is coloured by its status, problems are listed beside the map, and each one links to its page on vegvesen.no. The map refreshes every five minutes while it's open.",
+          "Assistants without MCP Apps get the same data as text. Map data is from Kartverket (CC BY 4.0).",
+        ],
+      },
+      {
+        h: "WebMCP on vegmcp.no",
+        p: [
+          "The website registers the same tools in your browser with WebMCP, a draft web standard from the W3C Web Machine Learning Community Group. An AI agent in your browser can look up status here without you installing anything.",
+          "It only works in browsers that have adopted WebMCP, and it's experimental for now. Browsers without WebMCP load nothing extra.",
+        ],
+      },
+      {
+        h: "Where the data comes from",
+        p: [
+          "Statens vegvesen publishes traffic messages through its DATEX data service. We've asked for access. Until it arrives, a scheduled job reads the public traffic pages on vegvesen.no every 15 minutes, for mountain passes and tunnels. It reads at most four times an hour, never signs in, and says who it is in every request.",
+          "The result is saved as one file that the server answers from. If the data is more than 45 minutes old, the server won't answer with it.",
+          "Message text stays in Norwegian and unchanged, as Statens vegvesen's terms require. vegmcp is not affiliated with Statens vegvesen.",
+        ],
+      },
+      {
+        h: "Built with",
+        p: [
+          "The server runs on Vercel and is built with eve from Vercel. The MCP endpoint uses the official MCP SDK, because it lets the tools carry a map. The map is built with MCP Apps, Leaflet and Kartverket's maps. The website is built with Astro.",
+        ],
+      },
+      {
+        h: "Open source",
+        p: ["The plan is to open source the code once access to Statens vegvesen's API is in place."],
+      },
+      {
+        h: "Before you drive",
+        p: [
+          "Messages show what Statens vegvesen has published. They aren't forecasts, and closures and convoys can start at short notice. Check vegvesen.no/trafikk or call 175 before you cross a mountain pass.",
+        ],
+      },
+    ],
+    back: "Back to the front page",
+  },
+};

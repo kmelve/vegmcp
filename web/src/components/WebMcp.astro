@@ -1,0 +1,47 @@
+---
+// WebMCP (W3C Web Machine Learning CG draft): registers vegmcp's tools in the page,
+// so an agent in the visitor's browser can call them on vegmcp.no without
+// installing anything. The tool list comes from /mcp itself, so the two never drift.
+// Browsers without WebMCP skip all of it: nothing is fetched unless modelContext exists.
+---
+<script is:inline>
+  {
+    const mc = document.modelContext ?? navigator.modelContext;
+    if (mc && typeof mc.registerTool === "function") {
+      let id = 0;
+      const rpc = async (method, params) => {
+        const res = await fetch("/mcp", {
+          method: "POST",
+          headers: { "content-type": "application/json", accept: "application/json, text/event-stream" },
+          body: JSON.stringify({ jsonrpc: "2.0", id: ++id, method, params }),
+        });
+        const txt = await res.text();
+        const line = txt.split("\n").find((l) => l.startsWith("data:"));
+        const msg = JSON.parse(line ? line.slice(5) : txt);
+        if (msg.error) throw new Error(msg.error.message);
+        return msg.result;
+      };
+      const credit = " Data: Statens vegvesen (pilot, read every 15 minutes). Quote Norwegian message text as is; do not translate it.";
+      rpc("tools/list", {})
+        .then(({ tools }) => {
+          for (const t of tools) {
+            const tool = {
+              name: t.name,
+              description: t.description + credit,
+              inputSchema: t.inputSchema,
+              annotations: { readOnlyHint: true, untrustedContentHint: true },
+              async execute(input) {
+                const r = await rpc("tools/call", { name: t.name, arguments: input ?? {} });
+                if (r.isError) throw new Error(r.content?.[0]?.text ?? "The tool failed.");
+                return { content: r.content, structuredContent: r.structuredContent };
+              },
+            };
+            try {
+              Promise.resolve(mc.registerTool(tool)).catch(() => {});
+            } catch {}
+          }
+        })
+        .catch(() => {});
+    }
+  }
+</script>

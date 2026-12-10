@@ -15,6 +15,11 @@
 - pass_changes: what changed since a cursor from an earlier call
 - tunnel_status: status for the road tunnels vegvesen.no lists (about 40, such as Oslofjordtunnelen)
 
+## Map view and WebMCP
+
+- mountain_pass_status, trip_check and tunnel_status carry an MCP Apps view (ui://vegmcp/pass-map.html). Hosts with MCP Apps show a map in the chat; others get the same JSON.
+- The pages on vegmcp.no register the same tools with WebMCP (document.modelContext.registerTool) in browsers that support it.
+
 ## Rules for agents
 
 - Quote message text in Norwegian exactly as returned. Statens vegvesen's terms do not allow translating or changing it. Road numbers, status and times may be explained in the user's language.
@@ -25,3 +30,5 @@
 
 - [Norsk](https://vegmcp.no/)
 - [English](https://vegmcp.no/en/)
+- [Om vegmcp](https://vegmcp.no/om/)
+- [About vegmcp](https://vegmcp.no/en/about/)
