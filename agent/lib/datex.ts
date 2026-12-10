@@ -88,13 +88,14 @@ async function loadLive(signal?: AbortSignal): Promise<Snapshot> {
   const res = await fetch(SITUATION_URL, {
     headers: {
       Authorization: `Basic ${Buffer.from(`${user}:${pass}`).toString("base64")}`,
-      Accept: "application/xml",
-      "Accept-Encoding": "gzip",
+      // The server answered HTTP 406 to a bare "application/xml"; offer the
+      // XML types it may label its feed with, and anything as a last resort.
+      Accept: "application/xml, text/xml;q=0.9, */*;q=0.1",
     },
     signal,
   });
   if (res.status === 401 || res.status === 403) throw new Error(`DATEX refused the credentials (HTTP ${res.status}).`);
-  if (!res.ok) throw new Error(`DATEX request failed: HTTP ${res.status}`);
+  if (!res.ok) throw new Error(`DATEX request failed: HTTP ${res.status} (${res.headers.get("content-type") ?? "no content type"})`);
   const xml = await res.text();
   return { fetchedAt: Date.now(), messages: await parseSituationXml(xml), demo: false };
 }
