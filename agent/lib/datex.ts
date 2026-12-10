@@ -27,6 +27,8 @@ export interface Snapshot {
   demo: boolean;
   /** Set when the temporary vegvesen.no pilot source is used. */
   web?: { passes: WebPass[]; tunnels?: WebTunnel[]; tunnelsFetchedAt?: number };
+  /** Set when messages come from DATEX while passes and tunnels still come from the pilot. */
+  datex?: { fetchedAt: number } | { error: string };
 }
 
 const TTL_MS = Number(process.env.VEGMCP_CACHE_SECONDS ?? 120) * 1000;
@@ -37,6 +39,12 @@ const useWeb = () => process.env.VEGMCP_SOURCE === "web";
 const usePilot = () =>
   process.env.VEGMCP_SOURCE === "pilot" ||
   (!process.env.VEGMCP_SOURCE && !process.env.DATEX_USERNAME && !!process.env.BLOB_READ_WRITE_TOKEN);
+// DATEX for road messages while the pilot keeps the pass and tunnel lists: the default
+// once both DATEX credentials and a Blob store are configured, so adding the DATEX
+// credentials changes messages only, not the 83 passes or the tunnels.
+const useHybrid = () =>
+  process.env.VEGMCP_SOURCE === "datex+pilot" ||
+  (!process.env.VEGMCP_SOURCE && !!process.env.DATEX_USERNAME && !!process.env.BLOB_READ_WRITE_TOKEN);
 // How often a running instance re-reads the snapshot from Blob.
 const PILOT_RELOAD_MS = 60_000;
 let pilotLoadedAt = 0;
@@ -122,8 +130,34 @@ async function loadPilot(): Promise<Snapshot> {
   };
 }
 
+let datexCache: { at: number; messages: RoadMessage[] } | undefined;
+let datexInflight: Promise<RoadMessage[]> | undefined;
+
+async function loadHybrid(signal?: AbortSignal): Promise<Snapshot> {
+  const pilot = await loadPilot();
+  try {
+    if (!datexCache || Date.now() - datexCache.at >= TTL_MS) {
+      datexInflight ??= loadLive(signal)
+        .then((s) => s.messages)
+        .finally(() => (datexInflight = undefined));
+      datexCache = { messages: await datexInflight, at: Date.now() };
+    }
+    return { ...pilot, messages: datexCache.messages, datex: { fetchedAt: datexCache.at } };
+  } catch (e) {
+    // Keep answering from the pilot when DATEX is down or refuses the credentials.
+    return { ...pilot, datex: { error: e instanceof Error ? e.message : String(e) } };
+  }
+}
+
 export async function getMessages(signal?: AbortSignal): Promise<Snapshot> {
   if (process.env.VEGMCP_DEMO === "1") return (cache ??= await loadDemo());
+  if (useHybrid()) {
+    if (cache && Date.now() - pilotLoadedAt < PILOT_RELOAD_MS) return cache;
+    inflight ??= loadHybrid(signal).finally(() => (inflight = undefined));
+    cache = await inflight;
+    pilotLoadedAt = Date.now();
+    return cache;
+  }
   if (usePilot()) {
     if (cache && Date.now() - pilotLoadedAt < PILOT_RELOAD_MS) return cache;
     inflight ??= loadPilot().finally(() => (inflight = undefined));
@@ -140,6 +174,7 @@ export async function getMessages(signal?: AbortSignal): Promise<Snapshot> {
 /** For tests. */
 export function resetCache() {
   cache = undefined;
+  datexCache = undefined;
   pilotLoadedAt = 0;
 }
 
