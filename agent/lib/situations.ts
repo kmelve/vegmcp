@@ -120,7 +120,10 @@ export function classify(recordType: string, record: Node, text: string): Effect
   if (/closedPermanentlyForTheWinter/i.test(mgmt) || /vinterstengt/.test(t)) return "winter_closed";
   if (/convoyService/i.test(general) || /kolonne/.test(t)) return "convoy";
   if (/intermittentShortTermClosures|overnightClosures/i.test(mgmt) || /periodevis stengt|perioder stengt|nattestengt|stengt i perioder|korte stenginger/.test(t)) return "intermittent_closures";
-  if (/roadClosed|carriagewayClosures/i.test(mgmt) || /\bstengt\b/.test(t)) return "closed";
+  if (/roadClosed|carriagewayClosures/i.test(mgmt)) return "closed";
+  // "Ett stengt kjørefelt" closes a lane, not the road: check lanes before the plain word "stengt".
+  if (/laneClosures|narrowLanes|singleAlternateLineTraffic/i.test(mgmt) || /stengt kjørefelt|kjørefelt (er )?stengt|stengt felt|felt (er )?stengt|ett felt|manuell dirigering|lysregulering/.test(t)) return "lane_restriction";
+  if (/\bstengt\b/.test(t)) return "closed";
   if (recordType === "Accident" || /ulykke|trafikkulykke/.test(t)) return "accident";
   if (recordType === "EnvironmentalObstruction" || recordType === "AnimalPresenceObstruction" || recordType === "VehicleObstruction" || recordType === "GeneralObstruction" || /ras|skred|flom/.test(t)) return "obstruction";
   if (/laneClosures|narrowLanes|singleAlternateLineTraffic|laneOrCarriagewayClosed/i.test(mgmt) || /manuell dirigering|lysregulering|redusert framkommelighet/.test(t)) return "lane_restriction";
@@ -172,7 +175,7 @@ export function parseSituationPublication(doc: unknown): RoadMessage[] {
       });
     }
   }
-  return out;
+  return dedupe(out);
 }
 
 /** Is the message in force at a given time? */
@@ -189,4 +192,20 @@ export function activeDuring(m: RoadMessage, from: Date, to: Date): boolean {
   const start = m.start ? Date.parse(m.start) : -Infinity;
   const end = m.end ? Date.parse(m.end) : Infinity;
   return start <= to.getTime() && end >= from.getTime();
+}
+
+/**
+ * DATEX often publishes one record per direction or road segment with the
+ * same text. Keep one message per text, place, effect and time span, with the
+ * points of all of them, so a reader sees each message once.
+ */
+export function dedupe(ms: RoadMessage[]): RoadMessage[] {
+  const seen = new Map<string, RoadMessage>();
+  for (const m of ms) {
+    const key = [m.effect, m.text, m.locationText ?? "", m.start ?? "", m.end ?? "", [...m.roads].sort().join(",")].join("\u0000");
+    const kept = seen.get(key);
+    if (!kept) seen.set(key, { ...m, points: [...m.points] });
+    else if (kept.points.length < 80) kept.points.push(...m.points.slice(0, 80 - kept.points.length));
+  }
+  return [...seen.values()];
 }
