@@ -145,7 +145,11 @@ async function loadHybrid(signal?: AbortSignal): Promise<Snapshot> {
     return { ...pilot, messages: datexCache.messages, datex: { fetchedAt: datexCache.at } };
   } catch (e) {
     // Keep answering from the pilot when DATEX is down or refuses the credentials.
-    return { ...pilot, datex: { error: e instanceof Error ? e.message : String(e) } };
+    // The reason is our own error text (HTTP status, timeout or parse error), never the credentials.
+    const cause = e instanceof Error && e.cause ? ` (${(e.cause as { code?: string; message?: string }).code ?? (e.cause as Error).message})` : "";
+    const reason = (e instanceof Error ? `${e.name}: ${e.message}${cause}` : String(e)).slice(0, 300);
+    console.error(`DATEX read failed: ${reason}`);
+    return { ...pilot, datex: { error: reason } };
   }
 }
 
