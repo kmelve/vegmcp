@@ -148,26 +148,76 @@ export function checkValidityText(messages: RoadMessage[], at: Date): Finding[] 
   return out;
 }
 
+export interface SpotCheckRun {
+  findings: Finding[];
+  compared: { feed: number; messages: number };
+  /** Checks that couldn't run this time, because their data didn't arrive. */
+  skipped: Array<"feed_vs_site" | "validity_clock">;
+}
+
 /** Reads what is needed and runs both checks. Throws only when nothing could be read. */
-export async function runSpotChecks(at = new Date()): Promise<{ findings: Finding[]; compared: { feed: number; messages: number } }> {
+export async function runSpotChecks(at = new Date()): Promise<SpotCheckRun> {
   const { getMessages, loadSitePasses } = await import("./datex");
   const snap = await getMessages();
   const findings: Finding[] = [];
+  const skipped: SpotCheckRun["skipped"] = [];
   let feedCount = 0;
-  if (snap.passFeed && "fetchedAt" in snap.passFeed && snap.web) {
-    const site = await loadSitePasses();
-    if (site) {
-      const feed = { passes: snap.web.passes, fetchedAt: snap.passFeed.fetchedAt };
-      feedCount = feed.passes.filter((p) => p.source === "datex").length;
-      findings.push(...compareFeedToSite(feed, site));
-    }
-  }
-  const messages = snap.datex && "error" in snap.datex ? [] : snap.messages;
+  const site = snap.passFeed && "fetchedAt" in snap.passFeed && snap.web ? await loadSitePasses() : null;
+  if (site && snap.passFeed && "fetchedAt" in snap.passFeed && snap.web) {
+    const feed = { passes: snap.web.passes, fetchedAt: snap.passFeed.fetchedAt };
+    feedCount = feed.passes.filter((p) => p.source === "datex").length;
+    findings.push(...compareFeedToSite(feed, site));
+  } else skipped.push("feed_vs_site");
+  const datexDown = !!(snap.datex && "error" in snap.datex);
+  if (datexDown) skipped.push("validity_clock");
+  const messages = datexDown ? [] : snap.messages;
   findings.push(...checkValidityText(messages, at));
-  return { findings, compared: { feed: feedCount, messages: messages.filter((m) => m.periods?.length).length } };
+  return { findings, compared: { feed: feedCount, messages: messages.filter((m) => m.periods?.length).length }, skipped };
 }
 
-/** Sends each finding to Sentry as a warning, grouped by check and pass or message. */
+/** The Sentry cron monitor for the spot checks. Created on its first check-in. */
+export const SPOT_CHECK_MONITOR = "vegmcp-spot-checks";
+
+/**
+ * Tells Sentry that a run happened and what it covered, so a quiet Sentry means "ran and
+ * agreed", not "didn't run". One check-in per run on the cron monitor: ok when both checks
+ * ran, error when the run failed or a check was skipped because its data didn't arrive.
+ * Sentry opens an issue only after four errors in a row (an hour), since DATEX timeouts come
+ * and go. Counts go to Sentry as metrics: passes and messages compared, disagreements found.
+ */
+export function checkInStatus(run: SpotCheckRun | null): "ok" | "error" {
+  return run && run.skipped.length === 0 ? "ok" : "error";
+}
+
+export async function reportRun(run: SpotCheckRun | null, startedAt: number): Promise<void> {
+  const { getMonitor } = await import("./monitoring");
+  const monitor = await getMonitor();
+  if (!monitor) return;
+  const Sentry = await import("@sentry/node");
+  Sentry.captureCheckIn(
+    { monitorSlug: SPOT_CHECK_MONITOR, status: checkInStatus(run) },
+    {
+      schedule: { type: "crontab", value: "7,22,37,52 * * * *" },
+      timezone: "UTC",
+      checkinMargin: 5,
+      maxRuntime: 10,
+      failureIssueThreshold: 4,
+      recoveryThreshold: 1,
+    },
+  );
+  if (run) {
+    const seconds = (Date.now() - startedAt) / 1000;
+    Sentry.metrics.gauge("spot_check.feed_passes", run.compared.feed);
+    Sentry.metrics.gauge("spot_check.messages", run.compared.messages);
+    Sentry.metrics.gauge("spot_check.duration", seconds, { unit: "second" });
+    for (const check of ["feed_vs_site", "validity_clock"] as const) {
+      Sentry.metrics.count("spot_check.skipped", run.skipped.includes(check) ? 1 : 0, { attributes: { check } });
+      Sentry.metrics.count("spot_check.findings", run.findings.filter((f) => f.check === check).length, { attributes: { check } });
+    }
+  }
+  await monitor.flush();
+}
+
 export async function reportFindings(findings: Finding[]): Promise<void> {
   if (!findings.length) return;
   const { getMonitor } = await import("./monitoring");

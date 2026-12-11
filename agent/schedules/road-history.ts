@@ -24,15 +24,20 @@ export default defineSchedule({
           await report(err, "road-history");
         }
         // Spot checks on the same read: does vegmcp agree with Vegvesen? See agent/lib/spot-check.ts.
+        const { runSpotChecks, reportFindings, reportRun } = await import("../lib/spot-check");
+        const started = Date.now();
+        let run: Awaited<ReturnType<typeof runSpotChecks>> | null = null;
         try {
-          const { runSpotChecks, reportFindings } = await import("../lib/spot-check");
-          const s = await runSpotChecks();
-          console.log(`spot checks: ${s.findings.length} disagreements (${s.compared.feed} feed passes, ${s.compared.messages} messages with hours)`);
-          for (const f of s.findings) console.log(`spot check ${f.check}: ${f.name}: vegmcp ${f.ours}, Vegvesen ${f.theirs}`);
-          await reportFindings(s.findings);
+          run = await runSpotChecks();
+          const skipped = run.skipped.length ? `, skipped ${run.skipped.join(" and ")}` : "";
+          console.log(`spot checks: ${run.findings.length} disagreements (${run.compared.feed} feed passes, ${run.compared.messages} messages with hours${skipped})`);
+          for (const f of run.findings) console.log(`spot check ${f.check}: ${f.name}: vegmcp ${f.ours}, Vegvesen ${f.theirs}`);
+          await reportFindings(run.findings);
         } catch (err) {
           await report(err, "spot-check");
         }
+        // A check-in for every run, so a quiet Sentry means it ran and agreed.
+        await reportRun(run, started).catch((err) => console.error("spot checks: check-in failed", err));
       })(),
     );
   },
