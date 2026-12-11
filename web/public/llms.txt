@@ -24,7 +24,7 @@
 
 ## Events
 
-- The endpoint supports the MCP Events extension (io.modelcontextprotocol/events, beta), poll delivery only: events/list, then events/poll with name pass.status_changed or tunnel.status_changed, a cursor (null to start from now) and optional passes, tunnels and states filters. Changes arrive up to 15 minutes late; poll every 5 minutes.
+- The endpoint supports the MCP Events extension (io.modelcontextprotocol/events, beta), with poll and webhook delivery: events/list, then events/poll with name pass.status_changed or tunnel.status_changed, a cursor (null to start from now) and optional passes, tunnels and states filters, or events/subscribe with a webhook url and whsec_ secret (as ChatGPT does). Changes arrive up to 15 minutes late; poll every 5 minutes.
 
 ## Rules for agents
 

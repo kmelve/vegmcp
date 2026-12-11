@@ -2,13 +2,15 @@
 // SDK 1.32 doesn't know these methods, and our server is stateless, so each request is
 // read here, answered, and the database connection closed again.
 //
-// Only poll delivery is offered. events/stream, events/subscribe and events/unsubscribe
-// get Unsupported (-32026), as the extension asks of a server without push or webhooks.
-// The extension is advertised in the initialize result only when the history log is set
-// up (DATABASE_URL), since poll reads from it.
+// Poll and webhook delivery are offered (webhooks for ChatGPT, see webhooks.ts). events/stream
+// gets Unsupported (-32026), as the extension asks of a server without push. Events are
+// advertised in the initialize result only when the history log is set up (DATABASE_URL),
+// since both modes read from it: as the extension key, and as the top-level "events"
+// capability ChatGPT looks for.
 
 import { EVENTS_EXTENSION, EventsError, listEvents, pollEvents, type PollParams } from "./events";
 import type { Db } from "./history";
+import { httpsSend, subscribe, unsubscribe, type Send, type SubscribeParams } from "./webhooks";
 
 export const UNSUPPORTED = -32026;
 const METHOD_NOT_FOUND = -32601;
@@ -18,7 +20,7 @@ const INTERNAL_ERROR = -32603;
 export const eventsAvailable = () => Boolean(process.env.DATABASE_URL);
 
 /** Capabilities to add to the initialize result. */
-export const eventsCapability = () => (eventsAvailable() ? { extensions: { [EVENTS_EXTENSION]: {} } } : {});
+export const eventsCapability = () => (eventsAvailable() ? { events: {}, extensions: { [EVENTS_EXTENSION]: {} } } : {});
 
 type WithDb = <T>(fn: (db: Db) => Promise<T>) => Promise<T>;
 
@@ -39,7 +41,7 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
  * If the request is a single events/* JSON-RPC message, answers it. Otherwise returns null and
  * the SDK handles the request as usual. Batches go to the SDK, which answers unknown methods.
  */
-export async function answerEvents(request: Request, withDb: WithDb = withHistoryDb, now?: Date): Promise<Response | null> {
+export async function answerEvents(request: Request, withDb: WithDb = withHistoryDb, now?: Date, send: Send = httpsSend): Promise<Response | null> {
   if (request.method !== "POST") return null;
   let msg: { jsonrpc?: unknown; id?: unknown; method?: unknown; params?: unknown };
   try {
@@ -65,10 +67,11 @@ export async function answerEvents(request: Request, withDb: WithDb = withHistor
       case "events/poll":
         return ok(await withDb((db) => pollEvents(db, params, now)));
       case "events/stream":
-        return fail(UNSUPPORTED, "This server offers poll delivery only. Use events/poll.", { feature: "deliveryMode", value: "push" });
+        return fail(UNSUPPORTED, "This server offers poll and webhook delivery. Use events/poll or events/subscribe.", { feature: "deliveryMode", value: "push" });
       case "events/subscribe":
+        return ok(await withDb((db) => subscribe(db, params as SubscribeParams, send, now)));
       case "events/unsubscribe":
-        return fail(UNSUPPORTED, "This server offers poll delivery only. Use events/poll.", { feature: "deliveryMode", value: "webhook" });
+        return ok(await withDb((db) => unsubscribe(db, params as SubscribeParams)));
       default:
         return fail(METHOD_NOT_FOUND, `Method not found: ${msg.method}`);
     }

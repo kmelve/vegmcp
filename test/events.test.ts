@@ -29,12 +29,12 @@ async function change(db: Db, kind: string, id: string, name: string, from: stri
   );
 }
 
-test("events/list names both event types, poll only, with schemas", () => {
+test("events/list names both event types, webhook and poll, with schemas", () => {
   const { events, resultType } = ev.listEvents();
   assert.equal(resultType, "complete");
   assert.deepEqual(events.map((e) => e.name), ["pass.status_changed", "tunnel.status_changed"]);
   for (const e of events) {
-    assert.deepEqual(e.delivery, ["poll"]);
+    assert.deepEqual(e.delivery, ["webhook", "poll"]);
     assert.equal(e.inputSchema.type, "object");
     assert.ok(e.payloadSchema.required.includes("to"));
   }
@@ -155,5 +155,6 @@ test("initialize advertises the extension when the history log is set up", async
   );
   const body = await res.json();
   assert.deepEqual(body.result.capabilities.extensions, { "io.modelcontextprotocol/events": {} });
+  assert.deepEqual(body.result.capabilities.events, {}, "the top-level capability ChatGPT looks for");
   assert.ok(body.result.capabilities.tools, "tools still advertised");
 });
