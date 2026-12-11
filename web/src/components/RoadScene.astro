@@ -302,3 +302,21 @@ const poles = tunnel ? [] : Array.from({ length: 12 }, (_, i) => 60 + i * 108).f
   )}
 </svg>
 {s.precip !== "none" && <canvas class="snow" aria-hidden="true"></canvas>}
+<script>
+  import { startSnow } from "../scripts/snow";
+  const svg = document.querySelector<SVGSVGElement>("svg.road-scene");
+  // With reduced motion the cars, clouds and lights hold still.
+  if (svg && matchMedia("(prefers-reduced-motion: reduce)").matches) { svg.pauseAnimations(); svg.setCurrentTime(9); }
+  // Snow or rain after the page has painted, so it never holds up the text.
+  const go = () => {
+    const canvas = document.querySelector<HTMLCanvasElement>("canvas.snow");
+    const hero = svg?.closest<HTMLElement>(".hero");
+    if (!svg || !canvas || !hero) return;
+    const kind = svg.dataset.precip as "snow" | "rain" | "sleet";
+    startSnow(canvas, hero, { kind, amount: Number(svg.dataset.amount), windMs: Number(svg.dataset.wind) });
+  };
+  if (svg && svg.dataset.precip !== "none") {
+    if ("requestIdleCallback" in window) requestIdleCallback(go, { timeout: 1500 });
+    else setTimeout(go, 300);
+  }
+</script>

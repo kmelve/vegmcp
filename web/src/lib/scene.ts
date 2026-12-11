@@ -86,3 +86,11 @@ export function sceneFor(kind: "pass" | "tunnel", state: string, w: Weather | nu
     lamp: clouds < 2 && w ? (light === "day" ? "sun" : light === "night" ? "moon" : null) : null,
   };
 }
+
+/** The hero's class for a scene: darker blue at twilight and at night. */
+export function heroClass(scene: Scene | null): string {
+  return `hero${scene?.light === "night" ? " dark" : scene?.light === "twilight" ? " dusk" : ""}`;
+}
+
+/** Where pages that aren't about one pass or tunnel take their sky and weather from. */
+export const OSLO = { lat: 59.91, lon: 10.75 };

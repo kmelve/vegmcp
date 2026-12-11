@@ -4,6 +4,11 @@ import { about, ABOUT_PATH, linkify, type About } from "../content/about";
 import { PRIVACY_PATH, privacy } from "../content/privacy";
 import WebMcp from "../components/WebMcp.astro";
 import SiteHeader from "../components/SiteHeader.astro";
+import RoadScene from "../components/RoadScene.astro";
+import { roadCopy } from "../content/roads";
+import { heroClass, OSLO, sceneFor } from "../lib/scene";
+import { sunElevation } from "../lib/sun";
+import { loadWeather } from "../lib/weather";
 import "../styles/site.css";
 // The about page by default; the privacy page passes its own text and paths.
 interface Props { lang: Lang; doc?: Record<Lang, About>; paths?: Record<Lang, string> }
@@ -15,6 +20,11 @@ const other: Lang = lang === "nb" ? "en" : "nb";
 const home = lang === "nb" ? "/" : "/en/";
 const pageUrl = new URL(paths[lang], Astro.site).toString();
 const ogImage = new URL(`/og-${lang}.png`, Astro.site).toString();
+// The same moving road as the pass pages: an open pass under the sky over Oslo right now.
+const weather = await loadWeather(OSLO.lat, OSLO.lon);
+const month = Number(new Date().toLocaleString("en-GB", { month: "numeric", timeZone: "Europe/Oslo" }));
+const scene = sceneFor("pass", "open", weather, month, sunElevation(OSLO.lat, OSLO.lon, new Date()));
+Astro.response.headers.set("Cache-Control", "public, s-maxage=300, stale-while-revalidate=600");
 ---
 <!doctype html>
 <html lang={t.lang}>
@@ -44,7 +54,7 @@ const ogImage = new URL(`/og-${lang}.png`, Astro.site).toString();
     <script is:inline defer src="/_vercel/insights/script.js"></script>
   </head>
   <body>
-    <header class="hero">
+    <header class={heroClass(scene)}>
       <div class="wrap">
         <SiteHeader lang={lang} switchHref={paths[other]} showAbout={!isAbout} />
         <div class="intro about-intro">
@@ -52,6 +62,7 @@ const ogImage = new URL(`/og-${lang}.png`, Astro.site).toString();
           <p class="lead" set:html={linkify(a.lead)} />
         </div>
       </div>
+      <RoadScene scene={scene} kind="pass" />
     </header>
     <main class="wrap prose">
       {a.sections.map((s) => (
@@ -69,7 +80,7 @@ const ogImage = new URL(`/og-${lang}.png`, Astro.site).toString();
     </main>
     <footer>
       <div class="wrap">
-        <p><strong>{t.creditH}.</strong> {t.credit}</p>
+        <p><strong>{t.creditH}.</strong> {t.credit}{weather && <> {roadCopy[lang].weatherCredit} <a href="https://www.met.no/">MET Norway</a> (CC BY 4.0).</>}</p>
         <p>{t.built} <a href={REPO_URL}>{t.source}</a> · <a href={PRIVACY_PATH[lang]}>{privacy[lang].h1}</a></p>
         <p>{t.madeBy} {AUTHOR.name} · <a href={AUTHOR.x} rel="me">X</a> · <a href={AUTHOR.linkedin} rel="me">LinkedIn</a></p>
       </div>
