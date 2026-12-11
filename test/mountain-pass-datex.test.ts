@@ -143,6 +143,8 @@ test("serves passes from the DATEX feed, and says so", async (t) => {
   delete process.env.VEGMCP_SOURCE;
   delete process.env.VEGMCP_DEMO;
   datex.resetCache();
+  // The fixture's forecast is for Dec 11 from 07:00 UTC, so read it as if it were that morning.
+  t.mock.timers.enable({ apis: ["Date"], now: NOW });
   const asked: string[] = [];
   t.mock.method(globalThis, "fetch", async (url: string) => {
     asked.push(String(url));

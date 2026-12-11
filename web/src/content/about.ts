@@ -43,6 +43,13 @@ export const about: Record<Lang, About> = {
         ],
       },
       {
+        h: "Varsler når status endrer seg",
+        p: [
+          "Endepunktet støtter også [MCP Events](https://modelcontextprotocol.io/seps/3415-events-extension), en utvidelse av MCP som fortsatt er i beta. Med den kan en assistent eller app abonnere på når en fjellovergang eller tunnel endrer status, for eksempel bare stenginger og kolonnekjøring på Haukelifjell, i stedet for å spørre om og om igjen.",
+          "Hendelsene heter pass.status_changed og tunnel.status_changed. De leveres ved at klienten spør (poll), ikke ved push eller webhook, og bygger på historikken vi lagrer hvert 15. minutt, så en endring kan komme inntil et kvarter etter at den skjedde. Hver hendelse sier hvilken fjellovergang eller tunnel det gjelder, status før og etter, og at kilden er Statens vegvesen. Meldingsteksten får du fra statusverktøyene. Få assistenter støtter MCP Events ennå. De andre kan bruke pass_changes.",
+        ],
+      },
+      {
         h: "WebMCP på vegmcp.no",
         p: [
           "Nettsiden registrerer de samme verktøyene i nettleseren med [WebMCP](https://github.com/webmachinelearning/webmcp), et utkast til nettstandard fra Web Machine Learning Community Group i W3C. En AI-agent i nettleseren din kan da slå opp status her uten at du installerer noe.",
@@ -112,6 +119,13 @@ export const about: Record<Lang, About> = {
         p: [
           "Assistants that support [MCP Apps](https://modelcontextprotocol.io/extensions/apps/overview), including Claude, ChatGPT, VS Code and Goose, show a map right in the chat when they answer about passes, tunnels or a trip. Each pass and tunnel is coloured by its status, problems are listed beside the map, and each one links to its page on [vegvesen.no](https://www.vegvesen.no/trafikk/). The map refreshes every five minutes while it's open.",
           "Assistants without MCP Apps get the same data as text. Map data is from [Kartverket](https://www.kartverket.no/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).",
+        ],
+      },
+      {
+        h: "Alerts when the status changes",
+        p: [
+          "The endpoint also supports [MCP Events](https://modelcontextprotocol.io/seps/3415-events-extension), an MCP extension that is still in beta. With it, an assistant or app can subscribe to a mountain pass or tunnel changing status, for example only closures and convoy driving on Haukelifjell, instead of asking again and again.",
+          "The events are pass.status_changed and tunnel.status_changed. They are delivered when the client asks (poll), not by push or webhook, and come from the history we log every 15 minutes, so a change can arrive up to a quarter of an hour after it happened. Each event names the pass or tunnel, its status before and after, and Statens vegvesen as the source. The message text comes from the status tools. Few assistants support MCP Events yet; the others can use pass_changes.",
         ],
       },
       {

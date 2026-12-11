@@ -47,6 +47,25 @@ With `DATABASE_URL` set (any Postgres; vegmcp.no uses Neon), the `road-history` 
 
 The site turns this into a page per pass and tunnel: `/fjell/<slug>/` and `/tunnel/<slug>/` in Norwegian, `/en/pass/<slug>/` and `/en/tunnel/<slug>/` in English, with list pages at `/fjell/`, `/tunnel/`, `/en/pass/` and `/en/tunnel/`. Without `DATABASE_URL` the schedule does nothing and the pages say the history hasn't started. vegmcp.no started logging on 11 December 2026. Derived history is credited as containing NLOD data from Statens vegvesen.
 
+## Events
+
+The endpoint offers the [MCP Events extension](https://modelcontextprotocol.io/seps/3415-events-extension) (`io.modelcontextprotocol/events`, beta) when `DATABASE_URL` is set, and says so in `capabilities.extensions` in the `initialize` result.
+
+- `events/list` lists `pass.status_changed` and `tunnel.status_changed`.
+- `events/poll` takes `name`, `cursor` (`null` starts from now), optional `maxEvents` (default 50, at most 100) and `maxAgeMs`, and `arguments` with `passes` or `tunnels` (ids or names, at most 30) and `states` (such as `["closed", "convoy"]`). It answers with the status changes after the cursor and `nextPollMs` of five minutes.
+- Only poll delivery: `events/stream`, `events/subscribe` and `events/unsubscribe` answer `-32026` (Unsupported).
+- Events come from `road_events` (see History), so they are up to 15 minutes late. Payloads hold the item, road, status before and after and the source credit, never message text.
+- `server/discover` is not answered yet: SDK 1.32 doesn't speak protocol 2026-07-28, so the extension is advertised in `initialize` instead.
+
+Try it with curl:
+
+```sh
+curl -s https://vegmcp.no/mcp -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' -H 'mcp-method: events/poll' -H 'mcp-name: pass.status_changed' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"events/poll","params":{"name":"pass.status_changed","cursor":null}}'
+```
+
+Then send the `cursor` from the answer back in the next poll. `npm run events` does this in a loop and prints each change (`npm run events -- http://localhost:3000/mcp tunnel.status_changed closed` for another endpoint, event or states).
+
 ## Limits
 
 The endpoint is public and read-only, so it keeps each call small:
@@ -117,7 +136,7 @@ Only if you need it. `scripts/pilot-publish.ts` reads the pages once and uploads
 ## Project layout
 
 - `agent/` the [eve](https://vercel.com/docs/frameworks/agents/eve) agent. `schedules/road-history.ts` writes the history log. `channels/mcp.ts` serves the tools at `/mcp` through `agent/lib/app-server.ts` (the official MCP SDK, stateless, no auth). It publishes tools only, so the public endpoint can't start model runs.
-- `agent/lib/` sources (DATEX, pilot, demo, hybrid), the DATEX parser, the pass and tunnel queries, the answer cache, the request limits and the optional Sentry monitoring (`monitoring.ts`).
+- `agent/lib/` sources (DATEX, pilot, demo, hybrid), the DATEX parser, the pass and tunnel queries, the answer cache, the request limits, the MCP Events extension (`events.ts`, `events-endpoint.ts`) and the optional Sentry monitoring (`monitoring.ts`).
 - `agent/tools/` one file per tool.
 - `bin/stdio.ts` the same tools over stdio.
 - `ui/pass-map/` the map view. `npm run build:ui` bundles it into `agent/lib/ui/pass-map-html.ts` (generated, committed).

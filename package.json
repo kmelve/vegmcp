@@ -17,6 +17,7 @@
     "build:stdio": "esbuild bin/stdio.ts --bundle --minify --platform=node --format=esm --target=node20 --outfile=dist/stdio.mjs --banner:js=\"import{createRequire}from'module';const require=createRequire(import.meta.url);\"",
     "pretest": "npm run build:stdio",
     "build:ui": "node scripts/build-ui.mjs",
+    "events": "node --import tsx scripts/poll-events.ts",
     "smoke": "node --env-file=.env --import tsx scripts/smoke.ts",
     "smoke:passes": "node --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx scripts/pass-feed-check.ts",
     "dev:demo": "VEGMCP_DEMO=1 eve dev",

@@ -7,6 +7,7 @@
 // _meta or resources yet. agent/tools/ keeps the same tools for eve's local chat.
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
+import { answerEvents, eventsCapability } from "./events-endpoint";
 import { LATEST_PROTOCOL_VERSION, SUPPORTED_PROTOCOL_VERSIONS } from "@modelcontextprotocol/sdk/types.js";
 import { PASSES } from "./passes";
 import { TOOLS } from "./schemas";
@@ -48,7 +49,7 @@ export function withPositions<T>(result: T): T {
 }
 
 export function createAppServer(html: string, monitor?: Monitor | null) {
-  const server = new McpServer({ name: "vegmcp", version: "0.1.0" });
+  const server = new McpServer({ name: "vegmcp", version: "0.1.0" }, { capabilities: eventsCapability() });
   monitor?.instrument(server);
   for (const [name, def] of Object.entries(TOOLS) as [keyof typeof TOOLS, (typeof TOOLS)[keyof typeof TOOLS]][]) {
     server.registerTool(
@@ -114,6 +115,8 @@ export async function limitRequest(request: Request): Promise<Request | Response
 }
 
 async function serve(request: Request, html: string, monitor: Monitor | null): Promise<Response> {
+  const events = await answerEvents(request);
+  if (events) return events;
   const server = createAppServer(html, monitor);
   const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
   await server.connect(transport);
