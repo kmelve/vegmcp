@@ -18,7 +18,7 @@
     "pretest": "npm run build:stdio",
     "build:ui": "node scripts/build-ui.mjs",
     "smoke": "node --env-file=.env --import tsx scripts/smoke.ts",
-    "smoke:passes": "node --env-file=.env --import tsx scripts/pass-feed-check.ts",
+    "smoke:passes": "node --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx scripts/pass-feed-check.ts",
     "dev:demo": "VEGMCP_DEMO=1 eve dev",
     "smoke:web": "VEGMCP_SOURCE=web node --import tsx scripts/web-smoke.ts",
     "dev:web": "VEGMCP_SOURCE=web eve dev",
