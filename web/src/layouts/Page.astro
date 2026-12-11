@@ -30,7 +30,8 @@ const d = t.dev;
 // The live board, read on the server so the page arrives with it. Cached at Vercel's edge for a
 // minute; if /mcp doesn't answer in time, the browser loads it instead (script at the bottom).
 const board = await loadBoard(publicOrigin(Astro.url, Astro.request.headers));
-Astro.response.headers.set("Cache-Control", board ? "public, s-maxage=60, stale-while-revalidate=300" : "public, s-maxage=10");
+// A page without the board is never cached, so a slow read can't replace a good cached page.
+Astro.response.headers.set("Cache-Control", board ? "public, s-maxage=60, stale-while-revalidate=300" : "private, no-store");
 // Says where the board was filled in, so `curl -I` shows whether the server read worked.
 Astro.response.headers.set("x-vegmcp-board", board ? "server" : "browser");
 const stateOf = (s: string) => (s in t.board.states ? s : "unknown");
