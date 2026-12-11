@@ -54,7 +54,7 @@ const ogImage = new URL(`/og-${lang}.png`, Astro.site).toString();
     </header>
     <main class="wrap prose">
       {a.sections.map((s) => (
-        <section>
+        <section id={s.id}>
           <h2>{s.h}</h2>
           {s.p.map((p) => <p set:html={linkify(p)} />)}
           {s.list && (

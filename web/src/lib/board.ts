@@ -1,0 +1,64 @@
+// The "Mountain passes now" board, read on the server so the page arrives with the status in it.
+// It makes the same mountain_pass_status call an assistant makes, against this deployment's
+// own /mcp, so the page and the assistants always show the same answer from the same cache.
+
+export interface BoardPass {
+  name: string;
+  road: string;
+  state: string;
+  text?: string;
+}
+
+export interface Board {
+  passes: BoardPass[];
+  fetchedAt?: string;
+}
+
+const TIMEOUT_MS = 4000;
+
+/** Pull the passes out of an MCP tools/call answer (JSON or a one-event stream). Null if it isn't one. */
+export function parseBoard(body: string): Board | null {
+  try {
+    const line = body.split("\n").find((l) => l.startsWith("data:"));
+    const msg = JSON.parse(line ? line.slice(5) : body);
+    const res = msg?.result;
+    if (!res || res.isError) return null;
+    const data = res.structuredContent ?? JSON.parse(res.content?.[0]?.text ?? "{}");
+    if (!Array.isArray(data.passes)) return null;
+    return {
+      passes: data.passes.map((p: { name: string; road: string; state: string; messages?: { text?: string }[] }) => ({
+        name: String(p.name).replace(/ \(.*\)$/, ""),
+        road: p.road,
+        state: p.state,
+        text: (p.messages ?? []).map((m) => m.text).filter(Boolean)[0],
+      })),
+      fetchedAt: typeof data.dataFetchedAt === "string" ? data.dataFetchedAt : undefined,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** The board for this request, or null when /mcp doesn't answer in time; the page then loads it in the browser. */
+export async function loadBoard(origin: URL): Promise<Board | null> {
+  try {
+    const r = await fetch(new URL("/mcp", origin), {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        accept: "application/json, text/event-stream",
+        "user-agent": "vegmcp-web (front page board)",
+      },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "mountain_pass_status", arguments: {} } }),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    if (!r.ok) return null;
+    return parseBoard(await r.text());
+  } catch {
+    return null;
+  }
+}
+
+export function readTime(iso: string, lang: "nb" | "en"): string {
+  return new Date(iso).toLocaleTimeString(lang === "nb" ? "nb-NO" : "en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Oslo" });
+}
