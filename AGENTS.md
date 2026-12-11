@@ -31,6 +31,12 @@ When a change adds, removes or changes a tool, a data source, a setting, a page,
 
 Run `npm test` and `(cd web && npx astro build)`. Read the changed FAQ entries in both languages, and check that every tool, page and setting the change touches appears where the table above says it should.
 
+## The live board
+
+- On load the board always shows the newest status we have: the live read, or the history log when the live read is slow. Never a "loading" message in place of rows we could show.
+- While the browser checks for newer data, say so in the small line beside the heading ("ser etter oppdateringer …" / "checking for updates …") and swap rows in place when the answer comes. That line keeps its space when hidden.
+- No layout shift: keep row order and row heights stable, and don't replace the board with an empty or loading state once it has rows.
+
 # eve Agent App
 
 This project uses the eve framework: an agent is a directory of files under `agent/`, and eve compiles and runs it.
