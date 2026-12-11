@@ -118,3 +118,26 @@ test("runHistory does nothing without DATABASE_URL", async () => {
   assert.equal(await h.runHistory(), null);
   if (before) process.env.DATABASE_URL = before;
 });
+
+test("withRetry: tries once more when the connection drops, never for other errors", async () => {
+  const conn = Object.assign(new Error("write CONNECTION_CLOSED"), { code: "CONNECTION_CLOSED" });
+  let calls = 0;
+  const ok = await h.withRetry(async () => {
+    calls++;
+    if (calls === 1) throw conn;
+    return "written";
+  }, 0);
+  assert.equal(ok, "written");
+  assert.equal(calls, 2);
+
+  calls = 0;
+  await assert.rejects(h.withRetry(async () => { calls++; throw conn; }, 0), /CONNECTION_CLOSED/);
+  assert.equal(calls, 2, "gives up after the second try");
+
+  calls = 0;
+  const refused = Object.assign(new Error("relation does not exist"), { code: "42P01" });
+  await assert.rejects(h.withRetry(async () => { calls++; throw refused; }, 0), /relation/);
+  assert.equal(calls, 1, "a query the database refused is not retried");
+  assert.equal(h.isConnectionError(refused), false);
+  assert.equal(h.isConnectionError(null), false);
+});

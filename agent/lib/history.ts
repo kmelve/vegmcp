@@ -196,12 +196,36 @@ export async function runHistory(signal?: AbortSignal): Promise<RecordResult | n
   const now = await historyItems(signal);
   if (!now) return null; // sample data
   const { default: postgres } = await import("postgres");
-  // One connection, so the transaction's statements share it. prepare: false suits Neon's pooled address.
-  const sql = postgres(url, { max: 1, prepare: false, idle_timeout: 5, connect_timeout: 10 });
+  const at = new Date();
+  // Neon can drop a connection while its compute wakes up. The write is one transaction that rolls back,
+  // so trying once more on a fresh connection is safe.
+  return withRetry(async () => {
+    // One connection, so the transaction's statements share it. prepare: false suits Neon's pooled address.
+    const sql = postgres(url, { max: 1, prepare: false, idle_timeout: 5, connect_timeout: 10 });
+    try {
+      const db: Db = { query: (text, params) => sql.unsafe(text, (params ?? []) as never[]) as never };
+      return await recordHistory(db, now, at);
+    } finally {
+      await sql.end({ timeout: 5 }).catch(() => {});
+    }
+  });
+}
+
+const CONNECTION_CODES = new Set(["CONNECTION_CLOSED", "CONNECTION_ENDED", "CONNECTION_DESTROYED", "CONNECT_TIMEOUT", "ECONNRESET", "ECONNREFUSED", "ETIMEDOUT", "EPIPE"]);
+
+/** True for errors where the connection failed, as opposed to a query the database refused. */
+export function isConnectionError(e: unknown): boolean {
+  const code = (e as { code?: unknown } | null)?.code;
+  return typeof code === "string" && CONNECTION_CODES.has(code);
+}
+
+/** Run fn, and once more after a short wait if the connection failed. Other errors pass straight through. */
+export async function withRetry<T>(fn: () => Promise<T>, waitMs = 2000): Promise<T> {
   try {
-    const db: Db = { query: (text, params) => sql.unsafe(text, (params ?? []) as never[]) as never };
-    return await recordHistory(db, now, new Date());
-  } finally {
-    await sql.end({ timeout: 5 });
+    return await fn();
+  } catch (e) {
+    if (!isConnectionError(e)) throw e;
+    await new Promise((r) => setTimeout(r, waitMs));
+    return fn();
   }
 }
