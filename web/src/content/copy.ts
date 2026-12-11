@@ -10,7 +10,11 @@ export const AUTHOR = {
 
 export type Lang = "nb" | "en";
 
-type Client = { id: string; name: string; note: string; steps: string[] };
+/** A value the user types into a client's form, shown with a copy button. */
+type Field = { label: string; value: string };
+/** A file the user picks in a client's form, such as an icon. */
+type Download = { label: string; href: string; file: string };
+type Client = { id: string; name: string; note: string; steps: string[]; fields?: Field[]; download?: Download };
 type Card = { title: string; text: string };
 type DevKey = "claudeCode" | "cursor" | "vscode" | "codex" | "gemini" | "many" | "other";
 
@@ -125,7 +129,22 @@ export const copy: Record<Lang, Copy> = {
     openIn: "Legg til i",
     apps: [
       { id: "claude", name: "Claude", note: "claude.ai, Claude Desktop og mobilappen", steps: ["Åpne Customize og velg Connectors.", "Velg Add custom connector og lim inn adressen.", "Velg No sign-in og lagre. På Team og Enterprise legger en Owner den til under Organization settings."] },
-      { id: "chatgpt", name: "ChatGPT", note: "Business, Enterprise og Edu", steps: ["Åpne Plugins og velg +.", "Velg Add custom MCP server og lim inn adressen."] },
+      {
+        id: "chatgpt",
+        name: "ChatGPT",
+        note: "Business, Enterprise og Edu",
+        steps: [
+          "Åpne Plugins, velg + og så Add custom MCP server.",
+          "Fyll inn Name og Description med tekstene under. Under Choose icon kan du bruke ikonet under (PNG, under 10 KB).",
+          "Lim inn adressen i Server URL under Connection, og velg No authentication under Authentication.",
+          "Kryss av for I understand and want to continue, og velg Create as a plugin.",
+        ],
+        fields: [
+          { label: "Name", value: "VegMCP" },
+          { label: "Description", value: "vegmcp gir AI-assistenten din trafikkmeldingene fra Statens vegvesen. Spør om turen du skal kjøre, og få vite om fjellovergangen er åpen, har kolonnekjøring eller er stengt. Gratis, uten innlogging." },
+        ],
+        download: { label: "Last ned ikonet", href: "/icon-512.png", file: "vegmcp.png" },
+      },
       { id: "lechat", name: "Le Chat", note: "Mistral", steps: ["Åpne Connectors og velg + Add Connector.", "Velg Custom MCP Connector, kall den vegmcp og lim inn adressen."] },
       { id: "grok", name: "Grok", note: "grok.com", steps: ["Gå til grok.com/connectors og velg New Connector.", "Velg Custom og lim inn adressen."] },
       { id: "muse", name: "Meta Muse", note: "Settes opp i chatten", steps: ["Skriv til Muse: «Koble til MCP-serveren på denne adressen. Den bruker HTTP og trenger ingen innlogging.»", "Lim inn adressen i samme melding."] },
@@ -229,7 +248,22 @@ export const copy: Record<Lang, Copy> = {
     openIn: "Add to",
     apps: [
       { id: "claude", name: "Claude", note: "claude.ai, Claude Desktop and the mobile app", steps: ["Open Customize and choose Connectors.", "Choose Add custom connector and paste the address.", "Choose No sign-in and save. On Team and Enterprise, an Owner adds it under Organization settings."] },
-      { id: "chatgpt", name: "ChatGPT", note: "Business, Enterprise and Edu", steps: ["Open Plugins and choose +.", "Choose Add custom MCP server and paste the address."] },
+      {
+        id: "chatgpt",
+        name: "ChatGPT",
+        note: "Business, Enterprise and Edu",
+        steps: [
+          "Open Plugins, choose + and then Add custom MCP server.",
+          "Fill in Name and Description with the text below. Under Choose icon you can use the icon below (PNG, under 10 KB).",
+          "Paste the address into Server URL under Connection, and choose No authentication under Authentication.",
+          "Tick I understand and want to continue, and choose Create as a plugin.",
+        ],
+        fields: [
+          { label: "Name", value: "VegMCP" },
+          { label: "Description", value: "vegmcp gives your AI assistant the traffic messages from Statens vegvesen, the Norwegian Public Roads Administration. Ask about the drive you're planning, and find out whether the pass is open, running convoys or closed. Free, with no sign-in." },
+        ],
+        download: { label: "Download the icon", href: "/icon-512.png", file: "vegmcp.png" },
+      },
       { id: "lechat", name: "Le Chat", note: "Mistral", steps: ["Open Connectors and choose + Add Connector.", "Choose Custom MCP Connector, name it vegmcp and paste the address."] },
       { id: "grok", name: "Grok", note: "grok.com", steps: ["Go to grok.com/connectors and choose New Connector.", "Choose Custom and paste the address."] },
       { id: "muse", name: "Meta Muse", note: "Set up in the chat", steps: ["Tell Muse: \"Connect to the MCP server at this address. It uses HTTP and needs no sign-in.\"", "Paste the address in the same message."] },

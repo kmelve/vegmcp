@@ -143,7 +143,7 @@ Only if you need it. `scripts/pilot-publish.ts` reads the pages once and uploads
 - `agent/tools/` one file per tool.
 - `bin/stdio.ts` the same tools over stdio.
 - `ui/pass-map/` the map view. `npm run build:ui` bundles it into `agent/lib/ui/pass-map-html.ts` (generated, committed).
-- `web/` the Astro site: Norwegian at `/`, English at `/en/`, an about page (`/om/` and `/en/about/`), a page per pass and tunnel, install steps for nine apps, WebMCP and MCP discovery files. The front page board is rendered on the server from `/mcp` and refreshed in the browser. Visitor-facing text lives in `web/src/content/`.
+- `web/` the Astro site: Norwegian at `/`, English at `/en/`, an about page (`/om/` and `/en/about/`), a page per pass and tunnel, install steps for nine apps (with the name, description and icon to copy for ChatGPT), WebMCP and MCP discovery files. The front page board is rendered on the server from `/mcp` and refreshed in the browser. Visitor-facing text lives in `web/src/content/`.
 - `vercel.ts` one Vercel project: the site at `/`, MCP at `/mcp`.
 - `test/` Node's test runner on sample data.
 

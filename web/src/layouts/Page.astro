@@ -337,7 +337,26 @@ const snowNear = flakes(55, 1.6, 2.8);
             {t.apps.map((a, i) => (
               <details class="app" id={a.id} open={i === 0}>
                 <summary><b>{a.name}</b><small>{a.note}</small></summary>
-                <div class="body"><ol>{a.steps.map((s) => <li>{s}</li>)}</ol></div>
+                <div class="body">
+                  <ol>{a.steps.map((s) => <li>{s}</li>)}</ol>
+                  {a.fields && (
+                    <dl class="fields">
+                      {a.fields.map((f) => (
+                        <div class="field">
+                          <dt>{f.label}</dt>
+                          <dd>{f.value}</dd>
+                          <button type="button" class="copy" data-copy={f.value}>{t.copy}</button>
+                        </div>
+                      ))}
+                    </dl>
+                  )}
+                  {a.download && (
+                    <a class="download" href={a.download.href} download={a.download.file}>
+                      <img src={a.download.href} alt="" width="40" height="40" loading="lazy" />
+                      {a.download.label}
+                    </a>
+                  )}
+                </div>
               </details>
             ))}
             <details class="app dev">

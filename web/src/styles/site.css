@@ -115,6 +115,14 @@ details.app[open] > summary::after { content: "–"; }
 details.app .body { padding: 0 0 18px; }
 details.app ol { margin: 0; padding-left: 22px; max-width: 60ch; }
 details.app li { margin: 6px 0; }
+/* Values to type into a client's form, each with its own copy button. */
+.fields { margin: 14px 0 0; max-width: 60ch; display: grid; gap: 10px; }
+.field { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; background: var(--tint); border-radius: 10px; padding: 10px 12px; }
+.field dt { grid-column: 1; font-weight: 800; font-size: 14px; color: var(--muted); }
+.field dd { grid-column: 1; margin: 0; }
+.field .copy { grid-column: 2; grid-row: 1 / span 2; background: #fff; }
+.download { display: inline-flex; align-items: center; gap: 10px; margin-top: 12px; min-height: 44px; font-weight: 800; color: var(--sign); }
+.download img { border-radius: 8px; }
 .dev .apps { margin-top: 8px; }
 pre { background: var(--tint); padding: 12px 14px; border-radius: 8px; overflow-x: auto; font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; margin: 8px 0 0; }
 .cmd { display: grid; gap: 8px; }
