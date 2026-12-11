@@ -4,7 +4,7 @@ import { minDistanceKm, type LatLon } from "./geo";
 import { findPass, PASSES, type MountainPass } from "./passes";
 import { normaliseRoad } from "./roads";
 import { activeAt, activeDuring, effectRank, type Effect, type RoadMessage } from "./situations";
-import { WEB_ATTRIBUTION, WEB_PILOT_NOTE, type WebPass, type WebTunnel } from "./web-source";
+import { joinNotes, WEB_ATTRIBUTION, WEB_PILOT_NOTE, type WebPass, type WebTunnel } from "./web-source";
 import { decodeCursor, diffPasses, encodeCursor, type PassView } from "./changes";
 
 export type PassState = "open" | "caution" | "intermittent_closures" | "convoy" | "closed" | "winter_closed";
@@ -167,7 +167,7 @@ export async function passStatus(input: { pass?: string; at?: string }, signal?:
       const w = findWebPass(snap, input.pass);
       if (w) {
         const state = stateFromWeb(w);
-        const text = [w.status, ...w.notes].join(". ");
+        const text = joinNotes(w.status, w.notes);
         return {
           at: at.toISOString(),
           passes: [{ id: `vegvesen-${w.id}`, name: w.name, road: w.roadId ?? w.road, state, summary: STATE_TEXT[state], messages: [{ roads: w.roadId ? [w.roadId] : [], effect: w.effect ?? "other", place: w.name, text }], page: w.url, ...(w.heavyVehicles ? { heavyVehicles: w.heavyVehicles } : {}), ...(w.forecast ? { forecast: w.forecast } : {}) }],
@@ -269,7 +269,7 @@ function tunnelViews(tunnels: WebTunnel[]) {
         road: t.roadId ?? t.road,
         state,
         summary: TUNNEL_TEXT[state],
-        messages: [{ effect: t.effect ?? undefined, place: t.name, text: [t.status, ...t.notes].join(". ") }],
+        messages: [{ effect: t.effect ?? undefined, place: t.name, text: joinNotes(t.status, t.notes) }],
         page: t.url,
         ...(t.lat != null && t.lon != null ? { lat: t.lat, lon: t.lon } : {}),
       };
@@ -325,7 +325,7 @@ function passViews(snap: Snapshot, at: Date): PassView[] {
         road: w.roadId ?? w.road,
         state,
         summary: STATE_TEXT[state],
-        messages: [{ effect: w.effect ?? undefined, place: w.name, text: [w.status, ...w.notes].join(". ") }],
+        messages: [{ effect: w.effect ?? undefined, place: w.name, text: joinNotes(w.status, w.notes) }],
         page: w.url,
         ...(w.lat != null && w.lon != null ? { lat: w.lat, lon: w.lon } : {}),
         ...(w.heavyVehicles ? { heavyVehicles: w.heavyVehicles } : {}),
