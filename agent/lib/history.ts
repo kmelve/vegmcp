@@ -30,6 +30,8 @@ create table if not exists road_state (
   seen_at timestamptz not null,
   primary key (kind, item_id)
 );
+alter table road_state add column if not exists lat double precision;
+alter table road_state add column if not exists lon double precision;
 create table if not exists road_events (
   id bigserial primary key,
   at timestamptz not null,
@@ -157,13 +159,17 @@ export async function recordHistory(
     for (const item of now.items) {
       // since only moves when the state changes (or the item is new), so it says how long the state has lasted.
       await db.query(
-        `insert into road_state (kind, item_id, name, road, state, hash, since, seen_at)
-         values ($1, $2, $3, $4, $5, $6, $7, $7)
+        `insert into road_state (kind, item_id, name, road, state, hash, since, seen_at, lat, lon)
+         values ($1, $2, $3, $4, $5, $6, $7, $7, $9, $10)
          on conflict (kind, item_id) do update set
            name = excluded.name, road = excluded.road, state = excluded.state, hash = excluded.hash,
            since = case when $8 then excluded.since else road_state.since end,
-           seen_at = excluded.seen_at`,
-        [item.kind, item.id, item.name, item.road, item.state, hashMessages([item.text]), at, changedState.has(key(item.kind, item.id))],
+           seen_at = excluded.seen_at,
+           lat = coalesce(excluded.lat, road_state.lat), lon = coalesce(excluded.lon, road_state.lon)`,
+        [
+          item.kind, item.id, item.name, item.road, item.state, hashMessages([item.text]), at,
+          changedState.has(key(item.kind, item.id)), item.lat ?? null, item.lon ?? null,
+        ],
       );
     }
     // The forecast changes often, so it is sampled once an hour rather than logged on change.

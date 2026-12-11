@@ -388,6 +388,9 @@ export interface HistoryItem {
   source: "datex" | "pilot" | "datex-messages";
   heavyVehicles?: string;
   forecast?: PassView["forecast"];
+  /** Where the item is, when the source says: the pass and tunnel pages fetch the weather there. */
+  lat?: number;
+  lon?: number;
 }
 
 /**
@@ -410,6 +413,7 @@ export async function historyItems(signal?: AbortSignal): Promise<{ items: Histo
       source: w ? (w.source === "datex" ? "datex" : "pilot") : "datex-messages",
       ...(v.heavyVehicles ? { heavyVehicles: v.heavyVehicles } : {}),
       ...(v.forecast ? { forecast: v.forecast } : {}),
+      ...(v.lat != null && v.lon != null ? { lat: v.lat, lon: v.lon } : {}),
     };
   });
   const tunnels: HistoryItem[] = snap.web?.tunnels
@@ -421,6 +425,7 @@ export async function historyItems(signal?: AbortSignal): Promise<{ items: Histo
         state: t.state,
         text: t.messages.map((m) => m.text).join(" | "),
         source: "pilot",
+        ...(t.lat != null && t.lon != null ? { lat: t.lat, lon: t.lon } : {}),
       }))
     : [];
   return { items: [...passes, ...tunnels], tunnelsRead: !!snap.web?.tunnels };

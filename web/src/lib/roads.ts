@@ -15,6 +15,9 @@ export interface RoadItem {
   state: string;
   since: string;
   seenAt: string;
+  /** Where the item is, from the last check that had a location. Null before the log has stored one. */
+  lat: number | null;
+  lon: number | null;
 }
 
 export interface RoadEvent {
@@ -23,6 +26,24 @@ export interface RoadEvent {
   fromState: string | null;
   toState: string;
   text: string | null;
+}
+
+// Test fixtures for the layout check (scripts/check-layout.mjs), used only when
+// VEGMCP_WEB_FIXTURES=1 and there is no DATABASE_URL. They are made up, cover each kind of
+// status and include a long name, so the check sees the pages as they look with real data.
+const FIXTURES = process.env.VEGMCP_WEB_FIXTURES === "1" && !process.env.DATABASE_URL;
+const fixtureItems: Omit<RoadItem, "slug" | "since" | "seenAt">[] = [
+  { kind: "pass", itemId: "fx-1", name: "Kvalsund bru - Hammerfest", road: "Rv94", state: "caution", lat: null, lon: null },
+  { kind: "pass", itemId: "fx-2", name: "Haukelifjell", road: "E134", state: "closed", lat: null, lon: null },
+  { kind: "pass", itemId: "fx-3", name: "Hemsedalsfjellet", road: "Rv52", state: "convoy", lat: null, lon: null },
+  { kind: "pass", itemId: "fx-4", name: "Sognefjellet", road: "Fv55", state: "winter_closed", lat: null, lon: null },
+  { kind: "tunnel", itemId: "fx-5", name: "Oslofjordtunnelen", road: "Rv23", state: "closed", lat: null, lon: null },
+  { kind: "tunnel", itemId: "fx-6", name: "Lærdalstunnelen", road: "E16", state: "open", lat: null, lon: null },
+];
+const FIXTURE_TEXT = "Testdata for layoutsjekken. En lang melding som må brytes over flere linjer på en smal skjerm uten å skyve siden til siden.";
+function fixtureList(kind: Kind): RoadItem[] {
+  const at = new Date(Date.now() - 3 * 3600_000).toISOString();
+  return withSlugs(fixtureItems.filter((i) => i.kind === kind)).map((i) => ({ ...i, since: at, seenAt: at }));
 }
 
 let sql: ReturnType<typeof postgres> | null | undefined;
@@ -57,15 +78,17 @@ export function withSlugs<T extends { name: string; road: string }>(rows: T[]): 
   });
 }
 
-type Row = { kind: Kind; item_id: string; name: string; road: string; state: string; since: Date; seen_at: Date };
+type Row = { kind: Kind; item_id: string; name: string; road: string; state: string; since: Date; seen_at: Date; lat?: number | null; lon?: number | null };
 
 /** Every pass or tunnel we have logged, by name. Empty when there is no log yet. */
 export async function listItems(kind: Kind): Promise<RoadItem[]> {
+  if (FIXTURES) return fixtureList(kind);
   const s = db();
   if (!s) return [];
   try {
     const rows = await s.unsafe<Row[]>(
-      "select kind, item_id, name, road, state, since, seen_at from road_state where kind = $1 order by name",
+      // select * so the page still works before the history job has added the lat and lon columns.
+      "select * from road_state where kind = $1 order by name",
       [kind],
     );
     return withSlugs(rows).map((r) => ({
@@ -77,6 +100,8 @@ export async function listItems(kind: Kind): Promise<RoadItem[]> {
       state: r.state,
       since: new Date(r.since).toISOString(),
       seenAt: new Date(r.seen_at).toISOString(),
+      lat: r.lat == null ? null : Number(r.lat),
+      lon: r.lon == null ? null : Number(r.lon),
     }));
   } catch (err) {
     console.error("road pages: couldn't read road_state", err instanceof Error ? err.message : err);
@@ -88,6 +113,14 @@ export async function listItems(kind: Kind): Promise<RoadItem[]> {
 export async function getItem(kind: Kind, slug: string): Promise<{ item: RoadItem; events: RoadEvent[] } | null> {
   if (!/^[a-z0-9-]{1,120}$/.test(slug)) return null;
   const item = (await listItems(kind)).find((i) => i.slug === slug);
+  if (FIXTURES) {
+    if (!item) return null;
+    const at = new Date(Date.now() - 3600_000).toISOString();
+    return { item, events: [
+      { at, event: "status_changed", fromState: "open", toState: item.state, text: FIXTURE_TEXT },
+      { at: item.since, event: "first_seen", fromState: null, toState: "open", text: null },
+    ] };
+  }
   const s = db();
   if (!item || !s) return null;
   try {
@@ -136,6 +169,7 @@ export const ROAD_PATH: Record<"nb" | "en", Record<Kind, string>> = {
  * with the newest status we have. Passes not seen in the last two hours are left out.
  */
 export async function boardFromHistory(): Promise<{ passes: { name: string; road: string; state: string; text?: string }[]; fetchedAt?: string } | null> {
+  if (FIXTURES) return { passes: fixtureList("pass").map((p) => ({ name: p.name, road: p.road, state: p.state, text: p.state === "open" ? undefined : FIXTURE_TEXT })), fetchedAt: new Date().toISOString() };
   const s = db();
   if (!s) return null;
   try {

@@ -1,0 +1,21 @@
+---
+// The header on every page: the brand with its pilot badge, a link to the about page and the
+// language switch. One component so the pages can't drift apart. On phones the about link
+// shortens to "Om" / "About" so the row never wraps; site.css has the rules, and
+// scripts/check-layout.mjs fails CI if any header link breaks onto a second line.
+import { copy, type Lang } from "../content/copy";
+import { about, ABOUT_PATH } from "../content/about";
+interface Props { lang: Lang; switchHref: string; showAbout?: boolean }
+const { lang, switchHref, showAbout = true } = Astro.props;
+const t = copy[lang];
+const other: Lang = lang === "nb" ? "en" : "nb";
+---
+<div class="top">
+  <a class="brand" href={lang === "nb" ? "/" : "/en/"}><img src="/favicon.svg" width="30" height="30" alt="" /> vegmcp <span class="pill">{t.badge}</span></a>
+  <nav class="nav">
+    {showAbout && (
+      <a href={ABOUT_PATH[lang]} aria-label={about[lang].h1}><span class="long">{about[lang].h1}</span><span class="short" aria-hidden="true">{about[lang].navShort}</span></a>
+    )}
+    <a class="lang" href={switchHref} hreflang={other} lang={other}>{t.switchLabel}</a>
+  </nav>
+</div>

@@ -1,0 +1,124 @@
+// Layout check for phones and tablets: opens each kind of page at 360, 390 and 768 px wide
+// and fails if anything pokes out past the side of the screen, if a header link or the pilot
+// badge breaks onto a second line, if the header's two halves land on separate rows, or if a
+// header link is shorter than a 44 px tap target.
+//
+//   BASE_URL=http://localhost:4321 node scripts/check-layout.mjs
+//
+// In CI it runs against `astro dev` with VEGMCP_WEB_FIXTURES=1, so the pass and tunnel pages
+// have made-up rows to show (web/src/lib/roads.ts). Needs Playwright's Chromium:
+// `npx playwright install chromium`.
+import { chromium } from "playwright";
+
+const BASE = (process.env.BASE_URL ?? "http://localhost:4321").replace(/\/$/, "");
+const WIDTHS = [360, 390, 768];
+const PAGES = [
+  "/", "/en/",
+  "/om/", "/en/about/",
+  "/fjell/", "/en/pass/",
+  "/fjell/kvalsund-bru-hammerfest", "/en/pass/kvalsund-bru-hammerfest",
+  "/fjell/hemsedalsfjellet", "/en/pass/sognefjellet",
+  "/tunnel/", "/en/tunnel/",
+  "/tunnel/oslofjordtunnelen", "/en/tunnel/laerdalstunnelen",
+];
+const TAP = 44;
+
+// Runs in the page. Returns a list of problems in plain words.
+function inspect(tap) {
+  const problems = [];
+  const vw = document.documentElement.clientWidth;
+  const name = (el) => {
+    const cls = typeof el.className === "string" && el.className.trim() ? "." + el.className.trim().split(/\s+/).join(".") : "";
+    const text = (el.textContent ?? "").trim().replace(/\s+/g, " ").slice(0, 40);
+    return `<${el.tagName.toLowerCase()}${cls}>${text ? ` "${text}"` : ""}`;
+  };
+  const clipped = (el) => {
+    for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+      const o = getComputedStyle(p).overflowX;
+      if (o !== "visible") return true;
+    }
+    return false;
+  };
+  const lines = (el) => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const tops = new Set();
+    for (const r of range.getClientRects()) if (r.width > 0 && r.height > 0) tops.add(Math.round(r.top + r.height / 2));
+    // Rects on one line can differ by a few pixels; count clusters more than 6 px apart.
+    const sorted = [...tops].sort((a, b) => a - b);
+    return sorted.filter((t, i) => i === 0 || t - sorted[i - 1] > 6).length;
+  };
+
+  // 1. Nothing wider than the screen, unless a parent clips or scrolls it on purpose.
+  const seen = new Set();
+  for (const el of document.body.querySelectorAll("*")) {
+    const s = getComputedStyle(el);
+    if (s.display === "none" || s.visibility === "hidden" || s.position === "fixed") continue;
+    const r = el.getBoundingClientRect();
+    if (r.width === 0 || r.height === 0) continue;
+    if (r.right > vw + 1 || r.left < -1) {
+      if (clipped(el)) continue;
+      // Report the outermost element only; its children overflow with it.
+      let p = el.parentElement, parentReported = false;
+      for (; p; p = p.parentElement) if (seen.has(p)) { parentReported = true; break; }
+      seen.add(el);
+      if (!parentReported) problems.push(`${name(el)} reaches past the screen (${Math.round(r.left)}..${Math.round(r.right)} of ${vw} px)`);
+    }
+  }
+
+  // 2. The header stays on one line.
+  const top = document.querySelector(".top");
+  if (!top) problems.push("no header (.top) on the page");
+  else {
+    for (const el of top.querySelectorAll("a, .pill")) {
+      if (getComputedStyle(el).display === "none") continue;
+      const n = lines(el);
+      if (n > 1) problems.push(`${name(el)} in the header wraps onto ${n} lines`);
+    }
+    const kids = [...top.children].filter((k) => getComputedStyle(k).display !== "none");
+    const rects = kids.map((k) => k.getBoundingClientRect());
+    for (let i = 1; i < rects.length; i++) {
+      if (rects[i].top >= rects[i - 1].bottom) problems.push(`the header breaks into rows: ${name(kids[i])} sits under ${name(kids[i - 1])}`);
+    }
+    // 3. Header links are big enough to tap.
+    for (const a of top.querySelectorAll("a")) {
+      const h = a.getBoundingClientRect().height;
+      if (h > 0 && h < tap - 0.5) problems.push(`${name(a)} is ${Math.round(h)} px tall, under the ${tap} px tap target`);
+    }
+  }
+  return problems;
+}
+
+const browser = await chromium.launch();
+let failures = 0;
+try {
+  for (const width of WIDTHS) {
+    const page = await browser.newPage({ viewport: { width, height: 800 }, reducedMotion: "reduce" });
+    for (const path of PAGES) {
+      const res = await page.goto(BASE + path, { waitUntil: "load", timeout: 60_000 });
+      const status = res?.status() ?? 0;
+      if (status >= 400) {
+        failures++;
+        console.log(`✗ ${width}px ${path}: HTTP ${status}`);
+        continue;
+      }
+      await page.evaluate(() => document.fonts.ready);
+      const problems = await page.evaluate(inspect, TAP);
+      if (problems.length) {
+        failures += problems.length;
+        console.log(`✗ ${width}px ${path}`);
+        for (const p of problems) console.log(`    ${p}`);
+      } else {
+        console.log(`✓ ${width}px ${path}`);
+      }
+    }
+    await page.close();
+  }
+} finally {
+  await browser.close();
+}
+if (failures) {
+  console.log(`\n${failures} layout problem${failures === 1 ? "" : "s"}. The rules are in AGENTS.md under "Mobile first".`);
+  process.exit(1);
+}
+console.log("\nAll pages fit at " + WIDTHS.join(", ") + " px.");

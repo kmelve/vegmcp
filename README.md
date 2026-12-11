@@ -120,7 +120,7 @@ Over stdio, for a local MCP client: `npm run build:stdio`, then point the client
 
 `VEGMCP_PASS_SOURCE=datex` reads mountain pass status from DATEX II 3.6 on top of any mode with a DATEX account; `pilot` turns it off. Unset, it's on in Vercel preview deployments and off in production.
 
-Other settings: `VEGMCP_CACHE_SECONDS` (how long a DATEX read is kept, default 120), `VEGMCP_ANSWER_CACHE_SECONDS` (default 60), `DATABASE_URL` for the history log (see below), and `SENTRY_DSN` and `SENTRY_TRACES_SAMPLE_RATE` for monitoring.
+Other settings: `VEGMCP_CACHE_SECONDS` (how long a DATEX read is kept, default 120), `VEGMCP_ANSWER_CACHE_SECONDS` (default 60), `DATABASE_URL` for the history log (see below), `SENTRY_DSN` and `SENTRY_TRACES_SAMPLE_RATE` for monitoring, and `VEGMCP_WEB_FIXTURES=1`, which gives the site made-up pass and tunnel rows when there is no `DATABASE_URL` (for the layout check).
 
 ### Deploy to Vercel
 
@@ -148,12 +148,13 @@ Only if you need it. `scripts/pilot-publish.ts` reads the pages once and uploads
 - `web/` the Astro site: Norwegian at `/`, English at `/en/`, an about page (`/om/` and `/en/about/`), a page per pass and tunnel, install steps for nine apps (with the name, description and icon to copy for ChatGPT), WebMCP and MCP discovery files. The front page board is rendered on the server from `/mcp` and refreshed in the browser. Visitor-facing text lives in `web/src/content/`.
 - `vercel.ts` one Vercel project: the site at `/`, MCP at `/mcp`.
 - `test/` Node's test runner on sample data.
+- `scripts/check-layout.mjs` the layout check for phones and tablets (`npm run check:layout`, see AGENTS.md under "Mobile first"). The site's design tokens and layout primitives are at the top of `web/src/styles/site.css`; the header on every page is `web/src/components/SiteHeader.astro`.
 
 Pass coordinates in `agent/lib/passes.ts` are approximate. Matching leans on road numbers and place names.
 
 ## Contributing
 
-Issues and pull requests are welcome. Please run `npm test` before you open one, and keep Statens vegvesen's terms in mind: Norwegian message text stays untranslated and every result credits the source.
+Issues and pull requests are welcome. Please run `npm test` before you open one (and `npm run check:layout` for a change to the site), and keep Statens vegvesen's terms in mind: Norwegian message text stays untranslated and every result credits the source.
 
 ## Credits
 

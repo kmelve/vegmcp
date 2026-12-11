@@ -29,13 +29,26 @@ When a change adds, removes or changes a tool, a data source, a setting, a page,
 
 ## Before you open the pull request
 
-Run `npm test` and `(cd web && npx astro build)`. Read the changed FAQ entries in both languages, and check that every tool, page and setting the change touches appears where the table above says it should.
+Run `npm test` and `(cd web && npx astro build)`, and for a change to the site `npm run check:layout` against `astro dev` (see "Mobile first"). Read the changed FAQ entries in both languages, and check that every tool, page and setting the change touches appears where the table above says it should.
 
 ## The live board
 
 - On load the board always shows the newest status we have: the live read, or the history log when the live read is slow. Never a "loading" message in place of rows we could show.
 - While the browser checks for newer data, say so in the small line beside the heading ("ser etter oppdateringer …" / "checking for updates …") and swap rows in place when the answer comes. That line keeps its space when hidden.
 - No layout shift: keep row order and row heights stable, and don't replace the board with an empty or loading state once it has rows.
+
+## Mobile first
+
+Most visitors read vegmcp.no on a phone, often in the car park before the pass. Design for 360 px wide first, then let wider screens add space.
+
+- Use the tokens and primitives at the top of `web/src/styles/site.css`: spacing `--space-1` to `--space-7`, `--gutter` for the page edge, `--tap` for anything pressed, and `.stack`, `.cluster`, `.row` and `.container` for layout. Don't add new pixel values for spacing when a token fits.
+- Write the phone rule first and put wider screens in `@media (min-width: …)`. Don't patch phones with `max-width` overrides.
+- Anything you can press is at least 44 px tall (`--tap`).
+- Header, nav and other one-line rows never wrap: `.row` or `white-space: nowrap`, with a short label for phones where the full one won't fit (the about link shows "Om" / "About" under 480 px). The header lives in `web/src/components/SiteHeader.astro` only; every layout uses it.
+- Nothing may reach past the side of the screen. Long names, road signs and message text wrap inside their box; wide tables and code blocks scroll inside their own box.
+- Full-bleed pictures (the hero scenes) keep what matters in the middle of the drawing, or say with `preserveAspectRatio` which edge to keep, because a phone shows only a slice of it. Check the moving parts on a phone: cars, signs and barriers have to be on the visible part of the road.
+- `npm run check:layout` (`scripts/check-layout.mjs`) opens every kind of page in both languages at 360, 390 and 768 px and fails on any of the above. CI runs it on every pull request against `astro dev` with `VEGMCP_WEB_FIXTURES=1`, which gives the pass and tunnel pages made-up rows. When you add a page or a page type, add it to `PAGES` in that script.
+- In the pull request, list the pages to check on a phone with the preview URL.
 
 # eve Agent App
 

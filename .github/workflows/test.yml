@@ -21,3 +21,35 @@ jobs:
       - run: npm test
         env:
           VEGMCP_DEMO: "1"
+
+  # Every kind of page at 360, 390 and 768 px wide, in Norwegian and English: nothing may
+  # reach past the screen, header links stay on one line and are at least 44 px tall.
+  # The site runs with made-up rows (VEGMCP_WEB_FIXTURES=1), so it needs no database.
+  layout:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            web/package-lock.json
+      - run: npm ci
+      - run: npm ci
+        working-directory: web
+      - run: npx playwright install --with-deps chromium
+      - name: Start the site with test data
+        working-directory: web
+        env:
+          VEGMCP_WEB_FIXTURES: "1"
+        run: |
+          nohup npx astro dev --port 4321 > ../astro-dev.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://localhost:4321/ > /dev/null && exit 0; sleep 2; done
+          cat ../astro-dev.log; exit 1
+      - run: npm run check:layout
+        env:
+          BASE_URL: http://localhost:4321
+      - if: failure()
+        run: cat astro-dev.log
