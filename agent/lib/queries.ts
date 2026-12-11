@@ -374,3 +374,54 @@ export async function passChanges(input: { since?: string; passes?: string[] }, 
   const changes = diffPasses(before.passes, views);
   return { ...base, since: before.at, changes, unchanged: views.length - changes.filter((c) => c.kind !== "no_longer_listed").length, ...meta(snap) };
 }
+
+/** One pass or tunnel as the history log stores it. */
+export interface HistoryItem {
+  kind: "pass" | "tunnel";
+  id: string;
+  name: string;
+  road: string;
+  state: string;
+  /** Vegvesen's text for the item, joined as the tools show it. */
+  text: string;
+  /** Where the status came from: the DATEX pass feed, the vegvesen.no pilot read, or DATEX traffic messages. */
+  source: "datex" | "pilot" | "datex-messages";
+  heavyVehicles?: string;
+  forecast?: PassView["forecast"];
+}
+
+/**
+ * Every pass and tunnel the current source knows, for the history log (agent/schedules/road-history.ts).
+ * Null on sample data, which must never be logged as history.
+ */
+export async function historyItems(signal?: AbortSignal): Promise<{ items: HistoryItem[]; tunnelsRead: boolean } | null> {
+  const snap = await getMessages(signal);
+  if (snap.demo) return null;
+  const views = passViews(snap, new Date());
+  const passes: HistoryItem[] = views.map((v, i) => {
+    const w = snap.web?.passes[i]; // passViews keeps the web list's order
+    return {
+      kind: "pass",
+      id: v.id,
+      name: v.name,
+      road: v.road,
+      state: v.state,
+      text: v.messages.map((m) => m.text).join(" | "),
+      source: w ? (w.source === "datex" ? "datex" : "pilot") : "datex-messages",
+      ...(v.heavyVehicles ? { heavyVehicles: v.heavyVehicles } : {}),
+      ...(v.forecast ? { forecast: v.forecast } : {}),
+    };
+  });
+  const tunnels: HistoryItem[] = snap.web?.tunnels
+    ? tunnelViews(snap.web.tunnels).map((t) => ({
+        kind: "tunnel",
+        id: t.id,
+        name: t.name,
+        road: t.road,
+        state: t.state,
+        text: t.messages.map((m) => m.text).join(" | "),
+        source: "pilot",
+      }))
+    : [];
+  return { items: [...passes, ...tunnels], tunnelsRead: !!snap.web?.tunnels };
+}
