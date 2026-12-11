@@ -1,7 +1,7 @@
 ---
 import { copy, REPO_URL, AUTHOR, PASS_NAMES, type Lang } from "../content/copy";
 import WebMcp from "../components/WebMcp.astro";
-import { loadBoard, publicOrigin, readTime } from "../lib/board";
+import { loadBoard, messageLines, publicOrigin, readTime, roadClass } from "../lib/board";
 import { about, ABOUT_PATH } from "../content/about";
 import { roadCopy } from "../content/roads";
 import { slugify, ROAD_PATH } from "../lib/roads";
@@ -156,6 +156,26 @@ const snowNear = flakes(55, 1.6, 2.8);
         <path d="M0 150 L120 92 L210 128 L330 60 L450 122 L560 84 L700 140 L820 70 L930 118 L1060 66 L1180 120 L1320 88 V260 H0 Z" fill="url(#far)" opacity=".55" />
         {/* Snow caps on the far peaks. */}
         <path d="M95 104 L120 92 L148 105 L132 102 L120 110 L108 101 Z M302 74 L330 60 L362 76 L344 73 L330 82 L316 72 Z M538 95 L560 84 L586 96 L570 94 L560 101 L548 93 Z M792 84 L820 70 L852 86 L834 83 L820 92 L806 82 Z M1032 80 L1060 66 L1092 82 L1074 79 L1060 88 L1046 78 Z M1296 99 L1320 88 L1320 100 L1308 98 Z" fill="#ffffff" opacity=".9" />
+        {/* Now and then a reindeer or a fox peeks over the near ridge; the ridge, drawn next, hides them. */}
+        <g class="critter" data-critter transform="translate(700 132)" style="--down: 38px">
+          <g class="pop">
+            <path d="M-6 40 L-4 4 Q0 -4 6 -2 L8 40 Z" fill="#7a5a43" />
+            <path d="M2 -6 Q10 -9 18 -4 Q20 -1 17 1 L8 2 Q2 2 0 -2 Z" fill="#7a5a43" />
+            <path d="M1 -6 L-5 -9 L0 -3 Z" fill="#6a4c37" />
+            <circle cx="9" cy="-4.5" r=".9" fill="#1f1510" />
+            <circle cx="18.4" cy="-2.6" r="1.5" fill="#3b2a20" />
+            <path d="M4 -7 L1 -16 L-3 -22 M1 -16 L5 -21 M-3 -22 L-1 -26 M7 -8 L8 -17 L5 -23 M8 -17 L12 -21" fill="none" stroke="#9a7b5e" stroke-width="1.6" stroke-linecap="round" />
+          </g>
+        </g>
+        <g class="critter" data-critter transform="translate(985 128)" style="--down: 26px">
+          <g class="pop">
+            <rect x="-5" y="2" width="10" height="30" fill="#c8641e" />
+            <path d="M-8 2 L-6 -6 L-9 -14 L-3 -9 L3 -9 L9 -14 L6 -6 L8 2 Q0 8 -8 2 Z" fill="#c8641e" />
+            <path d="M-4.5 0 L4.5 0 L0 6.5 Z" fill="#ffffff" />
+            <circle cx="-3" cy="-3.5" r=".9" fill="#212529" /><circle cx="3" cy="-3.5" r=".9" fill="#212529" />
+            <circle cx="0" cy="6" r="1.1" fill="#212529" />
+          </g>
+        </g>
         <path d="M0 196 L150 132 L260 170 L400 118 L540 176 L680 128 L800 168 L960 116 L1100 170 L1220 138 L1320 160 V260 H0 Z" fill="url(#near)" />
         <path d="M400 118 L360 136 L390 140 L372 160 L420 140 Z M960 116 L925 134 L955 138 L940 156 L985 136 Z" fill="#c9d9ea" />
         {/* Ploughed snow banks either side of the road, then the road itself. */}
@@ -224,9 +244,9 @@ const snowNear = flakes(55, 1.6, 2.8);
             {board
               ? board.passes.map((p) => (
                   <li>
-                    <span><a class="name" href={`${ROAD_PATH[lang].pass}${slugify(p.name)}`}>{p.name}</a><span class="road">{p.road}</span></span>
+                    <span><a class="name" href={`${ROAD_PATH[lang].pass}${slugify(p.name)}`}>{p.name}</a><span class={roadClass("road", p.road)}>{p.road}</span></span>
                     <span class={`state s-${stateOf(p.state)}`}>{t.board.states[stateOf(p.state)]}</span>
-                    {p.text && stateOf(p.state) !== "open" && <span class="text" lang="nb">{p.text}</span>}
+                    {p.text && stateOf(p.state) !== "open" && <span class="text msg" lang="nb">{messageLines(p.text)}</span>}
                   </li>
                 ))
               : <li class="empty">{t.board.loading}</li>}
@@ -346,6 +366,18 @@ const snowNear = flakes(55, 1.6, 2.8);
         // Respect reduced motion: hold the convoy still, in view.
         const scene = document.querySelector("svg.scene");
         if (scene && matchMedia("(prefers-reduced-motion: reduce)").matches) { scene.pauseAnimations(); scene.setCurrentTime(9); }
+        // A reindeer or a fox peeks over the ridge for a few seconds, every 20 to 50 seconds.
+        // With reduced motion they stay hidden behind the ridge.
+        const critters = [...document.querySelectorAll("[data-critter]")];
+        if (critters.length && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          const peek = () => {
+            const c = critters[Math.floor(Math.random() * critters.length)];
+            c.classList.add("peek");
+            setTimeout(() => c.classList.remove("peek"), 3500);
+            setTimeout(peek, 20000 + Math.random() * 30000);
+          };
+          setTimeout(peek, 6000 + Math.random() * 10000);
+        }
 
         for (const btn of document.querySelectorAll("button.copy")) {
           const label = btn.textContent;
@@ -381,11 +413,13 @@ const snowNear = flakes(55, 1.6, 2.8);
               const name = el("a", "name", p.name.replace(/ \(.*\)$/, ""));
               // Same slug as lib/roads.ts slugify, so the row links to the pass's page.
               name.href = passPath + name.textContent.toLowerCase().replace(/æ/g, "ae").replace(/ø/g, "o").replace(/å/g, "a").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
-              const head = el("span"); head.append(name, el("span", "road", p.road));
+              const head = el("span"); // Same rule as roadSign in lib/board.ts.
+              const sign = /^E\s?\d/i.test(p.road) ? "e" : /^Rv\s?\d/i.test(p.road) ? "rv" : /^Fv\s?\d/i.test(p.road) ? "fv" : "";
+              head.append(name, el("span", sign ? `road sign sign-${sign}` : "road", p.road));
               const state = p.state in b.states ? p.state : "unknown";
               li.append(head, el("span", `state s-${state}`, b.states[state]));
               const text = (p.messages ?? []).map((m) => m.text).filter(Boolean)[0];
-              if (text && state !== "open") { const tx = el("span", "text", text); tx.lang = "nb"; li.append(tx); }
+              if (text && state !== "open") { const tx = el("span", "text msg", text.split("|").map((x) => x.trim()).filter(Boolean).join("\n")); tx.lang = "nb"; li.append(tx); }
               return li;
             });
             board.replaceChildren(...rows);

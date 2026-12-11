@@ -75,3 +75,29 @@ export async function loadBoard(origin: URL): Promise<Board | null> {
 export function readTime(iso: string, lang: "nb" | "en"): string {
   return new Date(iso).toLocaleTimeString(lang === "nb" ? "nb-NO" : "en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Oslo" });
 }
+
+/**
+ * Which road number sign a road gets: E-roads and riksveier have green signs with white
+ * text, fylkesveier white signs with black text. Anything else is shown as plain text.
+ * The page script in Page.astro repeats this rule for rows it builds in the browser.
+ */
+export function roadSign(road: string): "e" | "rv" | "fv" | null {
+  if (/^E\s?\d/i.test(road)) return "e";
+  if (/^Rv\s?\d/i.test(road)) return "rv";
+  if (/^Fv\s?\d/i.test(road)) return "fv";
+  return null;
+}
+
+/** CSS classes for a road number: the sign badge where the road has one. */
+export function roadClass(base: string, road: string): string {
+  const sign = roadSign(road);
+  return sign ? `${base} sign sign-${sign}` : base;
+}
+
+/**
+ * Vegvesen joins the parts of one message with "|". Show each part on its own line;
+ * the words stay as Vegvesen wrote them. CSS on .msg keeps the line breaks.
+ */
+export function messageLines(text: string): string {
+  return text.split("|").map((part) => part.trim()).filter(Boolean).join("\n");
+}
