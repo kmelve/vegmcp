@@ -1,0 +1,175 @@
+// Spot checks: does what vegmcp says agree with what Statens vegvesen says itself? Run after
+// each history round (agent/schedules/road-history.ts); each disagreement goes to Sentry as a
+// warning, one issue per pass and check, so a repeat shows as a count, not a new alert.
+//
+// 1. feed_vs_site: each pass's status from the DATEX mountain pass feed against the status
+//    vegvesen.no/trafikk shows for it (the pilot's read, at most 20 minutes older). Only open,
+//    convoy and closed are compared: "Stengt i perioder" on the site fits either, and a closed
+//    pass may read "Vinterstengt" in one and "Stengt" in the other.
+// 2. validity_clock: each DATEX message with closure hours against its own words. Vegvesen
+//    writes the hours into the text ("gyldig mellom 14:30 og 16:00 mandag, … fra 23.11.2026 til
+//    17.12.2026"); if the text says the message is in force now and vegmcp's clock says it isn't,
+//    or the other way round, the times were read wrong, as on 11 December 2026 when Hemsedalsfjellet
+//    showed closed all day.
+//
+// Pure: it takes what was read and the time, and returns the disagreements.
+import { activeAt, type RoadMessage } from "./situations";
+import { statusEffect, type WebPass } from "./web-source";
+
+export type SpotCheck = "feed_vs_site" | "validity_clock";
+
+export interface Finding {
+  check: SpotCheck;
+  /** Stable per pass or message, for grouping in Sentry. */
+  key: string;
+  name: string;
+  /** What vegmcp says. */
+  ours: string;
+  /** What Vegvesen says. */
+  theirs: string;
+  /** Vegvesen's own text, as written. */
+  text?: string;
+}
+
+/** How long the site read may lag behind the feed before passes aren't compared. */
+export const SITE_MAX_LAG_MS = 20 * 60_000;
+
+type Class = "open" | "convoy" | "closed" | "periods";
+function classOf(status: string): Class {
+  const e = statusEffect(status, []);
+  if (e === "closed" || e === "winter_closed") return "closed";
+  if (e === "convoy") return "convoy";
+  if (e === "intermittent_closures") return "periods";
+  return "open";
+}
+
+/** Passes where the feed and vegvesen.no disagree. feed: rows with source "datex"; site: the pilot's read. */
+export function compareFeedToSite(
+  feed: { passes: WebPass[]; fetchedAt: number },
+  site: { passes: WebPass[]; fetchedAt: number },
+): Finding[] {
+  if (feed.fetchedAt - site.fetchedAt > SITE_MAX_LAG_MS) return [];
+  const byId = new Map(site.passes.map((p) => [p.id, p]));
+  const out: Finding[] = [];
+  for (const p of feed.passes) {
+    if (p.source !== "datex") continue;
+    const s = byId.get(p.id);
+    if (!s) continue;
+    const a = classOf(p.status);
+    const b = classOf(s.status);
+    if (a === "periods" || b === "periods" || a === b) continue;
+    out.push({ check: "feed_vs_site", key: p.id, name: p.name, ours: p.status, theirs: s.status, text: [s.status, ...s.notes].join(" | ") });
+  }
+  return out;
+}
+
+// Norwegian day names as Date.getDay numbers.
+const DAYS: Record<string, number> = { søndag: 0, mandag: 1, tirsdag: 2, onsdag: 3, torsdag: 4, fredag: 5, lørdag: 6 };
+const CLAUSE = /gyldig mellom (\d{1,2}):(\d{2}) og (\d{1,2}):(\d{2}) (.*?)\s*fra (\d{2})\.(\d{2})\.(\d{4}) til (\d{2})\.(\d{2})\.(\d{4})/g;
+
+export interface TextWindow {
+  from: number; // minutes after midnight, Norwegian time
+  to: number;
+  days: number[] | null; // null: every day
+  first: string; // YYYY-MM-DD, the first day a window starts
+  last: string; // the last day a window starts
+}
+
+/** The closure hours a message's own text gives, or [] when it gives none we can read. */
+export function textWindows(text: string): TextWindow[] {
+  const out: TextWindow[] = [];
+  for (const m of text.matchAll(CLAUSE)) {
+    const dayText = m[5].toLowerCase();
+    const named = Object.entries(DAYS).filter(([n]) => new RegExp(`\\b${n}\\b`, "u").test(dayText)).map(([, d]) => d);
+    const days = /hver dag/.test(dayText) || named.length === 0 ? null : named;
+    out.push({
+      from: Number(m[1]) * 60 + Number(m[2]),
+      to: Number(m[3]) * 60 + Number(m[4]),
+      days,
+      first: `${m[8]}-${m[7]}-${m[6]}`,
+      last: `${m[11]}-${m[10]}-${m[9]}`,
+    });
+  }
+  return out;
+}
+
+const oslo = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Oslo", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23", weekday: "short" });
+const WEEKDAY: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+function osloNow(at: Date) {
+  const p = Object.fromEntries(oslo.formatToParts(at).map((x) => [x.type, x.value]));
+  return { date: `${p.year}-${p.month}-${p.day}`, day: WEEKDAY[p.weekday], minutes: Number(p.hour) * 60 + Number(p.minute) };
+}
+const dayBefore = (date: string) => new Date(Date.parse(`${date}T12:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+
+/** Is a time inside one of the windows, read as the text reads: Norwegian time, the evening a night window starts. */
+export function inTextWindows(ws: TextWindow[], at: Date): boolean {
+  const now = osloNow(at);
+  return ws.some((w) => {
+    const startsOn = (date: string, day: number) => date >= w.first && date <= w.last && (!w.days || w.days.includes(day));
+    if (w.from < w.to) return startsOn(now.date, now.day) && now.minutes >= w.from && now.minutes < w.to;
+    if (now.minutes >= w.from) return startsOn(now.date, now.day);
+    return now.minutes < w.to && startsOn(dayBefore(now.date), (now.day + 6) % 7);
+  });
+}
+
+/** Messages whose closure hours vegmcp reads differently from Vegvesen's own text, at this time. */
+export function checkValidityText(messages: RoadMessage[], at: Date): Finding[] {
+  const out: Finding[] = [];
+  for (const m of messages) {
+    if (!m.periods?.length || m.exceptions?.length || m.validityStatus === "suspended") continue;
+    const ws = textWindows(m.text);
+    if (!ws.length) continue;
+    // Outside the message's own start and end, the text's hours say nothing.
+    if ((m.start && at.getTime() < Date.parse(m.start)) || (m.end && at.getTime() > Date.parse(m.end))) continue;
+    const ours = activeAt(m, at);
+    const theirs = inTextWindows(ws, at);
+    if (ours === theirs) continue;
+    out.push({
+      check: "validity_clock",
+      key: m.situationIds?.[0] ?? m.id,
+      name: m.locationText ?? m.roadName ?? m.roads.join(", "),
+      ours: ours ? "in force" : "not in force",
+      theirs: theirs ? "in force" : "not in force",
+      text: m.text,
+    });
+  }
+  return out;
+}
+
+/** Reads what is needed and runs both checks. Throws only when nothing could be read. */
+export async function runSpotChecks(at = new Date()): Promise<{ findings: Finding[]; compared: { feed: number; messages: number } }> {
+  const { getMessages, loadSitePasses } = await import("./datex");
+  const snap = await getMessages();
+  const findings: Finding[] = [];
+  let feedCount = 0;
+  if (snap.passFeed && "fetchedAt" in snap.passFeed && snap.web) {
+    const site = await loadSitePasses();
+    if (site) {
+      const feed = { passes: snap.web.passes, fetchedAt: snap.passFeed.fetchedAt };
+      feedCount = feed.passes.filter((p) => p.source === "datex").length;
+      findings.push(...compareFeedToSite(feed, site));
+    }
+  }
+  const messages = snap.datex && "error" in snap.datex ? [] : snap.messages;
+  findings.push(...checkValidityText(messages, at));
+  return { findings, compared: { feed: feedCount, messages: messages.filter((m) => m.periods?.length).length } };
+}
+
+/** Sends each finding to Sentry as a warning, grouped by check and pass or message. */
+export async function reportFindings(findings: Finding[]): Promise<void> {
+  if (!findings.length) return;
+  const { getMonitor } = await import("./monitoring");
+  const monitor = await getMonitor();
+  if (!monitor) return;
+  const Sentry = await import("@sentry/node");
+  for (const f of findings) {
+    Sentry.withScope((scope) => {
+      scope.setLevel("warning");
+      scope.setFingerprint(["spot-check", f.check, f.key]);
+      scope.setTags({ job: "spot-check", check: f.check });
+      scope.setContext("spot_check", { name: f.name, vegmcp: f.ours, vegvesen: f.theirs, text: f.text ?? "" });
+      Sentry.captureMessage(`Spot check ${f.check}: ${f.name}: vegmcp says ${f.ours}, Vegvesen says ${f.theirs}`);
+    });
+  }
+  await monitor.flush();
+}
