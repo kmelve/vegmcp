@@ -80,7 +80,7 @@ export const about: Record<Lang, About> = {
         id: "maling",
         p: [
           "MCP-endepunktet bruker [Sentry](https://sentry.io/) for å holde tjenesten i gang: hvilke verktøy som kalles, hvor lang tid de tar, hvilke som feiler, og feilmeldingen når noe går galt hos oss. Vi ser også hvilken app som spør, ut fra navnet og versjonen appen sender. Sentry får ikke hva assistenten spør om, hva serveren svarer, IP-adresser, informasjonskapsler eller andre opplysninger fra forespørselen.",
-          "Sentry varsler oss også når innlesingen fra vegvesen.no stopper eller historikken feiler. Feiler et verktøy hos oss, kan assistenten melde fra med verktøyet report_problem: en kort beskrivelse av hva den prøvde og hva som gikk galt. Nettsiden bruker Vercel Web Analytics, uten informasjonskapsler.",
+          "Sentry varsler oss også når innlesingen fra vegvesen.no stopper eller historikken feiler. Feiler et verktøy hos oss, kan assistenten melde fra med verktøyet report_problem: en kort beskrivelse av hva den prøvde og hva som gikk galt. Nettsiden bruker Vercel Web Analytics, uten informasjonskapsler. Alt om hva vi får og hvor lenge vi lagrer det, står på siden om [personvern](https://vegmcp.no/personvern/).",
         ],
       },
       {
@@ -161,7 +161,7 @@ export const about: Record<Lang, About> = {
         id: "measure",
         p: [
           "The MCP endpoint uses [Sentry](https://sentry.io/) to keep the service working: which tools are called, how long they take, which fail, and the error when something breaks on our side. We also see which app is calling, from the name and version the app sends. Sentry doesn't get what your assistant asks, what the server answers, IP addresses, cookies or anything else from the request.",
-          "Sentry also tells us when the vegvesen.no read stops or the history log fails. If a tool fails on our side, the assistant can say so with the report_problem tool: a short note on what it tried and what went wrong. The website uses Vercel Web Analytics, without cookies.",
+          "Sentry also tells us when the vegvesen.no read stops or the history log fails. If a tool fails on our side, the assistant can say so with the report_problem tool: a short note on what it tried and what went wrong. The website uses Vercel Web Analytics, without cookies. Everything we receive and how long we keep it is on the [privacy](https://vegmcp.no/en/privacy/) page.",
         ],
       },
       {

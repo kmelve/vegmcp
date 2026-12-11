@@ -201,3 +201,14 @@ test("expired subscriptions are removed before sending", async () => {
   assert.equal(res.subscriptions, 0);
   assert.equal(r.sent.length, 1, "only the verification");
 });
+
+test("checked callback addresses are forgotten after a day", async () => {
+  const db = await fresh();
+  const r = receiver();
+  await wh.subscribe(db, sub({}, { ttlMs: 3_600_000 }), r.send, new Date("2026-12-11T09:00:00Z"));
+  await wh.deliverWebhooks(db, r.send, new Date("2026-12-11T20:00:00Z"), []);
+  assert.equal((await db.query("select url from webhook_verifications")).length, 1, "kept while it can still be reused");
+  await wh.deliverWebhooks(db, r.send, new Date("2026-12-12T09:00:01Z"), []);
+  assert.equal((await db.query("select url from webhook_verifications")).length, 0);
+  assert.equal((await db.query("select id from event_subscriptions")).length, 0);
+});
