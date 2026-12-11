@@ -20,7 +20,7 @@ export const TOOLS = {
   },
   mountain_pass_status: {
     description:
-      "Current status of Norwegian mountain passes from Statens vegvesen: open, caution, convoy driving (kolonnekjøring), closed for short periods, closed, or closed for winter. Leave pass empty to get every tracked pass, problems first." + NB,
+      "Current status of Norwegian mountain passes from Statens vegvesen: open, caution, convoy driving (kolonnekjøring), closed for short periods, closed, or closed for winter. Where Statens vegvesen publishes it, also the highest chance of closure or convoy driving over the next hours (percent) and a separate status for heavy vehicles. Leave pass empty to get every tracked pass, problems first." + NB,
     inputSchema: z.object({
       pass: name.optional().describe("Pass name or id, e.g. 'Hardangervidda', 'haukelifjell', 'Sognefjellet'."),
       at: time.optional().describe("ISO 8601 time to check instead of now. Only messages already published are known."),

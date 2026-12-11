@@ -28,6 +28,8 @@ export interface RoadMessage {
   end?: string;
   updated?: string;
   points: LatLon[];
+  /** DATEX situation ids this message belongs to (several after merging duplicates). */
+  situationIds?: string[];
 }
 
 // Ordered by how much an effect matters to a driver; the first match wins.
@@ -172,6 +174,7 @@ export function parseSituationPublication(doc: unknown): RoadMessage[] {
         end: first(record, "overallEndTime"),
         updated: first(record, "situationRecordVersionTime") ?? first(record, "situationRecordCreationTime"),
         points: points(record),
+        ...(situation["@_id"] != null ? { situationIds: [String(situation["@_id"])] } : {}),
       });
     }
   }
@@ -204,8 +207,12 @@ export function dedupe(ms: RoadMessage[]): RoadMessage[] {
   for (const m of ms) {
     const key = [m.effect, m.text, m.locationText ?? "", m.start ?? "", m.end ?? "", [...m.roads].sort().join(",")].join("\u0000");
     const kept = seen.get(key);
-    if (!kept) seen.set(key, { ...m, points: [...m.points] });
-    else if (kept.points.length < 80) kept.points.push(...m.points.slice(0, 80 - kept.points.length));
+    if (!kept) {
+      seen.set(key, { ...m, points: [...m.points], ...(m.situationIds ? { situationIds: [...m.situationIds] } : {}) });
+      continue;
+    }
+    if (kept.points.length < 80) kept.points.push(...m.points.slice(0, 80 - kept.points.length));
+    for (const s of m.situationIds ?? []) if (!kept.situationIds?.includes(s)) (kept.situationIds ??= []).push(s);
   }
   return [...seen.values()];
 }

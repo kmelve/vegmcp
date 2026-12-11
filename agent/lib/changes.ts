@@ -20,6 +20,8 @@ export interface PassView {
   messages: { text: string; effect?: string; place?: string }[];
   lat?: number;
   lon?: number;
+  heavyVehicles?: string;
+  forecast?: { hours: number; closureRiskPercent?: number; convoyRiskPercent?: number; possibly?: "closed" | "convoy" };
 }
 
 const STATES = ["open", "caution", "intermittent_closures", "convoy", "closed", "winter_closed"] as const;

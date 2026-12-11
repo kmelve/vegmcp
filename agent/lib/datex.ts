@@ -29,6 +29,12 @@ export interface Snapshot {
   web?: { passes: WebPass[]; tunnels?: WebTunnel[]; tunnelsFetchedAt?: number };
   /** Set when messages come from DATEX while passes and tunnels still come from the pilot. */
   datex?: { fetchedAt: number } | { error: string };
+  /**
+   * Set when pass status comes from the DATEX 3.6 mountain pass feed: when it was read,
+   * how many passes it gave and how many still came from the pilot. An error means the
+   * feed failed and every pass came from the pilot.
+   */
+  passFeed?: { fetchedAt: number; datexPasses: number; pilotPasses: number } | { error: string };
 }
 
 const TTL_MS = Number(process.env.VEGMCP_CACHE_SECONDS ?? 120) * 1000;
@@ -45,6 +51,14 @@ const usePilot = () =>
 const useHybrid = () =>
   process.env.VEGMCP_SOURCE === "datex+pilot" ||
   (!process.env.VEGMCP_SOURCE && !!process.env.DATEX_USERNAME && !!process.env.BLOB_READ_WRITE_TOKEN);
+// Pass status from the DATEX 3.6 mountain pass feed, with the pilot for tunnels and any pass
+// the feed lacks. Vegvesen still calls 3.6 early testing, so it's on by default only in
+// Vercel preview deployments; VEGMCP_PASS_SOURCE=datex turns it on elsewhere, =pilot off.
+const useDatexPasses = () =>
+  !!process.env.DATEX_USERNAME &&
+  (process.env.VEGMCP_PASS_SOURCE === "datex" || (!process.env.VEGMCP_PASS_SOURCE && process.env.VERCEL_ENV === "preview"));
+// The pass locations change rarely; Vegvesen updates them once a day.
+const PASS_LOCATIONS_TTL_MS = 6 * 3_600_000;
 // How often a running instance re-reads the snapshot from Blob.
 const PILOT_RELOAD_MS = 60_000;
 let pilotLoadedAt = 0;
@@ -81,11 +95,12 @@ async function loadDemo(): Promise<Snapshot> {
   return { fetchedAt: Date.now(), messages: await parseSituationXml(DEMO_SITUATION_XML), demo: true };
 }
 
-async function loadLive(signal?: AbortSignal): Promise<Snapshot> {
+/** One authenticated GET against a DATEX snapshot endpoint. */
+async function datexGet(url: string, signal?: AbortSignal): Promise<string> {
   const user = process.env.DATEX_USERNAME;
   const pass = process.env.DATEX_PASSWORD;
   if (!user || !pass) throw new MissingCredentialsError();
-  const res = await fetch(SITUATION_URL, {
+  const res = await fetch(url, {
     headers: {
       Authorization: `Basic ${Buffer.from(`${user}:${pass}`).toString("base64")}`,
       // The server answered HTTP 406 to a bare "application/xml"; offer the
@@ -96,7 +111,11 @@ async function loadLive(signal?: AbortSignal): Promise<Snapshot> {
   });
   if (res.status === 401 || res.status === 403) throw new Error(`DATEX refused the credentials (HTTP ${res.status}).`);
   if (!res.ok) throw new Error(`DATEX request failed: HTTP ${res.status} (${res.headers.get("content-type") ?? "no content type"})`);
-  const xml = await res.text();
+  return res.text();
+}
+
+async function loadLive(signal?: AbortSignal): Promise<Snapshot> {
+  const xml = await datexGet(SITUATION_URL, signal);
   return { fetchedAt: Date.now(), messages: await parseSituationXml(xml), demo: false };
 }
 
@@ -134,28 +153,109 @@ async function loadPilot(): Promise<Snapshot> {
 let datexCache: { at: number; messages: RoadMessage[] } | undefined;
 let datexInflight: Promise<RoadMessage[]> | undefined;
 
+/** DATEX 3.1 traffic messages, cached for TTL_MS. */
+async function datexMessages(signal?: AbortSignal): Promise<{ at: number; messages: RoadMessage[] }> {
+  if (!datexCache || Date.now() - datexCache.at >= TTL_MS) {
+    datexInflight ??= loadLive(signal)
+      .then((s) => s.messages)
+      .finally(() => (datexInflight = undefined));
+    datexCache = { messages: await datexInflight, at: Date.now() };
+  }
+  return datexCache;
+}
+
+/** Our own error text (HTTP status, timeout or parse error), never the credentials. */
+function failureReason(e: unknown): string {
+  const cause = e instanceof Error && e.cause ? ` (${(e.cause as { code?: string; message?: string }).code ?? (e.cause as Error).message})` : "";
+  return (e instanceof Error ? `${e.name}: ${e.message}${cause}` : String(e)).slice(0, 300);
+}
+
 async function loadHybrid(signal?: AbortSignal): Promise<Snapshot> {
   const pilot = await loadPilot();
   try {
-    if (!datexCache || Date.now() - datexCache.at >= TTL_MS) {
-      datexInflight ??= loadLive(signal)
-        .then((s) => s.messages)
-        .finally(() => (datexInflight = undefined));
-      datexCache = { messages: await datexInflight, at: Date.now() };
-    }
-    return { ...pilot, messages: datexCache.messages, datex: { fetchedAt: datexCache.at } };
+    const d = await datexMessages(signal);
+    return { ...pilot, messages: d.messages, datex: { fetchedAt: d.at } };
   } catch (e) {
     // Keep answering from the pilot when DATEX is down or refuses the credentials.
-    // The reason is our own error text (HTTP status, timeout or parse error), never the credentials.
-    const cause = e instanceof Error && e.cause ? ` (${(e.cause as { code?: string; message?: string }).code ?? (e.cause as Error).message})` : "";
-    const reason = (e instanceof Error ? `${e.name}: ${e.message}${cause}` : String(e)).slice(0, 300);
+    const reason = failureReason(e);
     console.error(`DATEX read failed: ${reason}`);
     return { ...pilot, datex: { error: reason } };
   }
 }
 
+let passLocations: { at: number; byId: Map<string, import("./mountain-pass-datex").PassLocation> } | undefined;
+let passData: { at: number; byId: Map<string, import("./mountain-pass-datex").PassData> } | undefined;
+
+/** DATEX 3.6 pass data (TTL_MS) and locations (PASS_LOCATIONS_TTL_MS). */
+async function datexPassFeed(signal?: AbortSignal) {
+  const { MOUNTAIN_PASS_DATA_URL, MOUNTAIN_PASS_LOCATIONS_URL, parsePassData, parsePassLocations } = await import("./mountain-pass-datex");
+  const p = await getParser();
+  if (!passLocations || Date.now() - passLocations.at >= PASS_LOCATIONS_TTL_MS) {
+    passLocations = { at: Date.now(), byId: parsePassLocations(p.parse(await datexGet(MOUNTAIN_PASS_LOCATIONS_URL, signal))) };
+  }
+  if (!passData || Date.now() - passData.at >= TTL_MS) {
+    passData = { at: Date.now(), byId: parsePassData(p.parse(await datexGet(MOUNTAIN_PASS_DATA_URL, signal))) };
+  }
+  return { locations: passLocations.byId, data: passData.byId, at: passData.at };
+}
+
+/**
+ * Passes from the DATEX 3.6 feed, traffic messages from DATEX 3.1, and from the pilot
+ * the tunnels and any pass the feed doesn't list. Falls back to the pilot's passes when
+ * the feed fails, and answers without tunnels when the pilot has no fresh data.
+ */
+async function loadDatexPasses(signal?: AbortSignal): Promise<Snapshot> {
+  const [pilot, messages] = await Promise.all([
+    loadPilot().catch((e: unknown) => {
+      console.error(`Pilot snapshot unavailable: ${failureReason(e)}`);
+      return undefined;
+    }),
+    datexMessages(signal).catch((e: unknown) => ({ error: failureReason(e) })),
+  ]);
+  const datex = "error" in messages ? { error: messages.error } : { fetchedAt: messages.at };
+  const msgs = "error" in messages ? (pilot?.messages ?? []) : messages.messages;
+  try {
+    const { toDatexPassRows } = await import("./mountain-pass-datex");
+    const { toWebPasses } = await import("./web-source");
+    const feed = await datexPassFeed(signal);
+    // The 3.1 messages give each closed pass its Norwegian explanation and tell winter closures apart.
+    const rows = toDatexPassRows(feed.data, feed.locations, "error" in messages ? [] : messages.messages);
+    const fromFeed = new Set(rows.map((r) => r.id));
+    const pilotOnly = (pilot?.web?.passes ?? []).filter((p) => !fromFeed.has(p.id));
+    const passes = [...toWebPasses(rows).map(withForecastEffect), ...pilotOnly];
+    return {
+      fetchedAt: feed.at,
+      messages: msgs,
+      demo: false,
+      web: { passes, ...(pilot?.web?.tunnels ? { tunnels: pilot.web.tunnels, tunnelsFetchedAt: pilot.web.tunnelsFetchedAt } : {}) },
+      datex,
+      passFeed: { fetchedAt: feed.at, datexPasses: rows.length, pilotPasses: pilotOnly.length },
+    };
+  } catch (e) {
+    const reason = failureReason(e);
+    console.error(`DATEX mountain pass read failed: ${reason}`);
+    if (!pilot) throw e;
+    return { ...pilot, messages: msgs, datex, passFeed: { error: reason } };
+  }
+}
+
+/** An open pass with an operator's warning or a real chance of closing soon counts as "caution". */
+function withForecastEffect(p: WebPass): WebPass {
+  const f = p.forecast;
+  if (p.effect !== null || !f) return p;
+  const risky = !!f.possibly || (f.closureRiskPercent ?? 0) >= 50 || (f.convoyRiskPercent ?? 0) >= 50;
+  return risky ? { ...p, effect: "other" } : p;
+}
+
 export async function getMessages(signal?: AbortSignal): Promise<Snapshot> {
   if (process.env.VEGMCP_DEMO === "1") return (cache ??= await loadDemo());
+  if (useDatexPasses()) {
+    if (cache && Date.now() - pilotLoadedAt < PILOT_RELOAD_MS) return cache;
+    inflight ??= loadDatexPasses(signal).finally(() => (inflight = undefined));
+    cache = await inflight;
+    pilotLoadedAt = Date.now();
+    return cache;
+  }
   if (useHybrid()) {
     if (cache && Date.now() - pilotLoadedAt < PILOT_RELOAD_MS) return cache;
     inflight ??= loadHybrid(signal).finally(() => (inflight = undefined));
@@ -180,6 +280,8 @@ export async function getMessages(signal?: AbortSignal): Promise<Snapshot> {
 export function resetCache() {
   cache = undefined;
   datexCache = undefined;
+  passLocations = undefined;
+  passData = undefined;
   pilotLoadedAt = 0;
 }
 

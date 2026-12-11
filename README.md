@@ -35,6 +35,8 @@ vegmcp.no uses two sources, and every answer says which one it came from and whe
 - It uploads a snapshot to Vercel Blob. The public site only reads that snapshot, so visitor traffic never reaches vegvesen.no. The reader refuses to run on Vercel.
 - This is a small pilot by the maintainer, not a pattern to copy at scale. If you run your own copy, use DATEX on its own (see source modes below).
 
+**Mountain pass status from DATEX II 3.6 (testing).** Statens vegvesen added a mountain pass feed to DATEX II 3.6 in December 2026 and still calls it early testing. It gives each pass its status (open, closed, convoy driving), a separate status for heavy vehicles, and an hourly forecast with the chance of closure or convoy driving. When `VEGMCP_PASS_SOURCE=datex` is set, vegmcp reads pass status from that feed with the same DATEX account, links each pass to its DATEX 3.1 traffic messages for winter closures and message text, and reports the highest risk over the next 6 hours. Tunnels, and any pass the feed doesn't list, still come from the pilot snapshot. If the feed fails, vegmcp falls back to the pilot and says so.
+
 ## Limits
 
 The endpoint is public and read-only, so it keeps each call small:
@@ -80,6 +82,8 @@ Over stdio, for a local MCP client: `npm run build:stdio`, then point the client
 | DATEX account and `BLOB_READ_WRITE_TOKEN` | Hybrid: traffic messages from DATEX II, mountain pass and tunnel lists from the pilot snapshot (`VEGMCP_SOURCE=datex+pilot` forces it). This is what vegmcp.no runs. |
 | `BLOB_READ_WRITE_TOKEN` and no DATEX account | Pilot snapshot from Vercel Blob (`VEGMCP_SOURCE=pilot` forces it) |
 | `VEGMCP_SOURCE=web` | Reads vegvesen.no directly with Playwright (local testing only) |
+
+`VEGMCP_PASS_SOURCE=datex` reads mountain pass status from DATEX II 3.6 on top of any mode with a DATEX account; `pilot` turns it off. Unset, it's on in Vercel preview deployments and off in production.
 
 Other settings: `VEGMCP_CACHE_SECONDS` (how long a DATEX read is kept, default 120), `VEGMCP_ANSWER_CACHE_SECONDS` (default 60), and `SENTRY_DSN` and `SENTRY_TRACES_SAMPLE_RATE` for monitoring.
 
