@@ -36,8 +36,8 @@ export default defineSchedule({
         } catch (err) {
           await report(err, "spot-check");
         }
-        // A check-in for every run, so a quiet Sentry means it ran and agreed.
-        await reportRun(run, started).catch((err) => console.error("spot checks: check-in failed", err));
+        // A warning for each skipped check, and the run's counts, so a quiet Sentry means it ran and agreed.
+        await reportRun(run, started).catch((err) => console.error("spot checks: report failed", err));
       })(),
     );
   },
