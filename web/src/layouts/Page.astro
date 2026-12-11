@@ -1,7 +1,7 @@
 ---
 import { copy, REPO_URL, AUTHOR, PASS_NAMES, type Lang } from "../content/copy";
 import WebMcp from "../components/WebMcp.astro";
-import { loadBoard, readTime } from "../lib/board";
+import { loadBoard, publicOrigin, readTime } from "../lib/board";
 import { about, ABOUT_PATH } from "../content/about";
 import "../styles/site.css";
 interface Props { lang: Lang }
@@ -27,8 +27,10 @@ const jsonLd = {
 const d = t.dev;
 // The live board, read on the server so the page arrives with it. Cached at Vercel's edge for a
 // minute; if /mcp doesn't answer in time, the browser loads it instead (script at the bottom).
-const board = await loadBoard(Astro.url);
+const board = await loadBoard(publicOrigin(Astro.url, Astro.request.headers));
 Astro.response.headers.set("Cache-Control", board ? "public, s-maxage=60, stale-while-revalidate=300" : "public, s-maxage=10");
+// Says where the board was filled in, so `curl -I` shows whether the server read worked.
+Astro.response.headers.set("x-vegmcp-board", board ? "server" : "browser");
 const stateOf = (s: string) => (s in t.board.states ? s : "unknown");
 // Install links, built from the server address at build time.
 const cursorHref = `cursor://anysphere.cursor-deeplink/mcp/install?name=vegmcp&config=${encodeURIComponent(Buffer.from(JSON.stringify({ url: mcpUrl })).toString("base64"))}`;
