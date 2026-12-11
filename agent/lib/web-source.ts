@@ -65,6 +65,12 @@ export interface WebPassRow {
   notes: string[]; // e.g. "Neste 6t: Høy risiko", "Stenger i dag kl. 21:00"
   lat?: number; // WGS84 centre of the pass, as vegvesen.no's own map places it
   lon?: number;
+  /** Set when the row comes from the DATEX mountain pass feed rather than the pilot read. */
+  source?: "datex";
+  /** DATEX only: status for heavy goods vehicles when it differs from the general one. */
+  heavyVehicles?: string;
+  /** DATEX only: highest closure and convoy risk over the next hours, and an operator's "may close" flag. */
+  forecast?: { hours: number; closureRiskPercent?: number; convoyRiskPercent?: number; possibly?: "closed" | "convoy" };
 }
 
 // The pass list page loads its map data from this address. We read the response the

@@ -29,12 +29,37 @@ const out = (m: RoadMessage): MessageOut => ({
   updated: m.updated,
 });
 
+const datexOk = (snap: Snapshot) => !!snap.datex && "fetchedAt" in snap.datex;
+const feedOk = (snap: Snapshot) => !!snap.passFeed && "fetchedAt" in snap.passFeed;
+
+function pilotNote(snap: Snapshot): string | undefined {
+  if (!snap.web) return undefined;
+  if (snap.passFeed && "fetchedAt" in snap.passFeed) {
+    const rest = snap.passFeed.pilotPasses ? `Tunnels and ${snap.passFeed.pilotPasses} passes the feed doesn't list are` : "Tunnels are";
+    return `Mountain pass status comes from Statens vegvesen's DATEX mountain pass feed, which Vegvesen still calls early testing. ${rest} read every 15 minutes from vegvesen.no/trafikk and can be up to about 15 minutes behind. Check vegvesen.no/trafikk before driving.`;
+  }
+  if (datexOk(snap)) {
+    return "Traffic messages come from Statens vegvesen's DATEX feed. Mountain pass and tunnel status is still read every 15 minutes from vegvesen.no/trafikk and can be up to about 15 minutes behind; check vegvesen.no/trafikk before driving.";
+  }
+  return WEB_PILOT_NOTE;
+}
+
+function sourceLine(snap: Snapshot): string {
+  if (feedOk(snap)) {
+    const pilotPart = snap.passFeed && "pilotPasses" in snap.passFeed && snap.passFeed.pilotPasses ? "Tunnels and some passes" : "Tunnels";
+    return snap.web?.tunnels || pilotPart !== "Tunnels" ? `${ATTRIBUTION} ${pilotPart}: ${WEB_ATTRIBUTION}` : ATTRIBUTION;
+  }
+  if (datexOk(snap)) return `${ATTRIBUTION} Passes and tunnels: ${WEB_ATTRIBUTION}`;
+  return snap.web ? WEB_ATTRIBUTION : ATTRIBUTION;
+}
+
 const meta = (snap: Snapshot) => ({
   dataFetchedAt: new Date(snap.fetchedAt).toISOString(),
   ...(snap.demo ? { demo: "Sample data, not live traffic." } : {}),
-  ...(snap.web && !(snap.datex && "fetchedAt" in snap.datex) ? { pilot: WEB_PILOT_NOTE } : {}),
-  ...(snap.web && snap.datex && "fetchedAt" in snap.datex
-    ? { pilot: "Traffic messages come from Statens vegvesen's DATEX feed. Mountain pass and tunnel status is still read every 15 minutes from vegvesen.no/trafikk and can be up to about 15 minutes behind; check vegvesen.no/trafikk before driving." }
+  ...(pilotNote(snap) ? { pilot: pilotNote(snap) } : {}),
+  ...(snap.passFeed && "fetchedAt" in snap.passFeed ? { passesFetchedAt: new Date(snap.passFeed.fetchedAt).toISOString() } : {}),
+  ...(snap.passFeed && "error" in snap.passFeed
+    ? { passFeedUnavailable: "DATEX's mountain pass feed could not be read just now, so pass status comes from vegvesen.no's pass list.", passFeedReason: snap.passFeed.error }
     : {}),
   ...(snap.datex && "fetchedAt" in snap.datex ? { messagesFetchedAt: new Date(snap.datex.fetchedAt).toISOString() } : {}),
   ...(snap.datex && "error" in snap.datex
@@ -43,7 +68,7 @@ const meta = (snap: Snapshot) => ({
         datexReason: snap.datex.error,
       }
     : {}),
-  source: snap.datex && "fetchedAt" in snap.datex ? `${ATTRIBUTION} Passes and tunnels: ${WEB_ATTRIBUTION}` : snap.web ? WEB_ATTRIBUTION : ATTRIBUTION,
+  source: sourceLine(snap),
   messageLanguage: "nb",
   terms: TERMS_NOTE,
 });
@@ -145,7 +170,7 @@ export async function passStatus(input: { pass?: string; at?: string }, signal?:
         const text = [w.status, ...w.notes].join(". ");
         return {
           at: at.toISOString(),
-          passes: [{ id: `vegvesen-${w.id}`, name: w.name, road: w.roadId ?? w.road, state, summary: STATE_TEXT[state], messages: [{ roads: w.roadId ? [w.roadId] : [], effect: w.effect ?? "other", place: w.name, text }], page: w.url }],
+          passes: [{ id: `vegvesen-${w.id}`, name: w.name, road: w.roadId ?? w.road, state, summary: STATE_TEXT[state], messages: [{ roads: w.roadId ? [w.roadId] : [], effect: w.effect ?? "other", place: w.name, text }], page: w.url, ...(w.heavyVehicles ? { heavyVehicles: w.heavyVehicles } : {}), ...(w.forecast ? { forecast: w.forecast } : {}) }],
           ...meta(snap),
         };
       }
@@ -303,6 +328,8 @@ function passViews(snap: Snapshot, at: Date): PassView[] {
         messages: [{ effect: w.effect ?? undefined, place: w.name, text: [w.status, ...w.notes].join(". ") }],
         page: w.url,
         ...(w.lat != null && w.lon != null ? { lat: w.lat, lon: w.lon } : {}),
+        ...(w.heavyVehicles ? { heavyVehicles: w.heavyVehicles } : {}),
+        ...(w.forecast ? { forecast: w.forecast } : {}),
       };
     });
   }
@@ -328,7 +355,7 @@ export async function passChanges(input: { since?: string; passes?: string[] }, 
   const base = {
     checkedAt: at.toISOString(),
     cursor,
-    nextCheck: snap.web ? "The pilot source refreshes every 15 minutes, so checking more often finds nothing new." : "Checking every 5 to 15 minutes is plenty.",
+    nextCheck: snap.web && !feedOk(snap) ? "The pilot source refreshes every 15 minutes, so checking more often finds nothing new." : "Checking every 5 to 15 minutes is plenty.",
   };
   if (!input.since) {
     return {
