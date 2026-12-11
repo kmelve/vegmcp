@@ -1,0 +1,188 @@
+---
+// The hero scene on a pass or tunnel page: the road as its status has it (traffic, a convoy,
+// a queue at a lowered barrier, or snow over the road for a winter closure) under the sky
+// that MET Norway forecasts for the next hour. lib/scene.ts decides what shows; this draws it.
+// The front page keeps its own scene in layouts/Page.astro.
+//
+// Motion: cars move with SVG animateMotion and the snow or rain falls on a canvas
+// (scripts/snow.ts). With reduced motion the page pauses the SVG and the canvas draws one
+// still frame. Without JavaScript the cars still drive and the snow is a still field.
+import type { Scene } from "../lib/scene";
+interface Props { scene: Scene; kind: "pass" | "tunnel" }
+const { scene: s, kind } = Astro.props;
+
+const ROAD = "M-20 252 C 260 214, 520 238, 760 222 S 1160 206, 1340 226";
+const segs: [number, number][][] = [
+  [[-20, 252], [260, 214], [520, 238], [760, 222]],
+  [[760, 222], [1000, 206], [1160, 206], [1340, 226]],
+];
+const bez = (q: [number, number][], t: number, k: 0 | 1) =>
+  (1 - t) ** 3 * q[0][k] + 3 * (1 - t) ** 2 * t * q[1][k] + 3 * (1 - t) * t ** 2 * q[2][k] + t ** 3 * q[3][k];
+const roadY = (x: number) => {
+  const q = x <= 760 ? segs[0] : segs[1];
+  let lo = 0, hi = 1;
+  for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (bez(q, m, 0) < x) lo = m; else hi = m; }
+  return bez(q, (lo + hi) / 2, 1);
+};
+const angleAt = (x: number) => (Math.atan2(roadY(x + 2) - roadY(x - 2), 4) * 180) / Math.PI;
+
+const tunnel = kind === "tunnel";
+// Where the barrier stands: near the start of the pass, or just before the tunnel mouth.
+const barrierX = tunnel ? 1010 : 470;
+const portalX = 1080;
+
+// Colours that change with snow and fog.
+const farFill = s.snowyGround ? ["#cfe0f2", "#9dbfe2"] : ["#a9bccf", "#7f9bb5"];
+const nearFill = s.snowyGround ? ["#ffffff", "#e3edf6"] : ["#9fb39a", "#7f9779"];
+const shadow = s.snowyGround ? "#c9d9ea" : "#6f8769";
+const bank = s.snowyGround ? "#ffffff" : "#b8c4b0";
+const bankIn = s.snowyGround ? "#dbe6f0" : "#a3ae9c";
+
+const cars = ["#c92a2a", "#f1f3f5", "#1c7ed6", "#343a40", "#2b8a3e", "#f08c00"];
+type Mover = { fill: string; dur: number; begin: number; back: boolean; plow?: boolean };
+const movers: Mover[] =
+  s.traffic === "flowing"
+    ? [
+        ...[0, 1, 2].map((i) => ({ fill: cars[i], dur: 18, begin: -i * 6.2, back: false })),
+        ...[3, 4].map((i) => ({ fill: cars[i], dur: 20, begin: -(i - 3) * 9 - 3, back: true })),
+      ]
+    : s.traffic === "slow"
+      ? [
+          { fill: cars[0], dur: 34, begin: -4, back: false },
+          { fill: cars[2], dur: 34, begin: -21, back: false },
+          { fill: cars[3], dur: 38, begin: -12, back: true },
+        ]
+      : s.traffic === "convoy"
+        ? [{ fill: "", dur: 30, begin: -7, back: false, plow: true }, ...[0, 1, 2, 3, 4].map((i) => ({ fill: cars[i], dur: 30, begin: -6 + i, back: false }))]
+        : [];
+// Cars waiting at the barrier, nose to tail.
+const queue = s.traffic === "stopped" ? [0, 1, 2, 3].map((i) => ({ x: barrierX - 34 - i * 30, fill: cars[i] })) : [];
+
+let seed = 11;
+const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+const stillFlakes = s.precip === "snow" || s.precip === "sleet"
+  ? Array.from({ length: Math.round(60 + 110 * s.intensity) }, () => ({ x: rand() * 1320, y: rand() * 250, r: 0.8 + rand() * 2 }))
+  : [];
+const stars = s.dark && s.clouds === 0 ? Array.from({ length: 40 }, () => ({ x: rand() * 1320, y: rand() * 110, r: 0.5 + rand() * 0.9 })) : [];
+const poles = tunnel ? [] : Array.from({ length: 12 }, (_, i) => 60 + i * 108).flatMap((x) => [
+  { x: x + 4, y: roadY(x) - 12, h: 26 },
+  { x, y: roadY(x) + 25, h: 22 },
+]);
+---
+<svg class="scene road-scene" viewBox="0 0 1320 260" preserveAspectRatio="xMidYMax slice" aria-hidden="true" data-precip={s.precip} data-amount={s.intensity} data-wind={s.wind}>
+  <defs>
+    <linearGradient id="rs-far" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color={farFill[0]} /><stop offset="1" stop-color={farFill[1]} /></linearGradient>
+    <linearGradient id="rs-near" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color={nearFill[0]} /><stop offset="1" stop-color={nearFill[1]} /></linearGradient>
+    <linearGradient id="rs-fog" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0" /><stop offset=".5" stop-color="#ffffff" stop-opacity=".75" /><stop offset="1" stop-color="#ffffff" stop-opacity=".35" /></linearGradient>
+    <radialGradient id="rs-beam" cx="0" cy=".5" r="1"><stop offset="0" stop-color="#fff3bf" stop-opacity=".8" /><stop offset="1" stop-color="#fff3bf" stop-opacity="0" /></radialGradient>
+  </defs>
+  {stars.map((p) => <circle cx={p.x} cy={p.y} r={p.r} fill="#ffffff" opacity=".8" />)}
+  {s.lamp === "sun" && <circle cx="1130" cy="46" r="24" fill="#ffd43b" opacity=".95" />}
+  {s.lamp === "moon" && <path d="M1140 26 a22 22 0 1 0 0 44 a17 17 0 1 1 0 -44 Z" fill="#f1f3f5" opacity=".9" />}
+  {s.clouds > 0 && (
+    <g class="clouds" fill={s.dark ? "#5c6f86" : "#e9f0f7"} opacity={s.clouds === 2 ? ".95" : ".8"}>
+      <g>
+        <ellipse cx="180" cy="40" rx="70" ry="18" /><ellipse cx="230" cy="30" rx="44" ry="20" /><ellipse cx="140" cy="34" rx="34" ry="14" />
+        <animateTransform attributeName="transform" type="translate" values="0 0; 60 0; 0 0" dur="90s" repeatCount="indefinite" />
+      </g>
+      <g>
+        <ellipse cx="760" cy="52" rx="80" ry="18" /><ellipse cx="810" cy="40" rx="48" ry="20" /><ellipse cx="720" cy="44" rx="36" ry="14" />
+        <animateTransform attributeName="transform" type="translate" values="0 0; -50 0; 0 0" dur="110s" repeatCount="indefinite" />
+      </g>
+      {s.clouds === 2 && (
+        <>
+          <rect x="0" y="0" width="1320" height="26" opacity=".9" />
+          <ellipse cx="460" cy="28" rx="120" ry="22" /><ellipse cx="1080" cy="30" rx="130" ry="24" /><ellipse cx="40" cy="22" rx="90" ry="20" /><ellipse cx="1300" cy="20" rx="80" ry="20" />
+        </>
+      )}
+    </g>
+  )}
+  <path d="M0 150 L120 92 L210 128 L330 60 L450 122 L560 84 L700 140 L820 70 L930 118 L1060 66 L1180 120 L1320 88 V260 H0 Z" fill="url(#rs-far)" opacity=".6" />
+  {s.snowyGround && (
+    <path d="M95 104 L120 92 L148 105 L132 102 L120 110 L108 101 Z M302 74 L330 60 L362 76 L344 73 L330 82 L316 72 Z M538 95 L560 84 L586 96 L570 94 L560 101 L548 93 Z M792 84 L820 70 L852 86 L834 83 L820 92 L806 82 Z M1032 80 L1060 66 L1092 82 L1074 79 L1060 88 L1046 78 Z M1296 99 L1320 88 L1320 100 L1308 98 Z" fill="#ffffff" opacity=".9" />
+  )}
+  {s.fog && <rect x="0" y="60" width="1320" height="120" fill="url(#rs-fog)" />}
+  <path d="M0 196 L150 132 L260 170 L400 118 L540 176 L680 128 L800 168 L960 116 L1100 170 L1220 138 L1320 160 V260 H0 Z" fill="url(#rs-near)" />
+  <path d="M400 118 L360 136 L390 140 L372 160 L420 140 Z M960 116 L925 134 L955 138 L940 156 L985 136 Z" fill={shadow} />
+  <path d={ROAD} fill="none" stroke={bank} stroke-width="30" stroke-linecap="round" />
+  <path d={ROAD} fill="none" stroke={bankIn} stroke-width="20" stroke-linecap="round" />
+  <path id="rs-road" d={ROAD} fill="none" stroke={s.roadBuried ? "#eef3f8" : "#8796a1"} stroke-width="16" stroke-linecap="round" />
+  {s.roadBuried
+    ? <path d={ROAD} fill="none" stroke="#d6e2ee" stroke-width="3" stroke-dasharray="40 60" opacity=".8" />
+    : <path d={ROAD} fill="none" stroke="#f5c400" stroke-width="2" stroke-dasharray="18 14" />}
+  {poles.map((p) => (
+    <g>
+      <rect x={p.x} y={p.y - p.h} width="3.5" height={p.h} fill="#f1f4f7" stroke="#c3d0db" stroke-width=".6" />
+      <rect x={p.x} y={p.y - p.h} width="3.5" height={p.h * 0.35} fill="#e8501f" />
+    </g>
+  ))}
+  {s.warning && (
+    <g transform={`translate(${barrierX - 60} ${roadY(barrierX - 60) - 18})`}>
+      <rect x="-1.5" y="-6" width="3" height="20" fill="#868e96" />
+      <path d="M0 -26 L13 -4 L-13 -4 Z" fill="#ffffff" stroke="#e03131" stroke-width="3" stroke-linejoin="round" />
+      <rect x="-1.2" y="-19" width="2.4" height="8" fill="#212529" /><circle cx="0" cy="-8.3" r="1.3" fill="#212529" />
+    </g>
+  )}
+  {queue.map((c) => (
+    <g transform={`translate(${c.x} ${roadY(c.x)}) rotate(${angleAt(c.x)})`}>
+      <g transform="translate(0 5) scale(1.35)">
+        <path d="M-11 -3.5 L-11 -8 Q-10.5 -10 -7.5 -10 L-4 -14 L4.5 -14 L8.5 -10 L11 -9 L11 -3.5 Z" fill={c.fill} />
+        <path d="M-3 -13 L4 -13 L7 -10.2 L-5.2 -10.2 Z" fill="#d0ebff" opacity=".9" />
+        <rect x="-11" y="-8.5" width="2" height="1.8" fill="#ff6b6b" />
+        <circle cx="-6" cy="-3" r="2.7" fill="#212529" /><circle cx="6" cy="-3" r="2.7" fill="#212529" />
+      </g>
+    </g>
+  ))}
+  <g class="traffic">
+    {movers.map((m) => (
+      <g>
+        <g transform={`translate(0 ${m.back ? -1 : 5}) scale(1.35)`}>
+          {m.plow ? (
+            <>
+              <rect x="-15" y="-13" width="23" height="10" rx="1.5" fill="#f59f00" />
+              <rect x="7" y="-16" width="10" height="13" rx="2" fill="#e8590c" />
+              <rect x="10.5" y="-14" width="5" height="4.5" rx=".8" fill="#d0ebff" />
+              <path d="M17 -10 L25 -2 L17 -2 Z" fill="#495057" />
+              <rect x="9" y="-19.5" width="6" height="3.5" rx="1" fill="#ffd43b"><animate attributeName="opacity" values="1;.15;1" dur=".7s" repeatCount="indefinite" /></rect>
+              <circle cx="-9" cy="-2" r="3.2" fill="#212529" /><circle cx="11" cy="-2" r="3.2" fill="#212529" />
+            </>
+          ) : (
+            <>
+              {s.dark && <ellipse cx="22" cy="-7" rx="14" ry="4" fill="url(#rs-beam)" />}
+              <path d="M-11 -3.5 L-11 -8 Q-10.5 -10 -7.5 -10 L-4 -14 L4.5 -14 L8.5 -10 L11 -9 L11 -3.5 Z" fill={m.fill} />
+              <path d="M-3 -13 L4 -13 L7 -10.2 L-5.2 -10.2 Z" fill="#d0ebff" opacity=".9" />
+              <rect x="9.5" y="-8.5" width="2" height="1.8" fill="#fff3bf" />
+              <circle cx="-6" cy="-3" r="2.7" fill="#212529" /><circle cx="6" cy="-3" r="2.7" fill="#212529" />
+            </>
+          )}
+        </g>
+        {m.back
+          ? <animateMotion dur={`${m.dur}s`} begin={`${m.begin}s`} repeatCount="indefinite" rotate="auto-reverse" keyPoints="1;0" keyTimes="0;1" calcMode="linear"><mpath href="#rs-road" /></animateMotion>
+          : <animateMotion dur={`${m.dur}s`} begin={`${m.begin}s`} repeatCount="indefinite" rotate="auto"><mpath href="#rs-road" /></animateMotion>}
+      </g>
+    ))}
+  </g>
+  {tunnel && (
+    <g>
+      <path d={`M${portalX - 40} 260 L${portalX - 20} 150 L${portalX + 40} 96 L${portalX + 120} 74 L1240 92 L1320 80 V260 Z`} fill={s.snowyGround ? "#dfe8f1" : "#8ea08a"} />
+      <path d={`M${portalX + 40} 96 L${portalX + 120} 74 L1240 92 L1200 104 L${portalX + 110} 92 Z`} fill={s.snowyGround ? "#ffffff" : "#a7b7a2"} opacity=".9" />
+      <path d={`M${portalX - 10} ${roadY(portalX) + 10} V${roadY(portalX) - 16} a26 26 0 0 1 52 0 V${roadY(portalX) + 10} Z`} fill="#56636d" />
+      <path d={`M${portalX - 3} ${roadY(portalX) + 10} V${roadY(portalX) - 14} a19 19 0 0 1 38 0 V${roadY(portalX) + 10} Z`} fill="#1d262d" />
+      {!s.barrier && <circle cx={portalX + 16} cy={roadY(portalX) - 22} r="2.6" fill="#40c057" />}
+    </g>
+  )}
+  {s.barrier && (
+    <g transform={`translate(${barrierX} ${roadY(barrierX)})`}>
+      <rect x="10" y="-30" width="5" height="34" fill="#495057" />
+      <g transform="rotate(4 12 -22)">
+        <rect x="-26" y="-24" width="40" height="5" fill="#ffffff" stroke="#adb5bd" stroke-width=".6" />
+        {[-24, -14, -4, 6].map((x) => <rect x={x} y="-24" width="5" height="5" fill="#e03131" />)}
+      </g>
+      <circle cx="12.5" cy="-33" r="3.6" fill="#ff3b30"><animate attributeName="opacity" values="1;.2;1" dur="1.1s" repeatCount="indefinite" /></circle>
+    </g>
+  )}
+  {stillFlakes.length > 0 && (
+    <g class="snow-still" fill="#ffffff" opacity=".9">{stillFlakes.map((f) => <circle cx={f.x} cy={f.y} r={f.r} />)}</g>
+  )}
+</svg>
+{s.precip !== "none" && <canvas class="snow" aria-hidden="true"></canvas>}

@@ -2,7 +2,10 @@
 // One page per pass or tunnel (Props.slug set), or the list of them all (no slug).
 import { copy, REPO_URL, AUTHOR, type Lang } from "../content/copy";
 import { roadCopy } from "../content/roads";
-import { messageLines, roadClass } from "../lib/board";
+import { loadItem, messageLines, publicOrigin, roadClass } from "../lib/board";
+import { sceneFor } from "../lib/scene";
+import { loadWeather, type Weather } from "../lib/weather";
+import RoadScene from "../components/RoadScene.astro";
 import { getItem, latestText, listItems, osloTime, startUnknown, ROAD_PATH, type Kind, type RoadEvent } from "../lib/roads";
 import "../styles/site.css";
 interface Props { lang: Lang; kind: Kind; slug?: string }
@@ -20,6 +23,13 @@ if (slug && !found) return new Response(null, { status: 404 });
 Astro.response.headers.set("Cache-Control", "public, s-maxage=300, stale-while-revalidate=600");
 
 const item = found?.item;
+// The newest status we can get (the same call an assistant makes), then the weather where the item is.
+// Each has a short timeout; without them the scene shows the logged status and no weather.
+const live = item ? await loadItem(publicOrigin(Astro.url, Astro.request.headers), kind, item.name, item.road) : null;
+const weather: Weather | null = live?.lat != null && live.lon != null ? await loadWeather(live.lat, live.lon) : null;
+const nowState = live?.state ?? item?.state ?? "unknown";
+const month = Number(new Date().toLocaleString("en-GB", { month: "numeric", timeZone: "Europe/Oslo" }));
+const scene = item ? sceneFor(kind, nowState, weather, month) : null;
 const events: RoadEvent[] = found?.events ?? [];
 const path = slug ? `${ROAD_PATH[lang][kind]}${slug}` : ROAD_PATH[lang][kind];
 const otherPath = slug ? `${ROAD_PATH[other][kind]}${slug}` : ROAD_PATH[other][kind];
@@ -67,7 +77,7 @@ const jsonLd = item && {
     <script is:inline defer src="/_vercel/insights/script.js"></script>
   </head>
   <body>
-    <header class="hero">
+    <header class={`hero${scene?.dark ? " dark" : ""}`}>
       <div class="wrap">
         <div class="top">
           <a class="brand" href={home}><img src="/favicon.svg" width="30" height="30" alt="" /> vegmcp <span class="pill">{t.badge}</span></a>
@@ -78,6 +88,7 @@ const jsonLd = item && {
             <>
               <h1>{item.name} <span class={roadClass("road-id", item.road)}>{item.road}</span></h1>
               <p class="lead">{description}</p>
+              {weather && <p class="weather-now">{r.weather(item.name, weather)}</p>}
             </>
           ) : (
             <>
@@ -87,7 +98,29 @@ const jsonLd = item && {
           )}
         </div>
       </div>
+      {scene && <RoadScene scene={scene} kind={kind} />}
     </header>
+    {scene && scene.precip !== "none" && (
+      <script>
+        import { startSnow } from "../scripts/snow";
+        // After the page has painted, so the snow or rain never holds up the text.
+        const go = () => {
+          const canvas = document.querySelector<HTMLCanvasElement>("canvas.snow");
+          const hero = document.querySelector<HTMLElement>(".hero");
+          const svg = document.querySelector<SVGSVGElement>("svg.road-scene");
+          if (!canvas || !hero || !svg) return;
+          const kind = svg.dataset.precip as "snow" | "rain" | "sleet";
+          startSnow(canvas, hero, { kind, amount: Number(svg.dataset.amount), windMs: Number(svg.dataset.wind) });
+        };
+        if ("requestIdleCallback" in window) requestIdleCallback(go, { timeout: 1500 });
+        else setTimeout(go, 300);
+      </script>
+    )}
+    <script>
+      // With reduced motion the cars, clouds and lights hold still.
+      const svg = document.querySelector<SVGSVGElement>("svg.road-scene");
+      if (svg && matchMedia("(prefers-reduced-motion: reduce)").matches) { svg.pauseAnimations(); svg.setCurrentTime(9); }
+    </script>
     <main class="wrap prose road-body">
       {item && (
         <>
@@ -95,8 +128,8 @@ const jsonLd = item && {
             <h2>{r.now}</h2>
             <ul class="board history">
               <li>
-                <span class="name">{startUnknown(events) ? `${r.sinceUnknown} ${osloTime(item.since, lang)}` : `${r.since} ${osloTime(item.since, lang)}`}</span>
-                <span class={`state s-${stateOf(item.state)}`}>{label(item.state)}</span>
+                <span class="name">{nowState !== item.state ? `${r.checked} ${osloTime(new Date().toISOString(), lang)}` : startUnknown(events) ? `${r.sinceUnknown} ${osloTime(item.since, lang)}` : `${r.since} ${osloTime(item.since, lang)}`}</span>
+                <span class={`state s-${stateOf(nowState)}`}>{label(nowState)}</span>
               </li>
             </ul>
           </section>
@@ -145,7 +178,7 @@ const jsonLd = item && {
     </main>
     <footer>
       <div class="wrap">
-        <p><strong>{t.creditH}.</strong> {r.credit}</p>
+        <p><strong>{t.creditH}.</strong> {r.credit}{weather && <> {r.weatherCredit} <a href="https://www.met.no/">MET Norway</a> (CC BY 4.0).</>}</p>
         <p>{t.built} <a href={REPO_URL}>{t.source}</a></p>
         <p>{t.madeBy} {AUTHOR.name} · <a href={AUTHOR.x} rel="me">X</a> · <a href={AUTHOR.linkedin} rel="me">LinkedIn</a></p>
       </div>

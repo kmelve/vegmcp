@@ -165,6 +165,9 @@ footer p { margin: 0 0 6px; }
 /* Pass and tunnel pages: the hero text and the body share one left edge. */
 .intro.road-intro { grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .road-intro h1 { max-width: none; }
+/* Road pages: the weather line under the lead, and a night sky when MET says the sun is down. */
+.weather-now { margin: 0; color: #dbe8f6; font-size: 16px; }
+.hero.dark { background: #0d2a4a; }
 .prose.road-body { max-width: 1180px; }
 .prose.road-body > * { max-width: 820px; }
 .msg { white-space: pre-line; }
