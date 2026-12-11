@@ -3,6 +3,8 @@ import { copy, REPO_URL, AUTHOR, PASS_NAMES, type Lang } from "../content/copy";
 import WebMcp from "../components/WebMcp.astro";
 import { loadBoard, publicOrigin, readTime } from "../lib/board";
 import { about, ABOUT_PATH } from "../content/about";
+import { roadCopy } from "../content/roads";
+import { slugify, ROAD_PATH } from "../lib/roads";
 import "../styles/site.css";
 interface Props { lang: Lang }
 const { lang } = Astro.props;
@@ -221,13 +223,14 @@ const snowNear = flakes(55, 1.6, 2.8);
             {board
               ? board.passes.map((p) => (
                   <li>
-                    <span><span class="name">{p.name}</span><span class="road">{p.road}</span></span>
+                    <span><a class="name" href={`${ROAD_PATH[lang].pass}${slugify(p.name)}`}>{p.name}</a><span class="road">{p.road}</span></span>
                     <span class={`state s-${stateOf(p.state)}`}>{t.board.states[stateOf(p.state)]}</span>
                     {p.text && stateOf(p.state) !== "open" && <span class="text" lang="nb">{p.text}</span>}
                   </li>
                 ))
               : <li class="empty">{t.board.loading}</li>}
           </ul>
+          <p class="sub"><a href={ROAD_PATH[lang].pass}>{roadCopy[lang].boardMore}</a> <a href={ROAD_PATH[lang].tunnel}>{roadCopy[lang].boardTunnels}</a></p>
         </div>
       </section>
 
@@ -337,7 +340,7 @@ const snowNear = flakes(55, 1.6, 2.8);
       </div>
     </footer>
 
-    <script is:inline define:vars={{ copied: t.copied, b: t.board, lang }}>
+    <script is:inline define:vars={{ copied: t.copied, b: t.board, lang, passPath: ROAD_PATH[lang].pass }}>
       {
         // Respect reduced motion: hold the convoy still, in view.
         const scene = document.querySelector("svg.scene");
@@ -374,7 +377,9 @@ const snowNear = flakes(55, 1.6, 2.8);
             if (!Array.isArray(data.passes)) return fail();
             const rows = data.passes.map((p) => {
               const li = el("li");
-              const name = el("span", "name", p.name.replace(/ \(.*\)$/, ""));
+              const name = el("a", "name", p.name.replace(/ \(.*\)$/, ""));
+              // Same slug as lib/roads.ts slugify, so the row links to the pass's page.
+              name.href = passPath + name.textContent.toLowerCase().replace(/æ/g, "ae").replace(/ø/g, "o").replace(/å/g, "a").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
               const head = el("span"); head.append(name, el("span", "road", p.road));
               const state = p.state in b.states ? p.state : "unknown";
               li.append(head, el("span", `state s-${state}`, b.states[state]));

@@ -1,0 +1,131 @@
+// Pages for each pass and tunnel: the status we logged last and the history of its messages,
+// read from the change log that agent/lib/history.ts writes to Postgres every 15 minutes.
+// Without DATABASE_URL (local dev, or before the log has run) every lookup comes back empty.
+
+import postgres from "postgres";
+
+export type Kind = "pass" | "tunnel";
+
+export interface RoadItem {
+  kind: Kind;
+  itemId: string;
+  slug: string;
+  name: string;
+  road: string;
+  state: string;
+  since: string;
+  seenAt: string;
+}
+
+export interface RoadEvent {
+  at: string;
+  event: "first_seen" | "status_changed" | "messages_changed" | "gone";
+  fromState: string | null;
+  toState: string;
+  text: string | null;
+}
+
+let sql: ReturnType<typeof postgres> | null | undefined;
+function db() {
+  if (sql === undefined) {
+    const url = process.env.DATABASE_URL;
+    sql = url ? postgres(url, { max: 1, prepare: false, idle_timeout: 5, connect_timeout: 5 }) : null;
+  }
+  return sql;
+}
+
+/** A URL slug from a name: lower case, Norwegian letters spelled out, anything else a dash. */
+export function slugify(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/æ/g, "ae")
+    .replace(/ø/g, "o")
+    .replace(/å/g, "a")
+    .normalize("NFKD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+/** Give each item a slug from its name, adding the road where two items share a name. */
+export function withSlugs<T extends { name: string; road: string }>(rows: T[]): (T & { slug: string })[] {
+  const count = new Map<string, number>();
+  for (const r of rows) count.set(slugify(r.name), (count.get(slugify(r.name)) ?? 0) + 1);
+  return rows.map((r) => {
+    const base = slugify(r.name);
+    return { ...r, slug: (count.get(base) ?? 0) > 1 ? `${base}-${slugify(r.road)}` : base };
+  });
+}
+
+type Row = { kind: Kind; item_id: string; name: string; road: string; state: string; since: Date; seen_at: Date };
+
+/** Every pass or tunnel we have logged, by name. Empty when there is no log yet. */
+export async function listItems(kind: Kind): Promise<RoadItem[]> {
+  const s = db();
+  if (!s) return [];
+  try {
+    const rows = await s.unsafe<Row[]>(
+      "select kind, item_id, name, road, state, since, seen_at from road_state where kind = $1 order by name",
+      [kind],
+    );
+    return withSlugs(rows).map((r) => ({
+      kind: r.kind,
+      itemId: r.item_id,
+      slug: r.slug,
+      name: r.name,
+      road: r.road,
+      state: r.state,
+      since: new Date(r.since).toISOString(),
+      seenAt: new Date(r.seen_at).toISOString(),
+    }));
+  } catch (err) {
+    console.error("road pages: couldn't read road_state", err instanceof Error ? err.message : err);
+    return [];
+  }
+}
+
+/** One item and its newest events, or null when the slug isn't one we have logged. */
+export async function getItem(kind: Kind, slug: string): Promise<{ item: RoadItem; events: RoadEvent[] } | null> {
+  if (!/^[a-z0-9-]{1,120}$/.test(slug)) return null;
+  const item = (await listItems(kind)).find((i) => i.slug === slug);
+  const s = db();
+  if (!item || !s) return null;
+  try {
+    const rows = await s.unsafe<{ at: Date; event: RoadEvent["event"]; from_state: string | null; to_state: string; text: string | null }[]>(
+      "select at, event, from_state, to_state, text from road_events where kind = $1 and item_id = $2 order by at desc, id desc limit 60",
+      [kind, item.itemId],
+    );
+    return { item, events: rows.map((r) => ({ at: new Date(r.at).toISOString(), event: r.event, fromState: r.from_state, toState: r.to_state, text: r.text })) };
+  } catch (err) {
+    console.error("road pages: couldn't read road_events", err instanceof Error ? err.message : err);
+    return { item, events: [] };
+  }
+}
+
+/** The newest message text we logged for the item, if any. */
+export function latestText(events: RoadEvent[]): string | null {
+  return events.find((e) => e.text)?.text ?? null;
+}
+
+/** True when the item's current state started before our log did, so its start time is unknown. */
+export function startUnknown(events: RoadEvent[]): boolean {
+  const lastStatus = events.find((e) => e.event === "status_changed" || e.event === "first_seen");
+  return !lastStatus || lastStatus.event === "first_seen";
+}
+
+/** Date and time in Oslo, like "11.12.2026 09:22" or "11 Dec 2026, 09:22". */
+export function osloTime(iso: string, lang: "nb" | "en"): string {
+  return new Intl.DateTimeFormat(lang === "nb" ? "nb-NO" : "en-GB", {
+    timeZone: "Europe/Oslo",
+    day: lang === "nb" ? "2-digit" : "numeric",
+    month: lang === "nb" ? "2-digit" : "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(new Date(iso));
+}
+
+export const ROAD_PATH: Record<"nb" | "en", Record<Kind, string>> = {
+  nb: { pass: "/fjell/", tunnel: "/tunnel/" },
+  en: { pass: "/en/pass/", tunnel: "/en/tunnel/" },
+};
