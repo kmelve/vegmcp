@@ -1,8 +1,9 @@
 ---
 // One page per pass or tunnel (Props.slug set), or the list of them all (no slug).
+import Message from "../components/Message.astro";
 import { copy, REPO_URL, AUTHOR, type Lang } from "../content/copy";
 import { roadCopy } from "../content/roads";
-import { loadItem, messageLines, publicOrigin, roadClass } from "../lib/board";
+import { loadItem, publicOrigin, roadClass } from "../lib/board";
 import { sceneFor } from "../lib/scene";
 import { loadWeather, type Weather } from "../lib/weather";
 import RoadScene from "../components/RoadScene.astro";
@@ -141,7 +142,7 @@ const jsonLd = item && {
           {text && (
             <section>
               <h2>{r.latest}</h2>
-              <p class="msg" lang="nb">{messageLines(text)}</p>
+              <Message tag="p" text={text} />
             </section>
           )}
           <p class="sub">{r.checked} {osloTime(item.seenAt, lang)}</p>
@@ -154,7 +155,7 @@ const jsonLd = item && {
                   <li>
                     <span class="name"><time datetime={e.at}>{osloTime(e.at, lang)}</time></span>
                     <span class={`state s-${stateOf(e.toState)}`}>{eventLabel(e)}</span>
-                    {e.text && <span class="text msg" lang="nb">{messageLines(e.text)}</span>}
+                    {e.text && <Message class="text msg" text={e.text} />}
                   </li>
                 ))}
               </ul>
