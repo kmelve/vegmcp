@@ -22,6 +22,10 @@
 - mountain_pass_status, trip_check and tunnel_status carry an MCP Apps view (ui://vegmcp/pass-map.html). Hosts with MCP Apps show a map in the chat; others get the same JSON.
 - The pages on vegmcp.no register the same tools with WebMCP (document.modelContext.registerTool) in browsers that support it.
 
+## Events
+
+- The endpoint supports the MCP Events extension (io.modelcontextprotocol/events, beta), poll delivery only: events/list, then events/poll with name pass.status_changed or tunnel.status_changed, a cursor (null to start from now) and optional passes, tunnels and states filters. Changes arrive up to 15 minutes late; poll every 5 minutes.
+
 ## Rules for agents
 
 - Quote message text in Norwegian exactly as returned. Statens vegvesen's terms do not allow translating or changing it. Road numbers, status and times may be explained in the user's language.
