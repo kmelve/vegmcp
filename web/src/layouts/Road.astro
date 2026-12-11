@@ -6,6 +6,7 @@ import { roadCopy } from "../content/roads";
 import { loadItem, publicOrigin, roadClass } from "../lib/board";
 import { sceneFor } from "../lib/scene";
 import { loadWeather, type Weather } from "../lib/weather";
+import { sunElevation } from "../lib/sun";
 import RoadScene from "../components/RoadScene.astro";
 import SiteHeader from "../components/SiteHeader.astro";
 import { getItem, latestText, listItems, osloTime, startUnknown, ROAD_PATH, type Kind, type RoadEvent } from "../lib/roads";
@@ -38,7 +39,10 @@ const [live, storedWeather] = await Promise.all([
 const weather: Weather | null = storedWeather ?? (!stored && live?.lat != null && live.lon != null ? await loadWeather(live.lat, live.lon) : null);
 const nowState = live?.state ?? item?.state ?? "unknown";
 const month = Number(new Date().toLocaleString("en-GB", { month: "numeric", timeZone: "Europe/Oslo" }));
-const scene = item ? sceneFor(kind, nowState, weather, month) : null;
+// Day, twilight or night where the item is, now (Oslo when we have no place for it).
+const place = stored ?? (live?.lat != null && live.lon != null ? { lat: live.lat, lon: live.lon } : { lat: 59.91, lon: 10.75 });
+const sunAlt = sunElevation(place.lat, place.lon, new Date());
+const scene = item ? sceneFor(kind, nowState, weather, month, sunAlt) : null;
 const events: RoadEvent[] = found?.events ?? [];
 const path = slug ? `${ROAD_PATH[lang][kind]}${slug}` : ROAD_PATH[lang][kind];
 const otherPath = slug ? `${ROAD_PATH[other][kind]}${slug}` : ROAD_PATH[other][kind];
@@ -86,7 +90,7 @@ const jsonLd = item && {
     <script is:inline defer src="/_vercel/insights/script.js"></script>
   </head>
   <body>
-    <header class={`hero${scene?.dark ? " dark" : ""}`}>
+    <header class={`hero${scene?.light === "night" ? " dark" : scene?.light === "twilight" ? " dusk" : ""}`}>
       <div class="wrap">
         <SiteHeader lang={lang} switchHref={otherPath} />
         <div class="intro about-intro road-intro">

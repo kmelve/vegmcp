@@ -90,3 +90,35 @@ test("the weather line reads naturally in both languages", () => {
   assert.equal(roads.roadCopy.nb.weather("Haukelifjell", snow), "Været ved Haukelifjell neste time: lett snøbyger, −4 °C, vind 8 m/s.");
   assert.equal(roads.roadCopy.en.weather("Haukelifjell", snow), "Weather at Haukelifjell for the next hour: light snow showers, −4 °C, wind 8 m/s.");
 });
+
+test("sceneFor: a pass that closes in periods lets cars through at a light", () => {
+  const s = sc.sceneFor("pass", "intermittent_closures", null, 12);
+  assert.equal(s.traffic, "periodic");
+  assert.equal(s.barrier, true);
+  assert.equal(sc.sceneFor("pass", "closed", null, 12).traffic, "stopped");
+});
+
+test("sunElevation and the light follow the sun at the place", async () => {
+  const sun = await import("../web/src/lib/sun");
+  // Oslo on December 11: the sun peaks a little above 6° around 11:17 UTC.
+  const noon = sun.sunElevation(59.91, 10.75, new Date("2026-12-11T11:17:00Z"));
+  assert.ok(noon > 5.5 && noon < 7.5, `Oslo noon ${noon}`);
+  assert.ok(sun.sunElevation(59.91, 10.75, new Date("2026-12-11T21:00:00Z")) < -30);
+  // Midsummer noon in Oslo: about 53°.
+  const june = sun.sunElevation(59.91, 10.75, new Date("2026-06-21T11:20:00Z"));
+  assert.ok(june > 52 && june < 54.5, `June ${june}`);
+  // Tromsø in polar night: twilight at noon, never day.
+  const tromso = sun.sunElevation(69.65, 18.96, new Date("2026-12-11T10:45:00Z"));
+  assert.equal(sun.lightOf(tromso), "twilight");
+  assert.equal(sun.lightOf(10), "day");
+  assert.equal(sun.lightOf(-3), "twilight");
+  assert.equal(sun.lightOf(-10), "night");
+  const clear = { sky: "clear", dark: false, thunder: false, tempC: -2, windMs: 2, precipMm: 0, symbol: "clearsky_day", at: "" } as const;
+  assert.deepEqual(pick(sc.sceneFor("pass", "open", clear, 12, 5)), ["day", false, "sun"]);
+  assert.deepEqual(pick(sc.sceneFor("pass", "open", clear, 12, -3)), ["twilight", false, null]);
+  assert.deepEqual(pick(sc.sceneFor("pass", "open", clear, 12, -20)), ["night", true, "moon"]);
+  // Without the sun's height, MET's night symbol decides.
+  assert.equal(sc.sceneFor("pass", "open", { ...clear, dark: true, symbol: "clearsky_night" }, 12).light, "night");
+  assert.equal(sc.sceneFor("pass", "open", { ...clear, thunder: true }, 7).thunder, true);
+});
+const pick = (s: { light: string; dark: boolean; lamp: string | null }) => [s.light, s.dark, s.lamp];
