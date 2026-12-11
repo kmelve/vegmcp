@@ -80,7 +80,7 @@ const poles = Array.from({ length: 12 }, (_, i) => 60 + i * 108).flatMap((x) => 
     { x, y: y + 25, h: 22 },
   ];
 });
-// Falling snow: a fixed field of flakes in two depths, drawn twice so the loop is seamless.
+// Still snow for browsers without JavaScript: a fixed field of flakes in two depths.
 let seed = 7;
 const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 const flakes = (n: number, rMin: number, rMax: number) =>
@@ -218,19 +218,25 @@ const snowNear = flakes(55, 1.6, 2.8);
             </g>
           ))}
         </g>
-        {/* Falling snow: two depths, each field drawn twice and slid down one scene height on a loop. */}
-        <g class="snow" fill="#ffffff">
-          <g opacity=".75">
-            {[0, -260].map((dy) => <g transform={`translate(0 ${dy})`}>{snowFar.map((f) => <circle cx={f.x} cy={f.y} r={f.r} />)}</g>)}
-            <animateTransform attributeName="transform" type="translate" values="0 0; -40 260" dur="16s" repeatCount="indefinite" />
-          </g>
-          <g opacity=".95">
-            {[0, -260].map((dy) => <g transform={`translate(0 ${dy})`}>{snowNear.map((f) => <circle cx={f.x} cy={f.y} r={f.r} />)}</g>)}
-            <animateTransform attributeName="transform" type="translate" values="0 0; -70 260" dur="9s" repeatCount="indefinite" />
-          </g>
+        {/* Still flakes for browsers without JavaScript; the canvas below takes over when it starts. */}
+        <g class="snow-still" fill="#ffffff">
+          <g opacity=".75">{snowFar.map((f) => <circle cx={f.x} cy={f.y} r={f.r} />)}</g>
+          <g opacity=".95">{snowNear.map((f) => <circle cx={f.x} cy={f.y} r={f.r} />)}</g>
         </g>
       </svg>
+      <canvas class="snow" aria-hidden="true"></canvas>
     </header>
+    <script>
+      import { startSnow } from "../scripts/snow";
+      // After the page has painted, so the snow never holds up the board or the text.
+      const go = () => {
+        const canvas = document.querySelector<HTMLCanvasElement>("canvas.snow");
+        const hero = document.querySelector<HTMLElement>(".hero");
+        if (canvas && hero) startSnow(canvas, hero);
+      };
+      if ("requestIdleCallback" in window) requestIdleCallback(go, { timeout: 1500 });
+      else setTimeout(go, 300);
+    </script>
 
     <main>
       <section class="band" id="now" aria-labelledby="now-h">

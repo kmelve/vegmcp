@@ -39,6 +39,10 @@ section.band { padding-block: clamp(40px, 6vw, 80px); }
 .btn.primary { background: #fff; color: var(--sign); }
 .btn.ghost { color: #fff; background: rgba(255,255,255,.14); }
 .scene { display: block; width: 100%; height: clamp(150px, 22vw, 260px); }
+/* Falling snow over the scene (scripts/snow.ts). It covers the scene exactly and takes no clicks. */
+.hero { position: relative; }
+canvas.snow { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: clamp(150px, 22vw, 260px); pointer-events: none; }
+canvas.snow[data-ready] ~ * .snow-still, .hero:has(canvas.snow[data-ready]) .snow-still { display: none; }
 .critter .pop { transform: translateY(var(--down)); transition: transform .9s cubic-bezier(.3, .7, .3, 1); }
 .critter.peek .pop { transform: none; }
 @media (prefers-reduced-motion: reduce) { .critter { display: none; } }
