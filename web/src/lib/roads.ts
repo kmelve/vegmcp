@@ -41,6 +41,16 @@ const fixtureItems: Omit<RoadItem, "slug" | "since" | "seenAt">[] = [
   { kind: "tunnel", itemId: "fx-6", name: "Lærdalstunnelen", road: "E16", state: "open", lat: null, lon: null },
 ];
 const FIXTURE_TEXT = "Testdata for layoutsjekken. En lang melding som må brytes over flere linjer på en smal skjerm uten å skyve siden til siden.";
+// Real messages hold long unbroken strings: a bare address on vegvesen.no (Hemsedalsfjellet's
+// opening hours did on 11 December 2026 and pushed the board past the side of phones), an
+// address elsewhere, and long compound words. The layout check needs them to catch that.
+const FIXTURE_TEXTS: Record<string, string> = {
+  "fx-1": "Testdata for layoutsjekken.|Vinterdriftsberedskapsoppfølgingsrapporteringssystemetsoversikt gjelder hele strekningen.",
+  "fx-2": "Testdata for layoutsjekken.|Mer informasjon: https://example.com/testdata/en/veldig/lang/adresse/uten/mellomrom/for/layoutsjekken",
+  "fx-3": "Testdata for layoutsjekken. Åpningstider|Mandag – fredag: 06:00-09:00, 11:00-14:30, 16:00-20:00|Mer info:|https://www.vegvesen.no/vegprosjekter/riksveg/rv52hemsedalsfjelletstengingerforlayoutsjekken/nyhetsarkiv/testdata-for-layoutsjekken",
+  "fx-5": "Testdata for layoutsjekken.|Tunnelventilasjonsvedlikeholdsarbeidsplanleggingsmøtet er flyttet.|https://www.vegvesen.no/trafikkinformasjon/reiseinformasjon/trafikkmeldinger/testdata-for-layoutsjekken-med-lang-adresse",
+};
+const fixtureText = (itemId: string) => FIXTURE_TEXTS[itemId] ?? FIXTURE_TEXT;
 function fixtureList(kind: Kind): RoadItem[] {
   const at = new Date(Date.now() - 3 * 3600_000).toISOString();
   return withSlugs(fixtureItems.filter((i) => i.kind === kind)).map((i) => ({ ...i, since: at, seenAt: at }));
@@ -117,7 +127,7 @@ export async function getItem(kind: Kind, slug: string): Promise<{ item: RoadIte
     if (!item) return null;
     const at = new Date(Date.now() - 3600_000).toISOString();
     return { item, events: [
-      { at, event: "status_changed", fromState: "open", toState: item.state, text: FIXTURE_TEXT },
+      { at, event: "status_changed", fromState: "open", toState: item.state, text: fixtureText(item.itemId) },
       { at: item.since, event: "first_seen", fromState: null, toState: "open", text: null },
     ] };
   }
@@ -169,7 +179,7 @@ export const ROAD_PATH: Record<"nb" | "en", Record<Kind, string>> = {
  * with the newest status we have. Passes not seen in the last two hours are left out.
  */
 export async function boardFromHistory(): Promise<{ passes: { name: string; road: string; state: string; text?: string }[]; fetchedAt?: string } | null> {
-  if (FIXTURES) return { passes: fixtureList("pass").map((p) => ({ name: p.name, road: p.road, state: p.state, text: p.state === "open" ? undefined : FIXTURE_TEXT })), fetchedAt: new Date().toISOString() };
+  if (FIXTURES) return { passes: fixtureList("pass").map((p) => ({ name: p.name, road: p.road, state: p.state, text: p.state === "open" ? undefined : fixtureText(p.itemId) })), fetchedAt: new Date().toISOString() };
   const s = db();
   if (!s) return null;
   try {

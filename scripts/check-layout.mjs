@@ -6,7 +6,9 @@
 //   BASE_URL=http://localhost:4321 node scripts/check-layout.mjs
 //
 // In CI it runs against `astro dev` with VEGMCP_WEB_FIXTURES=1, so the pass and tunnel pages
-// have made-up rows to show (web/src/lib/roads.ts). Needs Playwright's Chromium:
+// have made-up rows to show (web/src/lib/roads.ts). Their messages include a long bare address
+// and long compound words, as real Vegvesen messages do, so the front page board and the pass
+// and tunnel pages are checked with them. Needs Playwright's Chromium:
 // `npx playwright install chromium`.
 import { chromium } from "playwright";
 
@@ -17,7 +19,7 @@ const PAGES = [
   "/om/", "/en/about/",
   "/fjell/", "/en/pass/",
   "/fjell/kvalsund-bru-hammerfest", "/en/pass/kvalsund-bru-hammerfest",
-  "/fjell/hemsedalsfjellet", "/en/pass/sognefjellet",
+  "/fjell/hemsedalsfjellet", "/en/pass/sognefjellet", "/fjell/haukelifjell",
   "/tunnel/", "/en/tunnel/",
   "/tunnel/oslofjordtunnelen", "/en/tunnel/laerdalstunnelen",
 ];
