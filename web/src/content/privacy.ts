@@ -58,7 +58,7 @@ export const privacy: Record<Lang, About> = {
         h: "Nettsiden vegmcp.no",
         p: [
           "Nettsiden bruker [Vercel Web Analytics](https://vercel.com/docs/analytics/privacy-policy), som teller sidevisninger uten informasjonskapsler. Den får adressen til siden, hvor du kom fra, land og by, og hvilken nettleser, hvilket operativsystem og hvilken type enhet du bruker. Du kjennes igjen i høyst 24 timer, med en kode laget av forespørselen, ikke med informasjonskapsler.",
-          "Skriften lastes fra Google Fonts, så Google ser IP-adressen din når siden lastes. Siden til hver fjellovergang og tunnel henter værvarsel fra Meteorologisk institutt for stedet, ikke for deg.",
+          "Skriften lastes fra Google Fonts, så Google ser IP-adressen din når siden lastes. Siden til hver fjellovergang og tunnel henter værvarsel fra Meteorologisk institutt for stedet, og de andre sidene for Oslo, ikke for deg.",
         ],
       },
       {
@@ -130,7 +130,7 @@ export const privacy: Record<Lang, About> = {
         h: "The vegmcp.no website",
         p: [
           "The website uses [Vercel Web Analytics](https://vercel.com/docs/analytics/privacy-policy), which counts page views without cookies. It gets the page address, where you came from, your country and city, and your browser, operating system and kind of device. You're recognised for at most 24 hours, by a code made from the request, not by cookies.",
-          "The fonts load from Google Fonts, so Google sees your IP address when the page loads. The page for each mountain pass and tunnel fetches a weather forecast from MET Norway for that place, not for you.",
+          "The fonts load from Google Fonts, so Google sees your IP address when the page loads. The page for each mountain pass and tunnel fetches a weather forecast from MET Norway for that place, and the other pages for Oslo, not for you.",
         ],
       },
       {
