@@ -35,7 +35,8 @@ const FIXTURES = process.env.VEGMCP_WEB_FIXTURES === "1" && !process.env.DATABAS
 const fixtureItems: Omit<RoadItem, "slug" | "since" | "seenAt">[] = [
   { kind: "pass", itemId: "fx-1", name: "Kvalsund bru - Hammerfest", road: "Rv94", state: "caution", lat: null, lon: null },
   { kind: "pass", itemId: "fx-2", name: "Haukelifjell", road: "E134", state: "closed", lat: null, lon: null },
-  { kind: "pass", itemId: "fx-3", name: "Hemsedalsfjellet", road: "Rv52", state: "convoy", lat: null, lon: null },
+  { kind: "pass", itemId: "fx-3", name: "Hemsedalsfjellet", road: "Rv52", state: "intermittent_closures", lat: null, lon: null },
+  { kind: "pass", itemId: "fx-7", name: "Valdresflye", road: "Fv51", state: "convoy", lat: null, lon: null },
   { kind: "pass", itemId: "fx-4", name: "Sognefjellet", road: "Fv55", state: "winter_closed", lat: null, lon: null },
   { kind: "tunnel", itemId: "fx-5", name: "Oslofjordtunnelen", road: "Rv23", state: "closed", lat: null, lon: null },
   { kind: "tunnel", itemId: "fx-6", name: "Lærdalstunnelen", road: "E16", state: "open", lat: null, lon: null },

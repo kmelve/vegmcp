@@ -4,9 +4,12 @@
 // that MET Norway forecasts for the next hour. lib/scene.ts decides what shows; this draws it.
 // The front page keeps its own scene in layouts/Page.astro.
 //
-// Motion: cars move with SVG animateMotion and the snow or rain falls on a canvas
-// (scripts/snow.ts). With reduced motion the page pauses the SVG and the canvas draws one
-// still frame. Without JavaScript the cars still drive and the snow is a still field.
+// Every scene moves a little: cars drive (or wait for a green light at a pass that closes in
+// periods), clouds and fog drift, the sun's rays turn, stars twinkle, thunder flashes now and
+// then, and snow or rain falls on a canvas (scripts/snow.ts). The sky follows the sun at the
+// place now: day, twilight or night, with headlights and reflectors on the marker posts after
+// dark. With reduced motion the page pauses the SVG at 9 s and the canvas draws one still frame.
+// Without JavaScript the SVG still moves and the snow is a still field.
 import type { Scene } from "../lib/scene";
 interface Props { scene: Scene; kind: "pass" | "tunnel" }
 const { scene: s, kind } = Astro.props;
@@ -25,6 +28,11 @@ const roadY = (x: number) => {
   return bez(q, (lo + hi) / 2, 1);
 };
 const angleAt = (x: number) => (Math.atan2(roadY(x + 2) - roadY(x - 2), 4) * 180) / Math.PI;
+// How far along the road a point is, 0 to 1 of its length, as animateMotion's keyPoints count it.
+const pts = segs.flatMap((q) => Array.from({ length: 201 }, (_, i) => [bez(q, i / 200, 0), bez(q, i / 200, 1)] as const));
+const cum = pts.reduce<number[]>((a, p, i) => (a.push(i ? a[i - 1] + Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) : 0), a), []);
+const along = (x: number) => { const i = pts.findIndex((p) => p[0] >= x); return i <= 0 ? 0 : cum[i] / cum[cum.length - 1]; };
+const r3 = (n: number) => Math.round(n * 1000) / 1000;
 
 const tunnel = kind === "tunnel";
 // Where the barrier stands: near the start of the pass, or just before the tunnel mouth.
@@ -60,12 +68,42 @@ const movers: Mover[] =
 // Cars waiting at the barrier, nose to tail.
 const queue = s.traffic === "stopped" ? [0, 1, 2, 3].map((i) => ({ x: barrierX - 34 - i * 30, fill: cars[i] })) : [];
 
+// A pass that closes in periods: one cycle of CYCLE seconds. The light is red and the arm down
+// while four cars drive up and queue; at GO the light turns green and the arm lifts; the cars
+// leave one by one at the same speed, so none overtakes; at STOP the light is red again.
+const CYCLE = 24, GO = 0.58, UP = 0.62, STOP = 0.92, DOWN = 0.96;
+const periodic = s.traffic === "periodic"
+  ? (() => {
+      const at = [0, 1, 2, 3].map((i) => along(barrierX - 34 - i * 30));
+      const leave = at.map((_, i) => UP + i * 0.05);
+      const v = (1 - at[3]) / (0.99 - leave[3]); // road lengths a cycle, leaving
+      const vin = Math.max(v, 2.5); // and arriving
+      return at.map((p, i) => {
+        const a = 0.04 + i * 0.09;
+        const b = Math.min(a + p / vin, leave[i] - 0.01);
+        const e = Math.min(leave[i] + (1 - p) / v, 0.995);
+        return { fill: cars[i], keyPoints: `0;0;${r3(p)};${r3(p)};1;1`, keyTimes: `0;${r3(a)};${r3(b)};${r3(leave[i])};${r3(e)};1` };
+      });
+    })()
+  : [];
+const lit = s.light !== "day"; // headlights and reflectors
+
 let seed = 11;
 const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 const stillFlakes = s.precip === "snow" || s.precip === "sleet"
   ? Array.from({ length: Math.round(60 + 110 * s.intensity) }, () => ({ x: rand() * 1320, y: rand() * 250, r: 0.8 + rand() * 2 }))
   : [];
-const stars = s.dark && s.clouds === 0 ? Array.from({ length: 40 }, () => ({ x: rand() * 1320, y: rand() * 110, r: 0.5 + rand() * 0.9 })) : [];
+const stars = s.dark && s.clouds === 0
+  ? Array.from({ length: 40 }, () => ({ x: rand() * 1320, y: rand() * 110, r: 0.5 + rand() * 0.9, dur: 2.5 + rand() * 4, begin: -rand() * 6, twinkle: rand() < 0.6 }))
+  : [];
+// The sun stands as high as it is now: low and orange in a Norwegian winter, behind the hills as it sets.
+const sunY = Math.max(30, Math.min(88, 100 - s.sunAlt * 4));
+const sunFill = s.sunAlt < 6 ? "#ffa94d" : "#ffd43b";
+// Clouds drift across and come round again: each layer is drawn twice, one width apart.
+const fair = [[180, 30, 1], [660, 34, 1.1], [980, 22, 0.8]] as const;
+const heavy = [[40, 22, 1.2], [460, 28, 1.6], [820, 20, 1.2], [1080, 30, 1.7]] as const;
+const fogBanks = [[160, 128], [520, 140], [900, 124], [1220, 136]] as const;
+const nightShade = s.light === "night" ? 0.45 : s.light === "twilight" ? 0.22 : 0;
 const poles = tunnel ? [] : Array.from({ length: 12 }, (_, i) => 60 + i * 108).flatMap((x) => [
   { x: x + 4, y: roadY(x) - 12, h: 26 },
   { x, y: roadY(x) + 25, h: 22 },
@@ -78,34 +116,74 @@ const poles = tunnel ? [] : Array.from({ length: 12 }, (_, i) => 60 + i * 108).f
     <linearGradient id="rs-fog" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0" /><stop offset=".5" stop-color="#ffffff" stop-opacity=".75" /><stop offset="1" stop-color="#ffffff" stop-opacity=".35" /></linearGradient>
     <radialGradient id="rs-beam" cx="0" cy=".5" r="1"><stop offset="0" stop-color="#fff3bf" stop-opacity=".8" /><stop offset="1" stop-color="#fff3bf" stop-opacity="0" /></radialGradient>
   </defs>
-  {stars.map((p) => <circle cx={p.x} cy={p.y} r={p.r} fill="#ffffff" opacity=".8" />)}
-  {s.lamp === "sun" && <circle cx="1130" cy="46" r="24" fill="#ffd43b" opacity=".95" />}
-  {s.lamp === "moon" && <path d="M1140 26 a22 22 0 1 0 0 44 a17 17 0 1 1 0 -44 Z" fill="#f1f3f5" opacity=".9" />}
-  {s.clouds > 0 && (
-    <g class="clouds" fill={s.dark ? "#5c6f86" : "#e9f0f7"} opacity={s.clouds === 2 ? ".95" : ".8"}>
-      <g>
-        <ellipse cx="180" cy="30" rx="70" ry="16" /><ellipse cx="230" cy="21" rx="44" ry="18" /><ellipse cx="140" cy="25" rx="34" ry="13" />
-        <animateTransform attributeName="transform" type="translate" values="0 0; 60 0; 0 0" dur="90s" repeatCount="indefinite" />
+  {stars.map((p) => (
+    <circle cx={p.x} cy={p.y} r={p.r} fill="#ffffff" opacity=".8">
+      {p.twinkle && <animate attributeName="opacity" values=".85;.2;.85" dur={`${p.dur.toFixed(1)}s`} begin={`${p.begin.toFixed(1)}s`} repeatCount="indefinite" />}
+    </circle>
+  ))}
+  {s.lamp === "sun" && (
+    <g transform={`translate(1130 ${sunY})`}>
+      <circle r="34" fill={sunFill} opacity=".25"><animate attributeName="r" values="32;40;32" dur="6s" repeatCount="indefinite" /></circle>
+      <g fill={sunFill} opacity=".75">
+        {Array.from({ length: 12 }, (_, i) => <path d="M-2.2 -30 L0 -45 L2.2 -30 Z" transform={`rotate(${i * 30})`} />)}
+        <animateTransform attributeName="transform" type="rotate" values="0;360" dur="60s" repeatCount="indefinite" />
       </g>
+      <circle r="24" fill={sunFill} opacity=".95" />
+    </g>
+  )}
+  {s.lamp === "moon" && (
+    <g>
+      <circle cx="1132" cy="48" r="30" fill="#f1f3f5" opacity=".1"><animate attributeName="opacity" values=".06;.16;.06" dur="8s" repeatCount="indefinite" /></circle>
+      <path d="M1140 26 a22 22 0 1 0 0 44 a17 17 0 1 1 0 -44 Z" fill="#f1f3f5" opacity=".9" />
+    </g>
+  )}
+  {s.clouds > 0 && (
+    <g class="clouds" fill={s.light === "day" ? "#e9f0f7" : s.light === "twilight" ? "#9fb3c8" : "#5c6f86"} opacity={s.clouds === 2 ? ".95" : ".8"}>
+      {s.clouds === 2 && <rect x="0" y="0" width="1320" height="26" opacity=".9" />}
       <g>
-        <ellipse cx="660" cy="34" rx="80" ry="16" /><ellipse cx="710" cy="24" rx="48" ry="18" /><ellipse cx="620" cy="28" rx="36" ry="13" />
-        <animateTransform attributeName="transform" type="translate" values="0 0; -50 0; 0 0" dur="110s" repeatCount="indefinite" />
+        {[0, -1320].map((off) => fair.map(([x, y, k]) => (
+          <g transform={`translate(${x + off} ${y}) scale(${k})`}><ellipse rx="70" ry="16" /><ellipse cx="50" cy="-9" rx="44" ry="18" /><ellipse cx="-40" cy="-5" rx="34" ry="13" /></g>
+        )))}
+        <animateTransform attributeName="transform" type="translate" from="0 0" to="1320 0" dur="160s" begin="-50s" repeatCount="indefinite" />
       </g>
       {s.clouds === 2 && (
-        <>
-          <rect x="0" y="0" width="1320" height="26" opacity=".9" />
-          <ellipse cx="460" cy="28" rx="120" ry="22" /><ellipse cx="1080" cy="30" rx="130" ry="24" /><ellipse cx="40" cy="22" rx="90" ry="20" /><ellipse cx="1300" cy="20" rx="80" ry="20" />
-        </>
+        <g opacity=".9">
+          {[0, -1320].map((off) => heavy.map(([x, y, k]) => (
+            <g transform={`translate(${x + off} ${y}) scale(${k})`}><ellipse rx="80" ry="16" /><ellipse cx="40" cy="-6" rx="50" ry="14" /></g>
+          )))}
+          <animateTransform attributeName="transform" type="translate" from="0 0" to="1320 0" dur="230s" begin="-90s" repeatCount="indefinite" />
+        </g>
       )}
+    </g>
+  )}
+  {s.thunder && (
+    <g>
+      <rect x="0" y="0" width="1320" height="260" fill="#ffffff" opacity="0">
+        <animate attributeName="opacity" values="0;0;.5;0;.3;0;0" keyTimes="0;.6;.61;.625;.64;.66;1" dur="11s" repeatCount="indefinite" />
+      </rect>
+      <path d="M560 30 L548 62 L560 62 L546 96 L574 54 L562 54 L572 30 Z" fill="#fff3bf" opacity="0">
+        <animate attributeName="opacity" values="0;0;1;0;.8;0;0" keyTimes="0;.6;.61;.625;.64;.66;1" dur="11s" repeatCount="indefinite" />
+      </path>
     </g>
   )}
   <path d="M0 150 L120 92 L210 128 L330 60 L450 122 L560 84 L700 140 L820 70 L930 118 L1060 66 L1180 120 L1320 88 V260 H0 Z" fill="url(#rs-far)" opacity=".6" />
   {s.snowyGround && (
     <path d="M95 104 L120 92 L148 105 L132 102 L120 110 L108 101 Z M302 74 L330 60 L362 76 L344 73 L330 82 L316 72 Z M538 95 L560 84 L586 96 L570 94 L560 101 L548 93 Z M792 84 L820 70 L852 86 L834 83 L820 92 L806 82 Z M1032 80 L1060 66 L1092 82 L1074 79 L1060 88 L1046 78 Z M1296 99 L1320 88 L1320 100 L1308 98 Z" fill="#ffffff" opacity=".9" />
   )}
-  {s.fog && <rect x="0" y="60" width="1320" height="120" fill="url(#rs-fog)" />}
+  {s.fog && (
+    <g>
+      <rect x="0" y="60" width="1320" height="120" fill="url(#rs-fog)"><animate attributeName="opacity" values=".8;1;.8" dur="14s" repeatCount="indefinite" /></rect>
+      <g fill="#ffffff" opacity=".35">
+        {[0, -1320].map((off) => fogBanks.map(([x, y]) => <ellipse cx={x + off} cy={y} rx="190" ry="20" />))}
+        <animateTransform attributeName="transform" type="translate" from="0 0" to="1320 0" dur="120s" repeatCount="indefinite" />
+      </g>
+    </g>
+  )}
   <path d="M0 196 L150 132 L260 170 L400 118 L540 176 L680 128 L800 168 L960 116 L1100 170 L1220 138 L1320 160 V260 H0 Z" fill="url(#rs-near)" />
   <path d="M400 118 L360 136 L390 140 L372 160 L420 140 Z M960 116 L925 134 L955 138 L940 156 L985 136 Z" fill={shadow} />
+  {nightShade > 0 && (
+    <path d="M0 150 L120 92 L210 128 L330 60 L450 122 L560 84 L700 140 L820 70 L930 118 L1060 66 L1180 120 L1320 88 V260 H0 Z" fill="#0d2a4a" opacity={nightShade} />
+  )}
   <path d={ROAD} fill="none" stroke={bank} stroke-width="30" stroke-linecap="round" />
   <path d={ROAD} fill="none" stroke={bankIn} stroke-width="20" stroke-linecap="round" />
   <path id="rs-road" d={ROAD} fill="none" stroke={s.roadBuried ? "#eef3f8" : "#8796a1"} stroke-width="16" stroke-linecap="round" />
@@ -116,6 +194,7 @@ const poles = tunnel ? [] : Array.from({ length: 12 }, (_, i) => 60 + i * 108).f
     <g>
       <rect x={p.x} y={p.y - p.h} width="3.5" height={p.h} fill="#f1f4f7" stroke="#c3d0db" stroke-width=".6" />
       <rect x={p.x} y={p.y - p.h} width="3.5" height={p.h * 0.35} fill="#e8501f" />
+      {lit && <rect x={p.x - 0.3} y={p.y - p.h * 0.55} width="4.1" height="3.2" fill="#fff3bf" />}
     </g>
   ))}
   {s.warning && (
@@ -128,6 +207,7 @@ const poles = tunnel ? [] : Array.from({ length: 12 }, (_, i) => 60 + i * 108).f
   {queue.map((c) => (
     <g transform={`translate(${c.x} ${roadY(c.x)}) rotate(${angleAt(c.x)})`}>
       <g transform="translate(0 5) scale(1.35)">
+        {lit && <ellipse cx="22" cy="-7" rx="14" ry="4" fill="url(#rs-beam)" />}
         <path d="M-11 -3.5 L-11 -8 Q-10.5 -10 -7.5 -10 L-4 -14 L4.5 -14 L8.5 -10 L11 -9 L11 -3.5 Z" fill={c.fill} />
         <path d="M-3 -13 L4 -13 L7 -10.2 L-5.2 -10.2 Z" fill="#d0ebff" opacity=".9" />
         <rect x="-11" y="-8.5" width="2" height="1.8" fill="#ff6b6b" />
@@ -150,10 +230,11 @@ const poles = tunnel ? [] : Array.from({ length: 12 }, (_, i) => 60 + i * 108).f
             </>
           ) : (
             <>
-              {s.dark && <ellipse cx="22" cy="-7" rx="14" ry="4" fill="url(#rs-beam)" />}
+              {lit && <ellipse cx="22" cy="-7" rx="14" ry="4" fill="url(#rs-beam)" />}
               <path d="M-11 -3.5 L-11 -8 Q-10.5 -10 -7.5 -10 L-4 -14 L4.5 -14 L8.5 -10 L11 -9 L11 -3.5 Z" fill={m.fill} />
               <path d="M-3 -13 L4 -13 L7 -10.2 L-5.2 -10.2 Z" fill="#d0ebff" opacity=".9" />
               <rect x="9.5" y="-8.5" width="2" height="1.8" fill="#fff3bf" />
+              {lit && <rect x="-11" y="-8.5" width="2" height="1.8" fill="#ff6b6b" />}
               <circle cx="-6" cy="-3" r="2.7" fill="#212529" /><circle cx="6" cy="-3" r="2.7" fill="#212529" />
             </>
           )}
@@ -164,6 +245,23 @@ const poles = tunnel ? [] : Array.from({ length: 12 }, (_, i) => 60 + i * 108).f
       </g>
     ))}
   </g>
+  {periodic.length > 0 && (
+    <g class="traffic periodic">
+      {periodic.map((c) => (
+        <g>
+          <g transform="translate(0 5) scale(1.35)">
+            {lit && <ellipse cx="22" cy="-7" rx="14" ry="4" fill="url(#rs-beam)" />}
+            <path d="M-11 -3.5 L-11 -8 Q-10.5 -10 -7.5 -10 L-4 -14 L4.5 -14 L8.5 -10 L11 -9 L11 -3.5 Z" fill={c.fill} />
+            <path d="M-3 -13 L4 -13 L7 -10.2 L-5.2 -10.2 Z" fill="#d0ebff" opacity=".9" />
+            <rect x="9.5" y="-8.5" width="2" height="1.8" fill="#fff3bf" />
+            <rect x="-11" y="-8.5" width="2" height="1.8" fill="#ff6b6b" />
+            <circle cx="-6" cy="-3" r="2.7" fill="#212529" /><circle cx="6" cy="-3" r="2.7" fill="#212529" />
+          </g>
+          <animateMotion dur={`${CYCLE}s`} repeatCount="indefinite" rotate="auto" calcMode="linear" keyPoints={c.keyPoints} keyTimes={c.keyTimes}><mpath href="#rs-road" /></animateMotion>
+        </g>
+      ))}
+    </g>
+  )}
   {tunnel && (
     <g>
       <path d={`M${portalX - 40} 260 L${portalX - 20} 150 L${portalX + 40} 96 L${portalX + 120} 74 L1240 92 L1320 80 V260 Z`} fill={s.snowyGround ? "#dfe8f1" : "#8ea08a"} />
@@ -179,8 +277,24 @@ const poles = tunnel ? [] : Array.from({ length: 12 }, (_, i) => 60 + i * 108).f
       <g transform="rotate(4 12 -22)">
         <rect x="-26" y="-24" width="40" height="5" fill="#ffffff" stroke="#adb5bd" stroke-width=".6" />
         {[-24, -14, -4, 6].map((x) => <rect x={x} y="-24" width="5" height="5" fill="#e03131" />)}
+        {periodic.length > 0 && (
+          <animateTransform attributeName="transform" type="rotate" dur={`${CYCLE}s`} repeatCount="indefinite"
+            values="4 12 -22;4 12 -22;78 12 -22;78 12 -22;4 12 -22;4 12 -22" keyTimes={`0;${GO};${UP};${STOP};${DOWN};1`} />
+        )}
       </g>
-      <circle cx="12.5" cy="-33" r="3.6" fill="#ff3b30"><animate attributeName="opacity" values="1;.2;1" dur="1.1s" repeatCount="indefinite" /></circle>
+      {periodic.length > 0 ? (
+        <g>
+          <rect x="15.5" y="-56" width="11" height="24" rx="2.5" fill="#212529" />
+          <circle cx="21" cy="-50" r="3.6" fill="#ff3b30">
+            <animate attributeName="opacity" values="1;.15;1" keyTimes={`0;${GO};${STOP}`} calcMode="discrete" dur={`${CYCLE}s`} repeatCount="indefinite" />
+          </circle>
+          <circle cx="21" cy="-38" r="3.6" fill="#40c057" opacity=".15">
+            <animate attributeName="opacity" values=".15;1;.15" keyTimes={`0;${GO};${STOP}`} calcMode="discrete" dur={`${CYCLE}s`} repeatCount="indefinite" />
+          </circle>
+        </g>
+      ) : (
+        <circle cx="12.5" cy="-33" r="3.6" fill="#ff3b30"><animate attributeName="opacity" values="1;.2;1" dur="1.1s" repeatCount="indefinite" /></circle>
+      )}
     </g>
   )}
   {stillFlakes.length > 0 && (
