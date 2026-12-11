@@ -129,3 +129,33 @@ export const ROAD_PATH: Record<"nb" | "en", Record<Kind, string>> = {
   nb: { pass: "/fjell/", tunnel: "/tunnel/" },
   en: { pass: "/en/pass/", tunnel: "/en/tunnel/" },
 };
+
+/**
+ * The front-page board from the history log: each pass's newest status and message as of the
+ * last 15-minute run. Used when the live read doesn't answer in time, so the page always opens
+ * with the newest status we have. Passes not seen in the last two hours are left out.
+ */
+export async function boardFromHistory(): Promise<{ passes: { name: string; road: string; state: string; text?: string }[]; fetchedAt?: string } | null> {
+  const s = db();
+  if (!s) return null;
+  try {
+    const rows = await s.unsafe<{ name: string; road: string; state: string; seen_at: Date | string; text: string | null }[]>(
+      `select s.name, s.road, s.state, s.seen_at,
+              (select e.text from road_events e
+                where e.kind = s.kind and e.item_id = s.item_id and e.text is not null
+                order by e.id desc limit 1) as text
+         from road_state s
+        where s.kind = 'pass' and s.seen_at > now() - interval '2 hours'
+        order by (s.state = 'open'), s.name`,
+    );
+    if (!rows.length) return null;
+    const newest = rows.reduce((m, r) => Math.max(m, new Date(r.seen_at).getTime()), 0);
+    return {
+      passes: rows.map((r) => ({ name: r.name, road: r.road, state: r.state, text: r.text ?? undefined })),
+      fetchedAt: new Date(newest).toISOString(),
+    };
+  } catch (err) {
+    console.error("front page: couldn't read road_state", err instanceof Error ? err.message : err);
+    return null;
+  }
+}

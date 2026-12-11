@@ -25,7 +25,7 @@ export type Copy = {
   lead: string;
   ctaPrimary: string;
   ctaSecondary: string;
-  board: { h: string; lead: string; loading: string; failed: string; read: string; more: string; states: Record<string, string> };
+  board: { h: string; lead: string; loading: string; failed: string; read: string; saved: string; checking: string; more: string; states: Record<string, string> };
   example: { label: string; you: string; before: string; after: string; road: string; message: string; source: string };
   whoH: string;
   who: Card[];
@@ -87,6 +87,8 @@ export const copy: Record<Lang, Copy> = {
       loading: "Henter status …",
       failed: "Fikk ikke hentet status akkurat nå. Se vegvesen.no/trafikk.",
       read: "Lest fra Statens vegvesen kl.",
+      saved: "Status fra kl.",
+      checking: "ser etter oppdateringer …",
       more: "Åpne",
       states: { open: "Åpen", caution: "Åpen, varsel", convoy: "Kolonnekjøring", intermittent_closures: "Periodevis stengt", closed: "Stengt", winter_closed: "Vinterstengt", unknown: "Ukjent" },
     },
@@ -188,6 +190,8 @@ export const copy: Record<Lang, Copy> = {
       loading: "Loading status …",
       failed: "Couldn't load the status right now. See vegvesen.no/trafikk.",
       read: "Read from Statens vegvesen at",
+      saved: "Status as of",
+      checking: "checking for updates …",
       more: "Open",
       states: { open: "Open", caution: "Open, warning", convoy: "Convoy driving", intermittent_closures: "Closed at times", closed: "Closed", winter_closed: "Closed for winter", unknown: "Unknown" },
     },
