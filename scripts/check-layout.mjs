@@ -76,7 +76,7 @@ function inspect(tap) {
     const host = node.parentElement;
     if (!host || !node.textContent.trim() || textReported.has(host) || seen.has(host)) continue;
     const s = getComputedStyle(host);
-    if (s.display === "none" || s.visibility === "hidden" || s.position === "fixed" || clipped(host)) continue;
+    if (s.display === "none" || s.visibility === "hidden" || s.position === "fixed" || s.overflowX !== "visible" || clipped(host)) continue;
     const range = document.createRange();
     range.selectNodeContents(node);
     for (const r of range.getClientRects()) {
