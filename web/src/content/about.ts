@@ -5,6 +5,8 @@ export type About = {
   title: string;
   description: string;
   h1: string;
+  /** The about link in the header on phones, where the full name would wrap. */
+  navShort: string;
   lead: string;
   sections: Section[];
   back: string;
@@ -17,6 +19,7 @@ export const about: Record<Lang, About> = {
     title: "Om vegmcp: slik virker det",
     description: "Hva vegmcp er, hvor dataene kommer fra, og hvordan MCP-serveren, kartet og WebMCP henger sammen.",
     h1: "Om vegmcp",
+    navShort: "Om",
     lead:
       "vegmcp er en [MCP-server](https://modelcontextprotocol.io/) som gir AI-assistenter status for fjelloverganger og tunneler fra Statens vegvesen. Den er gratis, krever ingen innlogging og kan bare lese. Tjenesten er i pilot.",
     sections: [
@@ -97,6 +100,7 @@ export const about: Record<Lang, About> = {
     title: "About vegmcp: how it works",
     description: "What vegmcp is, where its data comes from, and how the MCP server, the map and WebMCP fit together.",
     h1: "About vegmcp",
+    navShort: "About",
     lead:
       "vegmcp is an [MCP server](https://modelcontextprotocol.io/) that gives AI assistants the status of Norwegian mountain passes and tunnels from Statens vegvesen, the Norwegian Public Roads Administration. It's free, needs no sign-in and can only read. It's a pilot.",
     sections: [

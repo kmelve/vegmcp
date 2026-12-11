@@ -2,6 +2,7 @@
 import { copy, REPO_URL, AUTHOR, type Lang } from "../content/copy";
 import { about, ABOUT_PATH, linkify } from "../content/about";
 import WebMcp from "../components/WebMcp.astro";
+import SiteHeader from "../components/SiteHeader.astro";
 import "../styles/site.css";
 interface Props { lang: Lang }
 const { lang } = Astro.props;
@@ -42,10 +43,7 @@ const ogImage = new URL(`/og-${lang}.png`, Astro.site).toString();
   <body>
     <header class="hero">
       <div class="wrap">
-        <div class="top">
-          <a class="brand" href={home}><img src="/favicon.svg" width="30" height="30" alt="" /> vegmcp <span class="pill">{t.badge}</span></a>
-          <nav class="nav"><a class="lang" href={ABOUT_PATH[other]} hreflang={other} lang={other}>{t.switchLabel}</a></nav>
-        </div>
+        <SiteHeader lang={lang} switchHref={ABOUT_PATH[other]} showAbout={false} />
         <div class="intro about-intro">
           <h1>{a.h1}</h1>
           <p class="lead" set:html={linkify(a.lead)} />

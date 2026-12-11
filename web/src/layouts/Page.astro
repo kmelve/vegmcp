@@ -1,6 +1,7 @@
 ---
 import { copy, REPO_URL, AUTHOR, PASS_NAMES, type Lang } from "../content/copy";
 import WebMcp from "../components/WebMcp.astro";
+import SiteHeader from "../components/SiteHeader.astro";
 import { loadBoard, messageLines, publicOrigin, readTime, roadClass } from "../lib/board";
 import { about, ABOUT_PATH } from "../content/about";
 import { roadCopy } from "../content/roads";
@@ -135,13 +136,7 @@ const snowNear = flakes(55, 1.6, 2.8);
   <body>
     <header class="hero">
       <div class="wrap">
-        <div class="top">
-          <a class="brand" href={lang === "nb" ? "/" : "/en/"}><img src="/favicon.svg" width="30" height="30" alt="" /> vegmcp <span class="pill">{t.badge}</span></a>
-          <nav class="nav">
-            <a href={ABOUT_PATH[lang]}>{about[lang].h1}</a>
-            <a class="lang" href={t.switchHref} hreflang={other} lang={other}>{t.switchLabel}</a>
-          </nav>
-        </div>
+        <SiteHeader lang={lang} switchHref={t.switchHref} />
         <div class="intro">
           <h1>{t.h1}</h1>
           <div>

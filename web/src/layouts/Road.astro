@@ -6,6 +6,7 @@ import { loadItem, messageLines, publicOrigin, roadClass } from "../lib/board";
 import { sceneFor } from "../lib/scene";
 import { loadWeather, type Weather } from "../lib/weather";
 import RoadScene from "../components/RoadScene.astro";
+import SiteHeader from "../components/SiteHeader.astro";
 import { getItem, latestText, listItems, osloTime, startUnknown, ROAD_PATH, type Kind, type RoadEvent } from "../lib/roads";
 import "../styles/site.css";
 interface Props { lang: Lang; kind: Kind; slug?: string }
@@ -85,10 +86,7 @@ const jsonLd = item && {
   <body>
     <header class={`hero${scene?.dark ? " dark" : ""}`}>
       <div class="wrap">
-        <div class="top">
-          <a class="brand" href={home}><img src="/favicon.svg" width="30" height="30" alt="" /> vegmcp <span class="pill">{t.badge}</span></a>
-          <nav class="nav"><a class="lang" href={otherPath} hreflang={other} lang={other}>{t.switchLabel}</a></nav>
-        </div>
+        <SiteHeader lang={lang} switchHref={otherPath} />
         <div class="intro about-intro road-intro">
           {item ? (
             <>
