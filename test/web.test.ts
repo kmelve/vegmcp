@@ -154,3 +154,22 @@ test("tunnel status, trip check tunnels and pass positions on the pilot source",
   const hv = (await q.passStatus({})).passes.find((p: { name: string }) => p.name === "Hardangervidda") as { lat?: number };
   assert.equal(hv.lat, 60.41, "pass positions from the snapshot come through");
 });
+
+test("open passes with notes other than a forecast read as caution, not 'no messages'", () => {
+  assert.equal(w.statusEffect("Åpen", ["Glatt veg - værrelatert."]), "other");
+  assert.equal(w.statusEffect("Åpen", ["Vegarbeid.|Manuell dirigering."]), "other");
+  assert.equal(w.statusEffect("Åpen", ["Neste 6t: Lav risiko"]), null);
+  assert.equal(w.statusEffect("Åpen", []), null);
+  assert.equal(w.statusEffect("Åpen", ["  "]), null);
+  const [p] = w.toWebPasses([{ id: "81833493", name: "Hardangervidda", road: "Rv. 7", status: "Åpen", notes: ["Glatt veg - værrelatert."] }]);
+  assert.equal(p.effect, "other");
+});
+
+test("status and notes join without a doubled full stop and keep Vegvesen's text", () => {
+  assert.equal(
+    w.joinNotes("Stengt", ["Ny vurdering 11.12.2026 10:00 Uvær, vegen er stengt.", "Nattestengt."]),
+    "Stengt. Ny vurdering 11.12.2026 10:00 Uvær, vegen er stengt. Nattestengt.",
+  );
+  assert.equal(w.joinNotes("Åpen", []), "Åpen");
+  assert.equal(w.joinNotes("Åpen", ["Fartsgrense 50 km/t"]), "Åpen. Fartsgrense 50 km/t");
+});

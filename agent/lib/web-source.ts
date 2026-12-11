@@ -115,9 +115,21 @@ export function statusEffect(status: string, notes: string[]): Effect | null {
   if (s.startsWith("åpen")) {
     if (notes.some((n) => /steng|kolonne/i.test(n))) return "other"; // a closure or convoy is coming
     if (notes.some((n) => /risiko/i.test(n) && !/lav risiko/i.test(n))) return "weather";
+    // Any other note (slippery road, roadworks, animals on the road) is something to know about.
+    // Forecast lines ("Neste 6t: Lav risiko") alone don't count.
+    if (notes.some((n) => n.trim() && !/risiko/i.test(n))) return "other";
     return null;
   }
   return "other";
+}
+
+/** Status and notes as one text, without a doubled full stop ("stengt.. Nattestengt"). */
+export function joinNotes(status: string, notes: string[]): string {
+  // Vegvesen's text stays as written: only the separator is skipped after a full stop.
+  return [status, ...notes]
+    .map((t) => t.trim())
+    .filter(Boolean)
+    .reduce((out, t) => (out ? `${out}${/[.!?]$/.test(out) ? " " : ". "}${t}` : t), "");
 }
 
 export function toWebPasses(rows: WebPassRow[]): WebPass[] {
@@ -165,7 +177,7 @@ export function webPassesToMessages(passes: WebPass[]): RoadMessage[] {
       roadName: p.name,
       locationText: p.name,
       // Norwegian text exactly as the page shows it.
-      text: [p.status, ...p.notes].join(". "),
+      text: joinNotes(p.status, p.notes),
       validityStatus: "active",
       points: [],
     }));
