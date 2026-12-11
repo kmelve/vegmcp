@@ -81,6 +81,24 @@ test("recordHistory: logs changes only, keeps since, and closure length comes ou
   await pg.close();
 });
 
+test("recordHistory: stores where each item is, and a read without a place keeps the old one", async () => {
+  const { pg, d } = await db();
+  await h.recordHistory(d, { items: [pass("haukelifjell", "open", "Åpen", { lat: 59.81, lon: 7.2 })], tunnelsRead: false }, new Date("2026-12-11T08:07:00Z"));
+  await h.recordHistory(d, { items: [pass("haukelifjell", "open")], tunnelsRead: false }, new Date("2026-12-11T08:22:00Z"));
+  const st = (await pg.query<any>("select lat, lon from road_state where item_id = 'haukelifjell'")).rows[0];
+  assert.deepEqual([Number(st.lat), Number(st.lon)], [59.81, 7.2]);
+  await pg.close();
+});
+
+test("recordHistory: adds the place columns to a road_state made before they existed", async () => {
+  const { pg, d } = await db();
+  await pg.exec("create table road_state (kind text not null, item_id text not null, name text not null, road text not null, state text not null, hash text not null, since timestamptz not null, seen_at timestamptz not null, primary key (kind, item_id))");
+  await h.recordHistory(d, { items: [pass("a", "open", "Åpen", { lat: 60.4, lon: 7.6 })], tunnelsRead: false }, new Date("2026-12-11T08:07:00Z"));
+  const st = (await pg.query<any>("select lat from road_state where item_id = 'a'")).rows[0];
+  assert.equal(Number(st.lat), 60.4);
+  await pg.close();
+});
+
 test("recordHistory: a failing write leaves nothing half done", async () => {
   const { pg, d } = await db();
   await h.recordHistory(d, { items: [pass("a", "open")], tunnelsRead: false }, new Date("2026-12-11T08:07:00Z"));

@@ -23,10 +23,16 @@ if (slug && !found) return new Response(null, { status: 404 });
 Astro.response.headers.set("Cache-Control", "public, s-maxage=300, stale-while-revalidate=600");
 
 const item = found?.item;
-// The newest status we can get (the same call an assistant makes), then the weather where the item is.
-// Each has a short timeout; without them the scene shows the logged status and no weather.
-const live = item ? await loadItem(publicOrigin(Astro.url, Astro.request.headers), kind, item.name, item.road) : null;
-const weather: Weather | null = live?.lat != null && live.lon != null ? await loadWeather(live.lat, live.lon) : null;
+// The newest status we can get (the same call an assistant makes) and the weather where the item is.
+// The weather uses the place the log stored, so it doesn't wait on the status call, which can be slow
+// when Vegvesen's feed is. Each has a short timeout; without them the scene shows the logged status and no weather.
+const origin = publicOrigin(Astro.url, Astro.request.headers);
+const stored = item?.lat != null && item.lon != null ? { lat: item.lat, lon: item.lon } : null;
+const [live, storedWeather] = await Promise.all([
+  item ? loadItem(origin, kind, item.name, item.road) : Promise.resolve(null),
+  stored ? loadWeather(stored.lat, stored.lon) : Promise.resolve(null),
+]);
+const weather: Weather | null = storedWeather ?? (!stored && live?.lat != null && live.lon != null ? await loadWeather(live.lat, live.lon) : null);
 const nowState = live?.state ?? item?.state ?? "unknown";
 const month = Number(new Date().toLocaleString("en-GB", { month: "numeric", timeZone: "Europe/Oslo" }));
 const scene = item ? sceneFor(kind, nowState, weather, month) : null;

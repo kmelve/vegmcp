@@ -15,6 +15,9 @@ export interface RoadItem {
   state: string;
   since: string;
   seenAt: string;
+  /** Where the item is, from the last check that had a location. Null before the log has stored one. */
+  lat: number | null;
+  lon: number | null;
 }
 
 export interface RoadEvent {
@@ -57,7 +60,7 @@ export function withSlugs<T extends { name: string; road: string }>(rows: T[]): 
   });
 }
 
-type Row = { kind: Kind; item_id: string; name: string; road: string; state: string; since: Date; seen_at: Date };
+type Row = { kind: Kind; item_id: string; name: string; road: string; state: string; since: Date; seen_at: Date; lat: number | null; lon: number | null };
 
 /** Every pass or tunnel we have logged, by name. Empty when there is no log yet. */
 export async function listItems(kind: Kind): Promise<RoadItem[]> {
@@ -65,7 +68,7 @@ export async function listItems(kind: Kind): Promise<RoadItem[]> {
   if (!s) return [];
   try {
     const rows = await s.unsafe<Row[]>(
-      "select kind, item_id, name, road, state, since, seen_at from road_state where kind = $1 order by name",
+      "select kind, item_id, name, road, state, since, seen_at, lat, lon from road_state where kind = $1 order by name",
       [kind],
     );
     return withSlugs(rows).map((r) => ({
@@ -77,6 +80,8 @@ export async function listItems(kind: Kind): Promise<RoadItem[]> {
       state: r.state,
       since: new Date(r.since).toISOString(),
       seenAt: new Date(r.seen_at).toISOString(),
+      lat: r.lat == null ? null : Number(r.lat),
+      lon: r.lon == null ? null : Number(r.lon),
     }));
   } catch (err) {
     console.error("road pages: couldn't read road_state", err instanceof Error ? err.message : err);
