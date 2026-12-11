@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { checkInStatus, checkValidityText, compareFeedToSite, inTextWindows, textWindows } from "../agent/lib/spot-check";
+import { skipWarnings, checkValidityText, compareFeedToSite, inTextWindows, textWindows } from "../agent/lib/spot-check";
 import type { RoadMessage } from "../agent/lib/situations";
 import type { WebPass } from "../agent/lib/web-source";
 
@@ -80,11 +80,15 @@ test("an unbroken span in the text counts as in force, at any hour", () => {
   assert.equal(inTextWindows(ws, new Date("2026-10-26T05:30:00Z")), false); // 06:30 in Oslo, before the start
 });
 
-test("the check-in is ok only when both checks ran", () => {
+test("a skipped check sends one warning, grouped per check", () => {
   const run = { findings: [], compared: { feed: 91, messages: 40 }, skipped: [] as Array<"feed_vs_site" | "validity_clock"> };
-  assert.equal(checkInStatus(run), "ok");
-  // Disagreements are findings of their own, not a failed run.
-  assert.equal(checkInStatus({ ...run, findings: [{ check: "feed_vs_site", key: "1", name: "Hemsedalsfjellet", ours: "open", theirs: "closed" }] }), "ok");
-  assert.equal(checkInStatus({ ...run, skipped: ["validity_clock"] }), "error");
-  assert.equal(checkInStatus(null), "error");
+  assert.deepEqual(skipWarnings(run), []);
+  // Disagreements are findings of their own, not a skipped check.
+  assert.deepEqual(skipWarnings({ ...run, findings: [{ check: "feed_vs_site", key: "1", name: "Hemsedalsfjellet", ours: "open", theirs: "closed" }] }), []);
+  const [w, ...rest] = skipWarnings({ ...run, skipped: ["validity_clock"] });
+  assert.equal(rest.length, 0);
+  assert.equal(w.level, "warning");
+  assert.deepEqual(w.fingerprint, ["spot-check", "skipped", "validity_clock"]);
+  assert.equal(w.tags.check, "validity_clock");
+  assert.match(w.message, /^Spot check validity_clock skipped: /);
 });

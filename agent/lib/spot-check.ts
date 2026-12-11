@@ -176,44 +176,42 @@ export async function runSpotChecks(at = new Date()): Promise<SpotCheckRun> {
 }
 
 /** The Sentry cron monitor for the spot checks. Created on its first check-in. */
-export const SPOT_CHECK_MONITOR = "vegmcp-spot-checks";
+const SKIP_REASON: Record<SpotCheckRun["skipped"][number], string> = {
+  feed_vs_site: "the DATEX pass feed or vegvesen.no didn't answer",
+  validity_clock: "DATEX messages didn't answer",
+};
 
 /**
- * Tells Sentry that a run happened and what it covered, so a quiet Sentry means "ran and
- * agreed", not "didn't run". One check-in per run on the cron monitor: ok when both checks
- * ran, error when the run failed or a check was skipped because its data didn't arrive.
- * Sentry opens an issue only after four errors in a row (an hour), since DATEX timeouts come
- * and go. Counts go to Sentry as metrics: passes and messages compared, disagreements found.
+ * A Sentry warning for each check a run had to skip, so a quiet Sentry means "ran and
+ * agreed", not "didn't run". One issue per check (the fingerprint leaves out the time), so
+ * Sentry tells you when skips start and counts how often they repeat. A run that failed
+ * outright is already reported as an error by the schedule.
  */
-export function checkInStatus(run: SpotCheckRun | null): "ok" | "error" {
-  return run && run.skipped.length === 0 ? "ok" : "error";
+export function skipWarnings(run: SpotCheckRun) {
+  return run.skipped.map((check) => ({
+    message: `Spot check ${check} skipped: ${SKIP_REASON[check]}`,
+    level: "warning" as const,
+    fingerprint: ["spot-check", "skipped", check],
+    tags: { job: "spot-check", check },
+  }));
 }
 
+/** Sends skip warnings and the run's counts (passes and messages compared, disagreements found) to Sentry. */
 export async function reportRun(run: SpotCheckRun | null, startedAt: number): Promise<void> {
+  if (!run) return;
   const { getMonitor } = await import("./monitoring");
   const monitor = await getMonitor();
   if (!monitor) return;
   const Sentry = await import("@sentry/node");
-  Sentry.captureCheckIn(
-    { monitorSlug: SPOT_CHECK_MONITOR, status: checkInStatus(run) },
-    {
-      schedule: { type: "crontab", value: "7,22,37,52 * * * *" },
-      timezone: "UTC",
-      checkinMargin: 5,
-      maxRuntime: 10,
-      failureIssueThreshold: 4,
-      recoveryThreshold: 1,
-    },
-  );
-  if (run) {
-    const seconds = (Date.now() - startedAt) / 1000;
-    Sentry.metrics.gauge("spot_check.feed_passes", run.compared.feed);
-    Sentry.metrics.gauge("spot_check.messages", run.compared.messages);
-    Sentry.metrics.gauge("spot_check.duration", seconds, { unit: "second" });
-    for (const check of ["feed_vs_site", "validity_clock"] as const) {
-      Sentry.metrics.count("spot_check.skipped", run.skipped.includes(check) ? 1 : 0, { attributes: { check } });
-      Sentry.metrics.count("spot_check.findings", run.findings.filter((f) => f.check === check).length, { attributes: { check } });
-    }
+  // captureEvent, not captureMessage: see reportFindings.
+  for (const event of skipWarnings(run)) Sentry.captureEvent(event);
+  const seconds = (Date.now() - startedAt) / 1000;
+  Sentry.metrics.gauge("spot_check.feed_passes", run.compared.feed);
+  Sentry.metrics.gauge("spot_check.messages", run.compared.messages);
+  Sentry.metrics.gauge("spot_check.duration", seconds, { unit: "second" });
+  for (const check of ["feed_vs_site", "validity_clock"] as const) {
+    Sentry.metrics.count("spot_check.skipped", run.skipped.includes(check) ? 1 : 0, { attributes: { check } });
+    Sentry.metrics.count("spot_check.findings", run.findings.filter((f) => f.check === check).length, { attributes: { check } });
   }
   await monitor.flush();
 }
