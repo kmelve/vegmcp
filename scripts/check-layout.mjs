@@ -16,6 +16,7 @@ const PAGES = [
   "/", "/en/",
   "/om/", "/en/about/",
   "/personvern/", "/en/privacy/",
+  "/vilkar/", "/en/terms/",
   "/fjell/", "/en/pass/",
   "/fjell/kvalsund-bru-hammerfest", "/en/pass/kvalsund-bru-hammerfest",
   "/fjell/hemsedalsfjellet", "/en/pass/sognefjellet",

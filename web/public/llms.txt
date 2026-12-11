@@ -40,5 +40,7 @@
 - [About vegmcp](https://vegmcp.no/en/about/)
 - [Personvern](https://vegmcp.no/personvern/)
 - [Privacy](https://vegmcp.no/en/privacy/)
+- [Vilkår](https://vegmcp.no/vilkar/)
+- [Terms of use](https://vegmcp.no/en/terms/)
 - [Fjelloverganger](https://vegmcp.no/fjell/) and [Mountain passes](https://vegmcp.no/en/pass/): a page per pass with its status history
 - [Tunneler](https://vegmcp.no/tunnel/) and [Tunnels](https://vegmcp.no/en/tunnel/): a page per tunnel with its status history

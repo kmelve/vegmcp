@@ -52,9 +52,9 @@ The registry name is permanent once published.
 
 Knut chose the GitHub name, since it needs no DNS change.
 
-### 3. Terms of service for ChatGPT (still open)
+### 3. Terms of service for ChatGPT (draft waiting on Knut)
 
-OpenAI's submission asks for four HTTPS links: website, support, privacy policy and terms of service. vegmcp has the first three. A terms of service page is legal wording Knut should decide on, so it comes as a separate draft for Knut to review before any submission. A short one would say the service is free and provided as is, that road data can be out of date and is no substitute for vegvesen.no/trafikk or 175, and that the data belongs to its sources under their licences.
+OpenAI's submission asks for four HTTPS links: website, support, privacy policy and terms of service. vegmcp has the first three. A terms of service page is legal wording Knut should decide on, so it comes as a separate draft for Knut to review before any submission: /vilkar/ and /en/terms/, in web/src/content/terms.ts. A short one would say the service is free and provided as is, that road data can be out of date and is no substitute for vegvesen.no/trafikk or 175, and that the data belongs to its sources under their licences.
 
 ### 4. A support contact (decided: GitHub issues)
 
@@ -133,7 +133,7 @@ OpenAI's limits: display name up to 30 characters, short description up to 30, l
 - **Website:** https://vegmcp.no/en/
 - **Support:** https://github.com/kmelve/vegmcp/issues
 - **Privacy policy:** https://vegmcp.no/en/privacy/ (Norwegian: https://vegmcp.no/personvern/)
-- **Terms of service:** see decision 3, still open.
+- **Terms of service:** https://vegmcp.no/en/terms/ (Norwegian: https://vegmcp.no/vilkar/), once Knut has approved the draft.
 - **Authentication:** none.
 - **No pricing, no comparisons with other products**, as OpenAI asks.
 

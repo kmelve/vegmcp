@@ -5,6 +5,7 @@ import SiteHeader from "../components/SiteHeader.astro";
 import { loadBoard, messageLines, publicOrigin, readTime, roadClass } from "../lib/board";
 import { about, ABOUT_PATH } from "../content/about";
 import { PRIVACY_PATH, privacy } from "../content/privacy";
+import { TERMS_PATH, terms } from "../content/terms";
 import { roadCopy } from "../content/roads";
 import { boardFromHistory, slugify, ROAD_PATH } from "../lib/roads";
 import "../styles/site.css";
@@ -405,7 +406,7 @@ const snowNear = flakes(55, 1.6, 2.8);
     <footer>
       <div class="wrap">
         <p><strong>{t.creditH}.</strong> {t.credit}</p>
-        <p>{t.built} <a href={ABOUT_PATH[lang]}>{about[lang].h1}</a> · <a href={REPO_URL}>{t.source}</a> · <a href={PRIVACY_PATH[lang]}>{privacy[lang].h1}</a></p>
+        <p>{t.built} <a href={ABOUT_PATH[lang]}>{about[lang].h1}</a> · <a href={REPO_URL}>{t.source}</a> · <a href={PRIVACY_PATH[lang]}>{privacy[lang].h1}</a> · <a href={TERMS_PATH[lang]}>{terms[lang].h1}</a></p>
         <p>{t.measured} <a href={`${ABOUT_PATH[lang]}#${lang === "nb" ? "maling" : "measure"}`}>{t.measuredLink}</a></p>
         <p>{t.madeBy} {AUTHOR.name} · <a href={AUTHOR.x} rel="me">X</a> · <a href={AUTHOR.linkedin} rel="me">LinkedIn</a></p>
       </div>
