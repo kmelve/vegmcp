@@ -68,6 +68,7 @@ npm install && (cd web && npm install)
 cp .env.example .env     # add your own DATEX_USERNAME and DATEX_PASSWORD, or set VEGMCP_DEMO=1
 npm test                 # runs on bundled sample data, no account needed
 npm run smoke            # one live read of DATEX: record types, coverage, pass table
+npm run smoke:passes     # one live read of the DATEX 3.6 pass feed: which passes it covers
 npm run dev:demo         # the MCP server on sample data
 ```
 
