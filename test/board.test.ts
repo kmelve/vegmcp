@@ -42,3 +42,35 @@ test("loadBoard gives null when /mcp doesn't answer", async () => {
 test("readTime shows Oslo time", () => {
   assert.equal(b.readTime("2026-12-11T08:00:00.000Z", "nb"), "09:00");
 });
+
+const roads = await import("../web/src/lib/roads");
+
+test("slugify spells out Norwegian letters and joins words with dashes", () => {
+  assert.equal(roads.slugify("Hol - Aurland"), "hol-aurland");
+  assert.equal(roads.slugify("Ørskogfjellet"), "orskogfjellet");
+  assert.equal(roads.slugify("Tyin–Årdal"), "tyin-ardal");
+  assert.equal(roads.slugify("Værskei - Lenningen"), "vaerskei-lenningen");
+});
+
+test("withSlugs adds the road when two items share a name", () => {
+  const out = roads.withSlugs([
+    { name: "Storholmen", road: "Fv74" },
+    { name: "Storholmen", road: "E6" },
+    { name: "Haukelifjell", road: "E134" },
+  ]);
+  assert.deepEqual(out.map((o) => o.slug), ["storholmen-fv74", "storholmen-e6", "haukelifjell"]);
+});
+
+test("startUnknown is true until we have seen the status change ourselves", () => {
+  const ev = (event: string, at: string) => ({ at, event, fromState: null, toState: "open", text: null }) as never;
+  assert.equal(roads.startUnknown([ev("first_seen", "2026-12-11T08:37:00Z")]), true);
+  assert.equal(roads.startUnknown([ev("messages_changed", "2026-12-11T10:00:00Z"), ev("status_changed", "2026-12-11T09:00:00Z"), ev("first_seen", "2026-12-11T08:37:00Z")]), false);
+  assert.equal(roads.startUnknown([]), true);
+});
+
+test("road pages come back empty without a database", async () => {
+  delete process.env.DATABASE_URL;
+  assert.deepEqual(await roads.listItems("pass"), []);
+  assert.equal(await roads.getItem("pass", "haukelifjell"), null);
+  assert.equal(await roads.getItem("pass", "../etc"), null);
+});

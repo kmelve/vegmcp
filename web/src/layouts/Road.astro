@@ -1,0 +1,153 @@
+---
+// One page per pass or tunnel (Props.slug set), or the list of them all (no slug).
+import { copy, REPO_URL, AUTHOR, type Lang } from "../content/copy";
+import { roadCopy } from "../content/roads";
+import { getItem, latestText, listItems, osloTime, startUnknown, ROAD_PATH, type Kind, type RoadEvent } from "../lib/roads";
+import "../styles/site.css";
+interface Props { lang: Lang; kind: Kind; slug?: string }
+const { lang, kind, slug } = Astro.props;
+const t = copy[lang];
+const r = roadCopy[lang];
+const other: Lang = lang === "nb" ? "en" : "nb";
+const home = lang === "nb" ? "/" : "/en/";
+const stateOf = (s: string) => (s in t.board.states ? s : "unknown");
+const label = (s: string) => t.board.states[stateOf(s)];
+
+const found = slug ? await getItem(kind, slug) : null;
+const list = slug ? [] : await listItems(kind);
+if (slug && !found) return new Response(null, { status: 404 });
+Astro.response.headers.set("Cache-Control", "public, s-maxage=300, stale-while-revalidate=600");
+
+const item = found?.item;
+const events: RoadEvent[] = found?.events ?? [];
+const path = slug ? `${ROAD_PATH[lang][kind]}${slug}` : ROAD_PATH[lang][kind];
+const otherPath = slug ? `${ROAD_PATH[other][kind]}${slug}` : ROAD_PATH[other][kind];
+const title = item ? r.title(item.name, item.road) : r.listTitle[kind];
+const description = item ? r.description(item.name, item.road) : r.listLead[kind];
+const pageUrl = new URL(path, Astro.site).toString();
+const ogImage = new URL(`/og-${lang}.png`, Astro.site).toString();
+const text = latestText(events);
+const eventLabel = (e: RoadEvent) =>
+  e.event === "status_changed" ? `${label(e.fromState ?? "unknown")} → ${label(e.toState)}` : `${r.events[e.event]}: ${label(e.toState)}`;
+const jsonLd = item && {
+  "@context": "https://schema.org",
+  "@type": "WebPage",
+  name: title,
+  url: pageUrl,
+  inLanguage: lang === "nb" ? "nb-NO" : "en",
+  description,
+  about: { "@type": "Place", name: `${item.name} (${item.road})`, containedInPlace: { "@type": "Country", name: "Norway" } },
+};
+---
+<!doctype html>
+<html lang={t.lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0057a8" />
+    <title>{title} · vegmcp</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={pageUrl} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="vegmcp" />
+    <meta property="og:url" content={pageUrl} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={ogImage} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="alternate" hreflang="nb" href={new URL(slug ? `${ROAD_PATH.nb[kind]}${slug}` : ROAD_PATH.nb[kind], Astro.site)} />
+    <link rel="alternate" hreflang="en" href={new URL(slug ? `${ROAD_PATH.en[kind]}${slug}` : ROAD_PATH.en[kind], Astro.site)} />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet" />
+    {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
+    <script is:inline>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+    <script is:inline defer src="/_vercel/insights/script.js"></script>
+  </head>
+  <body>
+    <header class="hero">
+      <div class="wrap">
+        <div class="top">
+          <a class="brand" href={home}><img src="/favicon.svg" width="30" height="30" alt="" /> vegmcp <span class="pill">{t.badge}</span></a>
+          <nav class="nav"><a class="lang" href={otherPath} hreflang={other} lang={other}>{t.switchLabel}</a></nav>
+        </div>
+        <div class="intro about-intro">
+          {item ? (
+            <>
+              <h1>{item.name} <span class="road-id">{item.road}</span></h1>
+              <p class="lead">{description}</p>
+            </>
+          ) : (
+            <>
+              <h1>{r.listTitle[kind]}</h1>
+              <p class="lead">{r.listLead[kind]}</p>
+            </>
+          )}
+        </div>
+      </div>
+    </header>
+    <main class="wrap prose">
+      {item && (
+        <>
+          <section>
+            <h2>{r.now}</h2>
+            <ul class="board history">
+              <li>
+                <span class="name">{startUnknown(events) ? `${r.sinceUnknown} ${osloTime(item.since, lang)}` : `${r.since} ${osloTime(item.since, lang)}`}</span>
+                <span class={`state s-${stateOf(item.state)}`}>{label(item.state)}</span>
+              </li>
+            </ul>
+          </section>
+          {text && (
+            <section>
+              <h2>{r.latest}</h2>
+              <p lang="nb">{text}</p>
+            </section>
+          )}
+          <p class="sub">{r.checked} {osloTime(item.seenAt, lang)}</p>
+          <section>
+            <h2>{r.historyH}</h2>
+            <p class="sub">{r.historyLead}</p>
+            {events.length ? (
+              <ul class="board history">
+                {events.map((e) => (
+                  <li>
+                    <span class="name"><time datetime={e.at}>{osloTime(e.at, lang)}</time></span>
+                    <span class={`state s-${stateOf(e.toState)}`}>{eventLabel(e)}</span>
+                    {e.text && <span class="text" lang="nb">{e.text}</span>}
+                  </li>
+                ))}
+              </ul>
+            ) : <p>{r.noHistory}</p>}
+          </section>
+          <section>
+            <h2>{r.askH}</h2>
+            <p>{r.ask(item.name)} <a href={`${home}#install`}>{r.askCta}</a></p>
+          </section>
+          <p><a class="btn back" href={ROAD_PATH[lang][kind]}>{kind === "pass" ? r.back : r.backTunnel}</a></p>
+        </>
+      )}
+      {!slug && (
+        list.length ? (
+          <ul class="board">
+            {list.map((i) => (
+              <li>
+                <span><a class="name" href={`${ROAD_PATH[lang][kind]}${i.slug}`}>{i.name}</a><span class="road">{i.road}</span></span>
+                <span class={`state s-${stateOf(i.state)}`}>{label(i.state)}</span>
+              </li>
+            ))}
+          </ul>
+        ) : <p>{r.empty}</p>
+      )}
+      <p><a class="btn primary back" href={home}>{r.home}</a></p>
+    </main>
+    <footer>
+      <div class="wrap">
+        <p><strong>{t.creditH}.</strong> {r.credit}</p>
+        <p>{t.built} <a href={REPO_URL}>{t.source}</a></p>
+        <p>{t.madeBy} {AUTHOR.name} · <a href={AUTHOR.x} rel="me">X</a> · <a href={AUTHOR.linkedin} rel="me">LinkedIn</a></p>
+      </div>
+    </footer>
+  </body>
+</html>

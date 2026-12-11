@@ -128,3 +128,10 @@ footer p { margin: 0 0 6px; }
 .prose dl.tools dd { margin: 0; color: var(--muted); }
 @media (max-width: 640px) { .prose dl.tools { grid-template-columns: 1fr; } .prose dl.tools dd { margin-bottom: 8px; } }
 .prose .back { background: var(--sign); color: #fff; }
+
+/* Pass and tunnel pages */
+.road-id { color: var(--muted); font-weight: 600; font-size: 0.6em; margin-left: 8px; }
+.board a.name { color: inherit; text-decoration: none; }
+.board a.name:hover { text-decoration: underline; }
+.board.history { grid-template-columns: 1fr; }
+.board.history .name { font-size: 15px; font-weight: 600; }
