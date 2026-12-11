@@ -272,7 +272,7 @@ const snowNear = flakes(55, 1.6, 2.8);
         <div class="wrap">
           <div class="board-head">
             <h2 id="now-h">{t.board.h}</h2>
-            <span class="stamp" aria-live="polite"><span id="stamp">{board?.fetchedAt ? `${live ? t.board.read : t.board.saved} ${readTime(board.fetchedAt, lang)}` : ""}</span><span id="checking" hidden={live ? true : undefined}>{board?.fetchedAt ? " · " : ""}{t.board.checking}</span></span>
+            <p class="stamp" aria-live="polite"><span id="stamp">{board?.fetchedAt ? `${live ? t.board.read : t.board.saved} ${readTime(board.fetchedAt, lang)}` : ""}</span><span id="checking" hidden={live ? true : undefined}>{board?.fetchedAt ? " · " : ""}{t.board.checking}</span></p>
           </div>
           <p class="sub" style="margin-top:4px">{t.board.lead}</p>
           <ul class="board" id="board" data-loaded={boardFrom}>
