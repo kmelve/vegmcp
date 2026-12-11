@@ -31,6 +31,24 @@ test("map tools point to the ui resource; others don't", async () => {
   assert.equal(by.pass_changes._meta, undefined);
 });
 
+test("every tool has a title and read-only annotations for app directories", async () => {
+  const { tools } = await rpc("tools/list");
+  for (const t of tools) {
+    assert.ok(t.title && !/mcp/i.test(t.title), `${t.name} needs a plain title`);
+    assert.deepEqual(
+      { r: t.annotations?.readOnlyHint, d: t.annotations?.destructiveHint, i: t.annotations?.idempotentHint, o: t.annotations?.openWorldHint },
+      { r: true, d: false, i: true, o: false },
+      t.name,
+    );
+  }
+});
+
+test("server tells clients its title and website", async () => {
+  const r = await rpc("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "0" } });
+  assert.equal(r.serverInfo.title, "vegmcp");
+  assert.equal(r.serverInfo.websiteUrl, "https://vegmcp.no");
+});
+
 test("ui resource is the map view with the tile origin allowed", async () => {
   const { contents } = await rpc("resources/read", { uri: PASS_MAP_URI });
   assert.equal(contents[0].mimeType, MCP_APP_MIME);

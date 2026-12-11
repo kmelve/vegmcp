@@ -10,7 +10,7 @@ import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/
 import { answerEvents, eventsCapability } from "./events-endpoint";
 import { LATEST_PROTOCOL_VERSION, SUPPORTED_PROTOCOL_VERSIONS } from "@modelcontextprotocol/sdk/types.js";
 import { PASSES } from "./passes";
-import { TOOLS } from "./schemas";
+import { TOOLS, TOOL_META } from "./schemas";
 import { cachedAnswer } from "./answer-cache";
 import { getMonitor, type Monitor } from "./monitoring";
 import { listPasses, passChanges, passStatus, roadMessages, tripCheck, tunnelStatus } from "./queries";
@@ -49,12 +49,12 @@ export function withPositions<T>(result: T): T {
 }
 
 export function createAppServer(html: string, monitor?: Monitor | null) {
-  const server = new McpServer({ name: "vegmcp", version: "0.1.0" }, { capabilities: eventsCapability() });
+  const server = new McpServer({ name: "vegmcp", title: "vegmcp", version: "0.1.0", websiteUrl: "https://vegmcp.no" }, { capabilities: eventsCapability() });
   monitor?.instrument(server);
   for (const [name, def] of Object.entries(TOOLS) as [keyof typeof TOOLS, (typeof TOOLS)[keyof typeof TOOLS]][]) {
     server.registerTool(
       name,
-      { description: def.description, inputSchema: def.inputSchema.shape, ...(WITH_MAP.has(name) ? { _meta: UI_META } : {}) },
+      { ...TOOL_META[name], description: def.description, inputSchema: def.inputSchema.shape, ...(WITH_MAP.has(name) ? { _meta: UI_META } : {}) },
       // A thrown error reaches the caller as an isError result with its message (the
       // SDK does this), and monitoring sees what was thrown.
       async (input: unknown) => {

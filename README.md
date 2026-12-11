@@ -91,7 +91,7 @@ With it on:
 
 - The pilot reader checks in with a [Sentry Cron monitor](https://docs.sentry.io/product/crons/) (`vegmcp-pilot`) when `SENTRY_DSN` is in its `.env.local`. Sentry opens an issue when two runs in a row fail or don't happen, before the snapshot counts as out of date at 45 minutes. A failed run also sends its error.
 
-`SENTRY_TRACES_SAMPLE_RATE` (0 to 1, default 1) traces a share of calls if the volume grows. The website uses Vercel Web Analytics for page views, without cookies.
+`SENTRY_TRACES_SAMPLE_RATE` (0 to 1, default 1) traces a share of calls if the volume grows. The website uses Vercel Web Analytics for page views, without cookies. Everything collected and how long it is kept is on the [privacy page](https://vegmcp.no/en/privacy/).
 
 ## Run it yourself
 
@@ -145,8 +145,9 @@ Only if you need it. `scripts/pilot-publish.ts` reads the pages once and uploads
 - `agent/tools/` one file per tool.
 - `bin/stdio.ts` the same tools over stdio.
 - `ui/pass-map/` the map view. `npm run build:ui` bundles it into `agent/lib/ui/pass-map-html.ts` (generated, committed).
-- `web/` the Astro site: Norwegian at `/`, English at `/en/`, an about page (`/om/` and `/en/about/`), a page per pass and tunnel, install steps for nine apps (with the name, description and icon to copy for ChatGPT), WebMCP and MCP discovery files. The front page board is rendered on the server from `/mcp` and refreshed in the browser. Visitor-facing text lives in `web/src/content/`.
+- `web/` the Astro site: Norwegian at `/`, English at `/en/`, an about page (`/om/` and `/en/about/`), a privacy page (`/personvern/` and `/en/privacy/`), a page per pass and tunnel, install steps for nine apps (with the name, description and icon to copy for ChatGPT), WebMCP and MCP discovery files. The front page board is rendered on the server from `/mcp` and refreshed in the browser. Visitor-facing text lives in `web/src/content/`.
 - `vercel.ts` one Vercel project: the site at `/`, MCP at `/mcp`.
+- `server.json` the entry for the [MCP Registry](https://registry.modelcontextprotocol.io/) (remote only). `docs/directories.md` has the listing copy for the registry, Claude and ChatGPT, and what's left before submitting.
 - `test/` Node's test runner on sample data.
 - `scripts/check-layout.mjs` the layout check for phones and tablets (`npm run check:layout`, see AGENTS.md under "Mobile first"). The site's design tokens and layout primitives are at the top of `web/src/styles/site.css`; the header on every page is `web/src/components/SiteHeader.astro`.
 

@@ -3,7 +3,7 @@
 // Usage: DATEX_USERNAME=... DATEX_PASSWORD=... npx vegmcp
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { TOOLS } from "../agent/lib/schemas";
+import { TOOLS, TOOL_META } from "../agent/lib/schemas";
 import { listPasses, passChanges, passStatus, roadMessages, tripCheck, tunnelStatus } from "../agent/lib/queries";
 
 const run: Record<keyof typeof TOOLS, (input: any) => Promise<unknown>> = {
@@ -15,9 +15,9 @@ const run: Record<keyof typeof TOOLS, (input: any) => Promise<unknown>> = {
   tunnel_status: (i) => tunnelStatus(i),
 };
 
-const server = new McpServer({ name: "vegmcp", version: "0.1.0" });
+const server = new McpServer({ name: "vegmcp", title: "vegmcp", version: "0.1.0", websiteUrl: "https://vegmcp.no" });
 for (const [name, def] of Object.entries(TOOLS) as [keyof typeof TOOLS, (typeof TOOLS)[keyof typeof TOOLS]][]) {
-  server.registerTool(name, { description: def.description, inputSchema: def.inputSchema.shape }, async (input: unknown) => {
+  server.registerTool(name, { ...TOOL_META[name], description: def.description, inputSchema: def.inputSchema.shape }, async (input: unknown) => {
     try {
       const result = await run[name](input);
       return { content: [{ type: "text" as const, text: JSON.stringify(result) }], structuredContent: result as Record<string, unknown> };

@@ -48,6 +48,11 @@ test("with a DSN, report_problem joins the six tools", async () => {
   assert.equal(tools.length, 7);
   assert.ok(names.includes(FEEDBACK_TOOL));
   assert.ok(!names.includes("submit_feedback"));
+  const fb = tools.find((t: any) => t.name === FEEDBACK_TOOL);
+  assert.equal(fb.title, "Report a problem");
+  assert.equal(fb.annotations.readOnlyHint, false);
+  assert.equal(fb.annotations.destructiveHint, false);
+  assert.equal(fb.annotations.openWorldHint, false, "it only writes to our own Sentry project");
 });
 
 test("tool calls are traced without their inputs or outputs", async () => {

@@ -17,6 +17,7 @@ const WIDTHS = [360, 390, 768];
 const PAGES = [
   "/", "/en/",
   "/om/", "/en/about/",
+  "/personvern/", "/en/privacy/",
   "/fjell/", "/en/pass/",
   "/fjell/kvalsund-bru-hammerfest", "/en/pass/kvalsund-bru-hammerfest",
   "/fjell/hemsedalsfjellet", "/en/pass/sognefjellet", "/fjell/haukelifjell",

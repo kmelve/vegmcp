@@ -1,16 +1,19 @@
 ---
 import { copy, REPO_URL, AUTHOR, type Lang } from "../content/copy";
-import { about, ABOUT_PATH, linkify } from "../content/about";
+import { about, ABOUT_PATH, linkify, type About } from "../content/about";
+import { PRIVACY_PATH, privacy } from "../content/privacy";
 import WebMcp from "../components/WebMcp.astro";
 import SiteHeader from "../components/SiteHeader.astro";
 import "../styles/site.css";
-interface Props { lang: Lang }
-const { lang } = Astro.props;
+// The about page by default; the privacy page passes its own text and paths.
+interface Props { lang: Lang; doc?: Record<Lang, About>; paths?: Record<Lang, string> }
+const { lang, doc = about, paths = ABOUT_PATH } = Astro.props;
+const isAbout = paths === ABOUT_PATH;
 const t = copy[lang];
-const a = about[lang];
+const a = doc[lang];
 const other: Lang = lang === "nb" ? "en" : "nb";
 const home = lang === "nb" ? "/" : "/en/";
-const pageUrl = new URL(ABOUT_PATH[lang], Astro.site).toString();
+const pageUrl = new URL(paths[lang], Astro.site).toString();
 const ogImage = new URL(`/og-${lang}.png`, Astro.site).toString();
 ---
 <!doctype html>
@@ -30,8 +33,8 @@ const ogImage = new URL(`/og-${lang}.png`, Astro.site).toString();
     <meta property="og:image" content={ogImage} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <link rel="alternate" hreflang="nb" href={new URL(ABOUT_PATH.nb, Astro.site)} />
-    <link rel="alternate" hreflang="en" href={new URL(ABOUT_PATH.en, Astro.site)} />
+    <link rel="alternate" hreflang="nb" href={new URL(paths.nb, Astro.site)} />
+    <link rel="alternate" hreflang="en" href={new URL(paths.en, Astro.site)} />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet" />
@@ -43,7 +46,7 @@ const ogImage = new URL(`/og-${lang}.png`, Astro.site).toString();
   <body>
     <header class="hero">
       <div class="wrap">
-        <SiteHeader lang={lang} switchHref={ABOUT_PATH[other]} showAbout={false} />
+        <SiteHeader lang={lang} switchHref={paths[other]} showAbout={!isAbout} />
         <div class="intro about-intro">
           <h1>{a.h1}</h1>
           <p class="lead" set:html={linkify(a.lead)} />
@@ -67,7 +70,7 @@ const ogImage = new URL(`/og-${lang}.png`, Astro.site).toString();
     <footer>
       <div class="wrap">
         <p><strong>{t.creditH}.</strong> {t.credit}</p>
-        <p>{t.built} <a href={REPO_URL}>{t.source}</a></p>
+        <p>{t.built} <a href={REPO_URL}>{t.source}</a> · <a href={PRIVACY_PATH[lang]}>{privacy[lang].h1}</a></p>
         <p>{t.madeBy} {AUTHOR.name} · <a href={AUTHOR.x} rel="me">X</a> · <a href={AUTHOR.linkedin} rel="me">LinkedIn</a></p>
       </div>
     </footer>

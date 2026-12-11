@@ -88,6 +88,13 @@ export async function startMonitor(dsn: string | undefined, options: MonitorOpti
         // request itself was wrong (an unknown pass, a road number that can't be read).
         errorHints: (ctx) => shouldHintFeedback(ctx) && !(ctx.errors.at(-1) instanceof InputError),
       });
+      // A plain title and explicit hints for app directories. It writes (a short note to our
+      // own Sentry project), destroys nothing and reaches nothing outside it, so not open world.
+      type Updatable = { update?: (u: { title: string; annotations: Record<string, unknown> }) => void };
+      (server as unknown as { _registeredTools?: Record<string, Updatable> })._registeredTools?.[FEEDBACK_TOOL]?.update?.({
+        title: "Report a problem",
+        annotations: { title: "Report a problem", readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+      });
     },
     run(request, fn) {
       return Sentry.withIsolationScope((scope) => {
