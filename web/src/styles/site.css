@@ -48,9 +48,11 @@ canvas.snow[data-ready] ~ * .snow-still, .hero:has(canvas.snow[data-ready]) .sno
 @media (prefers-reduced-motion: reduce) { .critter { display: none; } }
 
 /* live board */
-.board-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px 24px; }
-.board-head .sub { margin: 0; }
-.stamp { color: var(--muted); font-size: 15px; white-space: nowrap; }
+/* The read time sits on its own line under the heading, left-aligned with the heading and the
+   lead. Right-aligned it floated mid-row: "checking for updates" keeps its space while hidden
+   (so nothing jumps when it shows), and that blank space pushed the visible time off the edge. */
+.board-head h2 { margin-bottom: 4px; }
+.board-head .stamp { color: var(--muted); font-size: 15px; margin: 0; }
 /* "Checking for updates" keeps its space when hidden, so the heading row doesn't move. */
 #checking[hidden] { display: inline; visibility: hidden; }
 .board { list-style: none; padding: 0; margin: 20px 0 0; display: grid; column-gap: 40px; }
