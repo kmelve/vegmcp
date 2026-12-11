@@ -45,7 +45,16 @@ canvas.snow { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; hei
 canvas.snow[data-ready] ~ * .snow-still, .hero:has(canvas.snow[data-ready]) .snow-still { display: none; }
 .critter .pop { transform: translateY(var(--down)); transition: transform .9s cubic-bezier(.3, .7, .3, 1); }
 .critter.peek .pop { transform: none; }
-@media (prefers-reduced-motion: reduce) { .critter { display: none; } }
+/* Sheep crossing the road (moved by the script in Page.astro). */
+.flock .sheep { opacity: 0; transition: transform 5s linear, opacity .6s ease; }
+.flock .sheep.on { opacity: 1; }
+.sheep .leg-a, .sheep .leg-b { transform-box: fill-box; transform-origin: 50% 0; }
+.flock.walking .leg-a { animation: sheep-step .42s ease-in-out infinite alternate; }
+.flock.walking .leg-b { animation: sheep-step .42s ease-in-out infinite alternate-reverse; }
+.flock.walking .wool { animation: sheep-bob .42s ease-in-out infinite alternate; }
+@keyframes sheep-step { from { transform: rotate(16deg); } to { transform: rotate(-16deg); } }
+@keyframes sheep-bob { from { transform: translateY(0); } to { transform: translateY(-.8px); } }
+@media (prefers-reduced-motion: reduce) { .critter, .flock { display: none; } }
 
 /* live board */
 .board-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px 24px; }

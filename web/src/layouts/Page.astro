@@ -194,6 +194,30 @@ const snowNear = flakes(55, 1.6, 2.8);
             <rect x={p.x} y={p.y - p.h} width="3.5" height={p.h * 0.35} fill="#e8501f" />
           </g>
         ))}
+        {/* Now and then a few sheep cross the road, and the convoy stops for them. Placed by the script below. */}
+        <g class="flock" data-flock>
+          {[0, 1, 2].map(() => (
+            <g class="sheep">
+              <g transform="scale(1.15)">
+                <rect class="leg-a" x="-5.5" y="-5.5" width="1.7" height="5.5" rx=".8" fill="#2b2f33" />
+                <rect class="leg-b" x="-2.5" y="-5.5" width="1.7" height="5.5" rx=".8" fill="#2b2f33" />
+                <rect class="leg-b" x="2.5" y="-5.5" width="1.7" height="5.5" rx=".8" fill="#2b2f33" />
+                <rect class="leg-a" x="5.3" y="-5.5" width="1.7" height="5.5" rx=".8" fill="#2b2f33" />
+                <g class="wool">
+                  <g fill="#c3ccd6">
+                    <circle cx="-5" cy="-9" r="4.7" /><circle cx="0" cy="-10" r="5.2" /><circle cx="5" cy="-9" r="4.7" /><circle cx="-2" cy="-12.5" r="4.2" /><circle cx="3" cy="-12.8" r="4.2" />
+                  </g>
+                  <g fill="#ffffff">
+                    <circle cx="-5" cy="-9" r="4" /><circle cx="0" cy="-10" r="4.5" /><circle cx="5" cy="-9" r="4" /><circle cx="-2" cy="-12.5" r="3.5" /><circle cx="3" cy="-12.8" r="3.5" />
+                  </g>
+                  <ellipse cx="10" cy="-10.5" rx="3.2" ry="2.5" fill="#2b2f33" />
+                  <path d="M8.2 -12.4 L6.4 -14.2 L8.9 -13.6 Z" fill="#2b2f33" />
+                  <circle cx="10.9" cy="-11.3" r=".6" fill="#ffffff" />
+                </g>
+              </g>
+            </g>
+          ))}
+        </g>
         {/* Kolonnekjøring: a plow leads a short column of cars over the pass, on a loop. */}
         <g class="convoy">
           <g>
@@ -388,6 +412,56 @@ const snowNear = flakes(55, 1.6, 2.8);
             setTimeout(peek, 20000 + Math.random() * 30000);
           };
           setTimeout(peek, 6000 + Math.random() * 10000);
+        }
+
+        // Every minute or so, two or three sheep cross the road where no car is, and the convoy waits for them.
+        // With reduced motion they never come out.
+        const flock = document.querySelector("[data-flock]");
+        const road = document.getElementById("road");
+        if (scene && flock && road && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          const len = road.getTotalLength();
+          const pts = Array.from({ length: 141 }, (_, i) => road.getPointAtLength((len * i) / 140));
+          const yAt = (x) => pts.reduce((a, p) => (Math.abs(p.x - x) < Math.abs(a.x - x) ? p : a)).y;
+          const sheep = [...flock.querySelectorAll(".sheep")];
+          const vehicles = [...scene.querySelectorAll(".convoy > g")];
+          // Screen x to scene x, so the crossing stays inside the part of the scene in view on narrow screens.
+          const toScene = (px) => {
+            const m = scene.getScreenCTM();
+            return m ? new DOMPoint(px, 0).matrixTransform(m.inverse()).x : px;
+          };
+          const place = (s, x, y) => { s.style.transform = `translate(${x}px, ${y}px)`; };
+          const later = (ms) => setTimeout(cross, ms ?? 45000 + Math.random() * 45000);
+          const cross = () => {
+            if (document.hidden) return later();
+            const r = scene.getBoundingClientRect();
+            const lo = Math.max(40, toScene(r.left) + 50), hi = Math.min(1280, toScene(r.right) - 60);
+            const cars = vehicles.map((v) => { const b = v.getBoundingClientRect(); return toScene(b.left + b.width / 2); });
+            let x = null;
+            for (let i = 0; i < 12 && x === null; i++) {
+              const c = lo + Math.random() * (hi - lo);
+              if (cars.every((cx) => Math.abs(cx - c) > 80)) x = c;
+            }
+            if (x === null) return later(8000);
+            const n = 2 + Math.floor(Math.random() * 2);
+            const y = yAt(x);
+            scene.pauseAnimations();
+            flock.classList.add("walking");
+            sheep.forEach((s, i) => {
+              s.classList.remove("on");
+              s.style.transition = "none";
+              place(s, x - i * 15, y - 24 - i * 3);
+              if (i >= n) return;
+              s.getBoundingClientRect();
+              s.style.transition = "";
+              setTimeout(() => { s.classList.add("on"); place(s, x - i * 15 + 20, y + 30 - i * 2); }, 300 + i * 700);
+            });
+            setTimeout(() => {
+              sheep.forEach((s) => s.classList.remove("on"));
+              setTimeout(() => { flock.classList.remove("walking"); scene.unpauseAnimations(); }, 600);
+              later();
+            }, 300 + (n - 1) * 700 + 5200);
+          };
+          later(15000 + Math.random() * 15000);
         }
 
         for (const btn of document.querySelectorAll("button.copy")) {
