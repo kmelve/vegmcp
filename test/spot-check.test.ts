@@ -66,3 +66,16 @@ test("compareFeedToSite flags open against closed, not periods or the kind of cl
   // A site read more than 20 minutes older than the feed isn't compared.
   assert.deepEqual(compareFeedToSite(feed, { ...site, fetchedAt: t - 25 * 60_000 }), []);
 });
+
+test("an unbroken span in the text counts as in force, at any hour", () => {
+  // Fv. 4505 in Sandnes on 11 December 2026: the weekday hours ended on 20 November,
+  // but the second clause keeps the message in force until 31 December 16:00.
+  const text =
+    "Kan bli ventetid inntil 20 minutter. Vegarbeid, gyldig mellom 07:00 og 16:00 mandag, tirsdag, onsdag, torsdag og fredag fra 26.10.2026 til 20.11.2026, gyldig mellom 26.10.2026 07:00 og 31.12.2026 16:00.|Manuell dirigering.";
+  const ws = textWindows(text);
+  assert.equal(ws.length, 2);
+  assert.deepEqual(ws[1].span, ["2026-10-26T07:00", "2026-12-31T16:00"]);
+  assert.equal(inTextWindows(ws, new Date("2026-12-11T15:53:00Z")), true); // Friday 16:53 in Oslo
+  assert.equal(inTextWindows(ws, new Date("2026-12-31T15:30:00Z")), false); // 16:30 in Oslo, after the end
+  assert.equal(inTextWindows(ws, new Date("2026-10-26T05:30:00Z")), false); // 06:30 in Oslo, before the start
+});
