@@ -43,6 +43,13 @@ test("readTime shows Oslo time", () => {
   assert.equal(b.readTime("2026-12-11T08:00:00.000Z", "nb"), "09:00");
 });
 
+test("publicOrigin prefers the host the visitor used over the deployment address", () => {
+  const url = new URL("https://vegmcp-abc123-knut.vercel.app/");
+  assert.equal(b.publicOrigin(url, new Headers({ "x-forwarded-host": "vegmcp.no", "x-forwarded-proto": "https" })).href, "https://vegmcp.no/");
+  assert.equal(b.publicOrigin(url, new Headers()).href, url.href);
+  assert.equal(b.publicOrigin(url, new Headers({ "x-forwarded-host": "evil.example/path" })).href, url.href);
+});
+
 const roads = await import("../web/src/lib/roads");
 
 test("slugify spells out Norwegian letters and joins words with dashes", () => {

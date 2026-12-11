@@ -39,6 +39,19 @@ export function parseBoard(body: string): Board | null {
   }
 }
 
+/**
+ * The public address this request came in on. On Vercel the page function can see its own
+ * deployment address (a *.vercel.app host behind deployment protection), so a call to that
+ * address gets a sign-in wall instead of /mcp. The proxy's forwarded host is the one the
+ * visitor used, such as vegmcp.no.
+ */
+export function publicOrigin(url: URL, headers: Headers): URL {
+  const host = headers.get("x-forwarded-host")?.split(",")[0]?.trim();
+  const proto = headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
+  if (!host || !/^[a-z0-9.-]+(:\d+)?$/i.test(host)) return url;
+  return new URL(`${proto === "http" ? "http" : "https"}://${host}/`);
+}
+
 /** The board for this request, or null when /mcp doesn't answer in time; the page then loads it in the browser. */
 export async function loadBoard(origin: URL): Promise<Board | null> {
   try {
