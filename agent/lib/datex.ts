@@ -247,29 +247,39 @@ function withForecastEffect(p: WebPass): WebPass {
   return risky ? { ...p, effect: "other" } : p;
 }
 
+/** How long an answer may come from the last read while a new one runs. */
+const STALE_MAX_MS = 15 * 60_000;
+/** A read that no request is waiting on gives up after this long. */
+const BACKGROUND_READ_MS = 20_000;
+
+/**
+ * The last read for a minute, then a new one. Once there is a read under STALE_MAX_MS old,
+ * requests get it at once while the new read runs, so only a fresh instance waits for
+ * Vegvesen (3 to 10 seconds for the DATEX pass feed). The new read isn't tied to any one
+ * request, so a client that hangs up doesn't cancel it for the others.
+ */
+function reloaded(load: (signal?: AbortSignal) => Promise<Snapshot>): Promise<Snapshot> {
+  const age = Date.now() - pilotLoadedAt;
+  if (cache && age < PILOT_RELOAD_MS) return Promise.resolve(cache);
+  inflight ??= load(AbortSignal.timeout(BACKGROUND_READ_MS))
+    .then((snap) => {
+      cache = snap;
+      pilotLoadedAt = Date.now();
+      return snap;
+    })
+    .finally(() => (inflight = undefined));
+  if (cache && age < STALE_MAX_MS) {
+    inflight.catch((e: unknown) => console.error(`Background read failed: ${failureReason(e)}`));
+    return Promise.resolve(cache);
+  }
+  return inflight;
+}
+
 export async function getMessages(signal?: AbortSignal): Promise<Snapshot> {
   if (process.env.VEGMCP_DEMO === "1") return (cache ??= await loadDemo());
-  if (useDatexPasses()) {
-    if (cache && Date.now() - pilotLoadedAt < PILOT_RELOAD_MS) return cache;
-    inflight ??= loadDatexPasses(signal).finally(() => (inflight = undefined));
-    cache = await inflight;
-    pilotLoadedAt = Date.now();
-    return cache;
-  }
-  if (useHybrid()) {
-    if (cache && Date.now() - pilotLoadedAt < PILOT_RELOAD_MS) return cache;
-    inflight ??= loadHybrid(signal).finally(() => (inflight = undefined));
-    cache = await inflight;
-    pilotLoadedAt = Date.now();
-    return cache;
-  }
-  if (usePilot()) {
-    if (cache && Date.now() - pilotLoadedAt < PILOT_RELOAD_MS) return cache;
-    inflight ??= loadPilot().finally(() => (inflight = undefined));
-    cache = await inflight;
-    pilotLoadedAt = Date.now();
-    return cache;
-  }
+  if (useDatexPasses()) return reloaded(loadDatexPasses);
+  if (useHybrid()) return reloaded(loadHybrid);
+  if (usePilot()) return reloaded(() => loadPilot());
   if (cache && Date.now() - cache.fetchedAt < (useWeb() ? WEB_TTL_MS : TTL_MS)) return cache;
   inflight ??= (useWeb() ? loadWeb() : loadLive(signal)).finally(() => (inflight = undefined));
   cache = await inflight;
@@ -288,4 +298,11 @@ export function resetCache() {
 /** For tests: use a prepared snapshot. */
 export function setCacheForTests(snap: Snapshot) {
   cache = snap;
+}
+
+/** For tests: make the last read look this much older. */
+export function ageCacheForTests(ms: number) {
+  pilotLoadedAt -= ms;
+  if (datexCache) datexCache.at -= ms;
+  if (passData) passData.at -= ms;
 }

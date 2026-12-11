@@ -184,3 +184,42 @@ test("stays off in production unless turned on", async (t) => {
   await q.passStatus({});
   assert.ok(!asked.some((u) => u.includes("v3-6")), "no 3.6 request in production by default");
 });
+
+test("answers from the last read while a new read of the feed runs", async (t) => {
+  const env = { ...process.env };
+  t.after(() => {
+    process.env = env;
+    datex.resetCache();
+  });
+  process.env.DATEX_USERNAME = "test-user";
+  process.env.DATEX_PASSWORD = "test-password";
+  process.env.VEGMCP_PASS_SOURCE = "datex";
+  delete process.env.BLOB_READ_WRITE_TOKEN;
+  delete process.env.VEGMCP_SOURCE;
+  delete process.env.VEGMCP_DEMO;
+  datex.resetCache();
+  let hold: Promise<void> | undefined;
+  let release = () => {};
+  let calls = 0;
+  t.mock.method(globalThis, "fetch", async (url: string) => {
+    calls++;
+    if (hold) await hold;
+    const body = /GetMountainPassData/.test(url) ? DATA : /GetMountainPassLocations/.test(url) ? LOCATIONS : SITUATIONS;
+    return new Response(body, { status: 200, headers: { "content-type": "application/xml" } });
+  });
+  const first = await datex.getMessages();
+  const before = calls;
+  // Two minutes later Vegvesen is slow: the answer still comes at once, from the last read.
+  datex.ageCacheForTests(120_000);
+  hold = new Promise((r) => (release = () => r()));
+  const second = await datex.getMessages();
+  assert.equal(second, first);
+  await new Promise((r) => setTimeout(r, 20));
+  assert.ok(calls > before, "a new read started");
+  release();
+  hold = undefined;
+  // Once the new read is in, the next answer uses it.
+  await new Promise((r) => setTimeout(r, 20));
+  const third = await datex.getMessages();
+  assert.notEqual(third, first);
+});

@@ -14,7 +14,7 @@ export interface Board {
   fetchedAt?: string;
 }
 
-const TIMEOUT_MS = 4000;
+const TIMEOUT_MS = 6000;
 
 /** Pull the passes out of an MCP tools/call answer (JSON or a one-event stream). Null if it isn't one. */
 export function parseBoard(body: string): Board | null {
