@@ -176,6 +176,12 @@ export async function passStatus(input: { pass?: string; at?: string }, signal?:
       }
       throw new InputError(`Unknown pass "${input.pass}". Call list_mountain_passes to see the names.`);
     }
+    // The pass feed's status for this pass, as the full list and the board show it. Its status is for
+    // now, so a question about another time reads the traffic messages below instead.
+    if (snap.web && !input.at) {
+      const view = passViews(snap, at).find((v) => v.id === p.id);
+      if (view) return { at: at.toISOString(), passes: [view], ...meta(snap) };
+    }
     passes = [p];
   }
   const active = snap.messages.filter((m) => activeAt(m, at));
