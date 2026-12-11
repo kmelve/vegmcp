@@ -27,9 +27,11 @@ Sources, read 11 December 2026:
 
 Why `openWorldHint` is false for the road tools: they only reach one fixed source, Norwegian road status from Statens vegvesen, never the open web or an address the caller picks. OpenAI's guidelines say connectivity alone doesn't make a tool open world. `report_problem` writes a short note to our own Sentry project and nowhere else.
 
-## Decisions for Knut
+## Decisions
 
-### 1. The name
+Knut picked on 11 December 2026: Vegstatus in ChatGPT, `io.github.kmelve/vegmcp` in the registry, GitHub issues for support. The terms of service page is still open.
+
+### 1. The name (decided: Vegstatus in ChatGPT, vegmcp elsewhere)
 
 OpenAI's guidelines say not to append "MCP", "MCP Server" or "Plugin" to a name, and to avoid generic dictionary words. "vegmcp" carries "mcp" inside the word, so a ChatGPT reviewer may read it as appended. The Claude directory and the MCP Registry have no such rule.
 
@@ -39,24 +41,24 @@ OpenAI's guidelines say not to append "MCP", "MCP Server" or "Plugin" to a name,
 | **Vegstatus** in ChatGPT, vegmcp elsewhere | Norwegian for "road status", short, says what it does | Close to a dictionary word, which OpenAI asks to avoid; two names to keep track of |
 | **Fjellvakt** ("mountain watch") in ChatGPT, vegmcp elsewhere | Distinctive, fits the mountain pass focus | Doesn't cover tunnels and road messages; needs a name check before use |
 
-Whatever the name, it must not suggest that the service comes from Statens vegvesen, so no "vegvesen" in it.
+Knut chose **Vegstatus** for ChatGPT and **vegmcp** everywhere else. Whatever the name, it must not suggest that the service comes from Statens vegvesen, so no "vegvesen" in it.
 
-### 2. The registry namespace
+### 2. The registry namespace (decided: `io.github.kmelve/vegmcp`)
 
 The registry name is permanent once published.
 
 - **`io.github.kmelve/vegmcp`** (in server.json now): Knut signs in with GitHub and publishes. Nothing else to set up.
 - **`no.vegmcp/vegmcp`**: ties the listing to the domain Knut owns and doesn't depend on the GitHub username. It needs a DNS TXT record on vegmcp.no and a key pair for `mcp-publisher login dns`. To switch, change `name` in server.json and in web/public/mcp/server-card (a test keeps them equal), and the prefix in the server.json test in test/docs.test.ts.
 
-I suggest the GitHub name to start, since it needs no DNS change.
+Knut chose the GitHub name, since it needs no DNS change.
 
-### 3. Terms of service for ChatGPT
+### 3. Terms of service for ChatGPT (still open)
 
-OpenAI's submission asks for four HTTPS links: website, support, privacy policy and terms of service. vegmcp has the first three. A terms of service page is legal wording Knut should decide on, so it isn't in this pull request. A short one would say the service is free and provided as is, that road data can be out of date and is no substitute for vegvesen.no/trafikk or 175, and that the data belongs to its sources under their licences.
+OpenAI's submission asks for four HTTPS links: website, support, privacy policy and terms of service. vegmcp has the first three. A terms of service page is legal wording Knut should decide on, so it comes as a separate draft for Knut to review before any submission. A short one would say the service is free and provided as is, that road data can be out of date and is no substitute for vegvesen.no/trafikk or 175, and that the data belongs to its sources under their licences.
 
-### 4. A support contact
+### 4. A support contact (decided: GitHub issues)
 
-Both the Claude and ChatGPT forms ask for a support contact. The repo points to GitHub issues (https://github.com/kmelve/vegmcp/issues). If a directory wants an email address, Knut picks which one; it isn't in the repo.
+Both the Claude and ChatGPT forms ask for a support contact. Knut chose GitHub issues: https://github.com/kmelve/vegmcp/issues. If a directory insists on an email address, Knut picks which one; it isn't in the repo.
 
 ### 5. ChatGPT rule 3.5b
 
@@ -122,20 +124,20 @@ Norsk:
 
 OpenAI's limits: display name up to 30 characters, short description up to 30, long description up to 4,000.
 
-- **Display name:** see decision 1.
+- **Display name:** Vegstatus
 - **Short description (30):** Norwegian road and pass status
 - **Norsk kort beskrivelse (30):** Fjelloverganger og tunneler nå
 - **Long description:** the Claude description above, with "Claude" replaced by "ChatGPT". OpenAI asks it to cover the tasks, who it's for and its limits; the last paragraph covers the limits.
 - **Developer name:** Knut Melvær
 - **Category:** the dashboard's closest to travel or navigation.
 - **Website:** https://vegmcp.no/en/
-- **Support:** see decision 4.
+- **Support:** https://github.com/kmelve/vegmcp/issues
 - **Privacy policy:** https://vegmcp.no/en/privacy/ (Norwegian: https://vegmcp.no/personvern/)
-- **Terms of service:** see decision 3.
+- **Terms of service:** see decision 3, still open.
 - **Authentication:** none.
 - **No pricing, no comparisons with other products**, as OpenAI asks.
 
-OpenAI's submission is a ZIP package with a plugin manifest and an MCP config pointing at https://vegmcp.no/mcp. I haven't built it, since its fields depend on the name and the terms page. Once those are settled it's a few small files.
+OpenAI's submission is a ZIP package with a plugin manifest and an MCP config pointing at https://vegmcp.no/mcp. I haven't built it, since it needs the terms page. Once that's settled it's a few small files.
 
 OpenAI also checks the domain: it gives a token, and https://vegmcp.no/.well-known/openai-apps-challenge must return exactly that token as plain text. vercel.ts already serves that path as text/plain; the token goes in web/public/.well-known/openai-apps-challenge, with nothing else in the file.
 
@@ -191,11 +193,10 @@ Nothing below has been done. Each one publishes, verifies or accepts terms, so e
 
 ### MCP Registry
 
-1. Decide the namespace (decision 2). For `no.vegmcp/…`, add the DNS TXT record the registry docs give.
-2. After this pull request is merged, install the publisher: `brew install mcp-publisher`.
-3. From the repo root: `mcp-publisher login github` (or `login dns` for the domain name), then `mcp-publisher publish`.
-4. Check the listing by searching the registry for vegmcp.
-5. When the server changes, bump `version` in package.json and server.json together (a test checks they match) and publish again.
+1. Install the publisher: `brew install mcp-publisher`.
+2. From the repo root: `mcp-publisher login github`, then `mcp-publisher publish`.
+3. Check the listing by searching the registry for vegmcp.
+4. When the server changes, bump `version` in package.json and server.json together (a test checks they match) and publish again.
 
 ### Claude directory
 
@@ -207,7 +208,7 @@ Nothing below has been done. Each one publishes, verifies or accepts terms, so e
 ### ChatGPT app directory
 
 1. Verify identity (individual or business) in the OpenAI Platform organization settings. This is required before submitting. A project with EU data residency can't submit.
-2. Decide the name (decision 1), the terms of service (decision 3) and the support contact (decision 4). Then the plugin package can be built.
+2. Review and approve the terms of service page (decision 3). Then the plugin package can be built.
 3. Get the domain token from OpenAI, add it to web/public/.well-known/openai-apps-challenge and deploy, then run OpenAI's domain check.
 4. Record the demo video from the script above and put it at a public URL.
 5. At platform.openai.com/plugins: upload the package, fill in the listing, the test cases above and the video URL, and add the Norwegian localization.
