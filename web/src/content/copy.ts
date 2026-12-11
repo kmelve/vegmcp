@@ -52,6 +52,9 @@ export type Copy = {
   creditH: string;
   credit: string;
   built: string;
+  /** Footer line on what Sentry gets, linking to the full text on the about page. */
+  measured: string;
+  measuredLink: string;
   /** Footer link to the source code on GitHub. */
   source: string;
   madeBy: string;
@@ -157,6 +160,8 @@ export const copy: Record<Lang, Copy> = {
     creditH: "Data",
     credit: "Data fra Statens vegvesen (vegvesen.no/trafikk i piloten). Kilde: Statens vegvesen. vegmcp er ikke tilknyttet Statens vegvesen.",
     built: "Bygget med eve fra Vercel.",
+    measured: "Vi bruker Sentry til å se feil og hvor raskt verktøyene svarer. Sentry får ikke hva du spør om, hva serveren svarer eller IP-adressen din.",
+    measuredLink: "Hva vi måler",
     source: "Kildekode (MIT)",
     madeBy: "Laget av",
   },
@@ -252,6 +257,8 @@ export const copy: Record<Lang, Copy> = {
     creditH: "Data",
     credit: "Data from Statens vegvesen (vegvesen.no/trafikk during the pilot). Source: Statens vegvesen. vegmcp is not affiliated with Statens vegvesen.",
     built: "Built with eve from Vercel.",
+    measured: "We use Sentry to see errors and how fast the tools answer. Sentry doesn't get what you ask, what the server answers or your IP address.",
+    measuredLink: "What we measure",
     source: "Source code (MIT)",
     madeBy: "Made by",
   },

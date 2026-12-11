@@ -1,6 +1,6 @@
 import type { Lang } from "./copy";
 
-type Section = { h: string; p: string[]; list?: [string, string][] };
+type Section = { h: string; id?: string; p: string[]; list?: [string, string][] };
 export type About = {
   title: string;
   description: string;
@@ -64,8 +64,9 @@ export const about: Record<Lang, About> = {
       },
       {
         h: "Hva vi måler",
+        id: "maling",
         p: [
-          "MCP-endepunktet bruker [Sentry](https://sentry.io/) til å telle hvilke verktøy som kalles, hvor lang tid de tar og hvilke som feiler. Det lagrer ikke hva assistenten spør om eller hva serveren svarer, og heller ikke IP-adresser.",
+          "MCP-endepunktet bruker [Sentry](https://sentry.io/) for å holde tjenesten i gang: hvilke verktøy som kalles, hvor lang tid de tar, hvilke som feiler, og feilmeldingen når noe går galt hos oss. Vi ser også hvilken app som spør, ut fra navnet og versjonen appen sender. Sentry får ikke hva assistenten spør om, hva serveren svarer, IP-adresser, informasjonskapsler eller andre opplysninger fra forespørselen.",
           "Feiler et verktøy hos oss, kan assistenten melde fra med verktøyet report_problem: en kort beskrivelse av hva den prøvde og hva som gikk galt. Nettsiden bruker Vercel Web Analytics, uten informasjonskapsler.",
         ],
       },
@@ -133,8 +134,9 @@ export const about: Record<Lang, About> = {
       },
       {
         h: "What we measure",
+        id: "measure",
         p: [
-          "The MCP endpoint uses [Sentry](https://sentry.io/) to count which tools are called, how long they take and which fail. It doesn't keep what your assistant asks or what the server answers, nor IP addresses.",
+          "The MCP endpoint uses [Sentry](https://sentry.io/) to keep the service working: which tools are called, how long they take, which fail, and the error when something breaks on our side. We also see which app is calling, from the name and version the app sends. Sentry doesn't get what your assistant asks, what the server answers, IP addresses, cookies or anything else from the request.",
           "If a tool fails on our side, the assistant can say so with the report_problem tool: a short note on what it tried and what went wrong. The website uses Vercel Web Analytics, without cookies.",
         ],
       },
