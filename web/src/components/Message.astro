@@ -1,0 +1,10 @@
+---
+// One Vegvesen message: each "|" part on its own line, addresses on vegvesen.no as short links
+// (lib/board.ts messageParts). The words stay as Vegvesen wrote them.
+import { messageParts } from "../lib/board";
+interface Props { text: string; tag?: "p" | "span"; class?: string }
+const { text, tag = "span", class: cls = "msg" } = Astro.props;
+const Tag = tag;
+const lines = messageParts(text);
+---
+<Tag class={cls} lang="nb">{lines.map((line, i) => <Fragment>{i > 0 && <br />}{line.map((p) => ("href" in p ? <a href={p.href} title={p.href} rel="noopener">{p.label}</a> : p.text))}</Fragment>)}</Tag>

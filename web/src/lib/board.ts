@@ -152,3 +152,44 @@ export function roadClass(base: string, road: string): string {
 export function messageLines(text: string): string {
   return text.split("|").map((part) => part.trim()).filter(Boolean).join("\n");
 }
+
+/** A piece of one message line: plain text, or a link to a page on vegvesen.no. */
+export type MessagePart = { text: string } | { href: string; label: string };
+
+const URL_IN_TEXT = /https?:\/\/[^\s|<>"]+/g;
+const LINK_LABEL_MAX = 32;
+
+/**
+ * The lines of a message, as messageLines splits them, with each https address on vegvesen.no
+ * turned into a short link ("vegvesen.no/vegprosjekter/riksv…") that keeps the full address as
+ * its target. A long bare address would otherwise be the widest thing on a phone. Other
+ * addresses stay as plain text, and every other word stays as Vegvesen wrote it.
+ * The page script in Page.astro repeats this rule for rows it builds in the browser.
+ */
+export function messageParts(text: string): MessagePart[][] {
+  return messageLines(text).split("\n").map((line) => {
+    const parts: MessagePart[] = [];
+    let last = 0;
+    for (const m of line.matchAll(URL_IN_TEXT)) {
+      const raw = m[0].replace(/[.,;:!?)\]]+$/, "");
+      const start = m.index ?? 0;
+      const link = vegvesenLink(raw);
+      if (!link) continue;
+      if (start > last) parts.push({ text: line.slice(last, start) });
+      parts.push(link);
+      last = start + raw.length;
+    }
+    if (last < line.length) parts.push({ text: line.slice(last) });
+    return parts;
+  });
+}
+
+function vegvesenLink(raw: string): { href: string; label: string } | null {
+  let u: URL;
+  try { u = new URL(raw); } catch { return null; }
+  const host = u.hostname.toLowerCase();
+  if (u.protocol !== "https:" || u.username || u.password || u.port) return null;
+  if (host !== "vegvesen.no" && !host.endsWith(".vegvesen.no")) return null;
+  const full = (host.replace(/^www\./, "") + u.pathname).replace(/\/$/, "");
+  return { href: u.href, label: full.length > LINK_LABEL_MAX ? `${full.slice(0, LINK_LABEL_MAX - 1)}…` : full };
+}
