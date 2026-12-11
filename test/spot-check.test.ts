@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { checkValidityText, compareFeedToSite, inTextWindows, textWindows } from "../agent/lib/spot-check";
+import { checkInStatus, checkValidityText, compareFeedToSite, inTextWindows, textWindows } from "../agent/lib/spot-check";
 import type { RoadMessage } from "../agent/lib/situations";
 import type { WebPass } from "../agent/lib/web-source";
 
@@ -78,4 +78,13 @@ test("an unbroken span in the text counts as in force, at any hour", () => {
   assert.equal(inTextWindows(ws, new Date("2026-12-11T15:53:00Z")), true); // Friday 16:53 in Oslo
   assert.equal(inTextWindows(ws, new Date("2026-12-31T15:30:00Z")), false); // 16:30 in Oslo, after the end
   assert.equal(inTextWindows(ws, new Date("2026-10-26T05:30:00Z")), false); // 06:30 in Oslo, before the start
+});
+
+test("the check-in is ok only when both checks ran", () => {
+  const run = { findings: [], compared: { feed: 91, messages: 40 }, skipped: [] as Array<"feed_vs_site" | "validity_clock"> };
+  assert.equal(checkInStatus(run), "ok");
+  // Disagreements are findings of their own, not a failed run.
+  assert.equal(checkInStatus({ ...run, findings: [{ check: "feed_vs_site", key: "1", name: "Hemsedalsfjellet", ours: "open", theirs: "closed" }] }), "ok");
+  assert.equal(checkInStatus({ ...run, skipped: ["validity_clock"] }), "error");
+  assert.equal(checkInStatus(null), "error");
 });
