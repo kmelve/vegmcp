@@ -7,14 +7,21 @@
 // doesn't move. It runs only while the hero is on screen and the tab is visible. With
 // reduced motion it draws one still frame. Without JavaScript the SVG's still flakes stay.
 
-interface Flake { x: number; y: number; r: number; depth: number; phase: number; wx: number; wy: number }
+interface Flake { x: number; y: number; r: number; depth: number; phase: number; wx: number; wy: number; drop: boolean }
+
+/** What falls, how much (0 to 1) and how hard the wind blows (m/s). The front page uses the defaults. */
+export interface PrecipOptions { kind?: "snow" | "rain" | "sleet"; amount?: number; windMs?: number }
 
 const WIND_RADIUS = 110;
 const MAX_FLAKES = 260;
 
-export function startSnow(canvas: HTMLCanvasElement, area: HTMLElement) {
+export function startSnow(canvas: HTMLCanvasElement, area: HTMLElement, opts: PrecipOptions = {}) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
+  const kind = opts.kind ?? "snow";
+  const amount = Math.max(0.1, Math.min(1, opts.amount ?? 1));
+  // 3 m/s is the front page's gentle drift; a storm lays the flakes almost flat.
+  const gust = 0.4 + Math.min(25, opts.windMs ?? 3) / 5;
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let w = 0;
   let h = 0;
@@ -23,7 +30,8 @@ export function startSnow(canvas: HTMLCanvasElement, area: HTMLElement) {
 
   const flake = (y = Math.random() * h): Flake => {
     const depth = Math.random();
-    return { x: Math.random() * w, y, r: 0.8 + depth * 2.2, depth, phase: Math.random() * Math.PI * 2, wx: 0, wy: 0 };
+    const drop = kind === "rain" || (kind === "sleet" && Math.random() < 0.5);
+    return { x: Math.random() * w, y, r: 0.8 + depth * 2.2, depth, phase: Math.random() * Math.PI * 2, wx: 0, wy: 0, drop };
   };
 
   const resize = () => {
@@ -35,7 +43,7 @@ export function startSnow(canvas: HTMLCanvasElement, area: HTMLElement) {
     canvas.height = Math.round(h * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     // About one flake per 1,600 square pixels: a phone gets a few dozen, a wide screen a few hundred.
-    const count = Math.min(MAX_FLAKES, Math.round((w * h) / 1600));
+    const count = Math.min(MAX_FLAKES, Math.round(((w * h) / 1600) * amount));
     flakes = flakes.filter((f) => f.x <= w && f.y <= h).slice(0, count);
     while (flakes.length < count) flakes.push(flake());
   };
@@ -43,9 +51,22 @@ export function startSnow(canvas: HTMLCanvasElement, area: HTMLElement) {
   const draw = () => {
     ctx.clearRect(0, 0, w, h);
     ctx.fillStyle = "#ffffff";
+    ctx.strokeStyle = "#e7f1fb";
+    ctx.lineCap = "round";
     for (const f of flakes) {
       ctx.globalAlpha = 0.55 + f.depth * 0.4;
       ctx.beginPath();
+      if (f.drop) {
+        // A raindrop is a short streak along its path.
+        const len = 6 + f.depth * 10;
+        const lean = (-(8 + f.depth * 10) * gust * 3 + f.wx) / (260 + f.depth * 200);
+        ctx.globalAlpha = 0.3 + f.depth * 0.35;
+        ctx.lineWidth = 0.8 + f.depth * 0.8;
+        ctx.moveTo(f.x, f.y);
+        ctx.lineTo(f.x - lean * len, f.y - len);
+        ctx.stroke();
+        continue;
+      }
       ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
       ctx.fill();
     }
@@ -70,8 +91,9 @@ export function startSnow(canvas: HTMLCanvasElement, area: HTMLElement) {
       }
       f.wx *= calm;
       f.wy *= calm;
-      const fall = 14 + f.depth * 34;
-      f.x += (-8 - f.depth * 10 + Math.sin(t / 1000 + f.phase) * 6 + f.wx) * dt;
+      const fall = f.drop ? 260 + f.depth * 200 : 14 + f.depth * 34;
+      const drift = (-8 - f.depth * 10) * gust * (f.drop ? 3 : 1);
+      f.x += (drift + (f.drop ? 0 : Math.sin(t / 1000 + f.phase) * 6) + f.wx) * dt;
       f.y += (fall + f.wy) * dt;
       if (f.y > h + 4) Object.assign(f, flake(-4));
       else if (f.y < -40) f.y = h + 4;

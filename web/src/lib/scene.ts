@@ -1,0 +1,72 @@
+// What the hero scene on a pass or tunnel page shows: the road from its status, the sky and the
+// falling snow or rain from MET Norway's forecast for the next hour. Pure, so it can be tested
+// alone; components/RoadScene.astro draws it and scripts/snow.ts moves the precipitation.
+
+import type { Weather } from "./weather";
+
+export type Traffic = "flowing" | "slow" | "convoy" | "stopped" | "none";
+export type Precip = "snow" | "rain" | "sleet" | "none";
+
+export interface Scene {
+  /** open: cars both ways; caution: fewer and slower; convoy: a plow leads; stopped: a queue at the barrier; none: an empty road. */
+  traffic: Traffic;
+  /** A lowered barrier with a blinking red light, at the start of the pass or the tunnel mouth. */
+  barrier: boolean;
+  /** A warning triangle by the road (open, with a warning). */
+  warning: boolean;
+  /** Snow drifted over the road: closed for the winter. */
+  roadBuried: boolean;
+  /** Snow on the ground rather than bare hillside. */
+  snowyGround: boolean;
+  precip: Precip;
+  /** 0 to 1: how much falls. */
+  intensity: number;
+  /** Wind in m/s, capped at 25: how far the flakes and drops lean. */
+  wind: number;
+  /** 0 clear, 1 some clouds, 2 overcast. */
+  clouds: 0 | 1 | 2;
+  fog: boolean;
+  dark: boolean;
+  /** A sun (day) or a moon (dark) when the sky is mostly clear. */
+  lamp: "sun" | "moon" | null;
+}
+
+const TRAFFIC: Record<string, Traffic> = {
+  open: "flowing",
+  caution: "slow",
+  convoy: "convoy",
+  intermittent_closures: "stopped",
+  closed: "stopped",
+  winter_closed: "none",
+};
+
+/** The scene for a pass or tunnel in a given state and weather. month is 1 to 12, in Oslo. */
+export function sceneFor(kind: "pass" | "tunnel", state: string, w: Weather | null, month: number): Scene {
+  const traffic = TRAFFIC[state] ?? "none";
+  const precip: Precip = w && (w.sky === "snow" || w.sky === "rain" || w.sky === "sleet") ? w.sky : "none";
+  const mm = w?.precipMm ?? 0;
+  const intensity = precip === "none" ? 0 : Math.min(1, 0.25 + mm / 3);
+  const winter = month >= 11 || month <= 4;
+  const cold = w?.tempC != null ? w.tempC <= 1 : winter;
+  const clouds: 0 | 1 | 2 = !w
+    ? 1
+    : w.sky === "clear"
+      ? (w.symbol.startsWith("fair") ? 1 : 0)
+      : w.sky === "cloudy" && w.symbol.startsWith("partlycloudy")
+        ? 1
+        : 2;
+  return {
+    traffic,
+    barrier: state === "closed" || state === "winter_closed" || state === "intermittent_closures",
+    warning: state === "caution",
+    roadBuried: state === "winter_closed" && kind === "pass",
+    snowyGround: state === "winter_closed" || precip === "snow" || precip === "sleet" || (kind === "pass" ? cold || winter : cold),
+    precip,
+    intensity,
+    wind: Math.min(25, Math.max(0, w?.windMs ?? 3)),
+    clouds,
+    fog: w?.sky === "fog",
+    dark: w?.dark ?? false,
+    lamp: clouds < 2 && w ? (w.dark ? "moon" : "sun") : null,
+  };
+}

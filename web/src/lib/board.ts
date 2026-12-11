@@ -72,6 +72,57 @@ export async function loadBoard(origin: URL): Promise<Board | null> {
   }
 }
 
+/** Where a pass or tunnel is and its status, as /mcp has it now. */
+export interface LiveItem {
+  state: string;
+  lat?: number;
+  lon?: number;
+}
+
+/** One pass or tunnel out of a tools/call answer, matched on name and road. Null if it isn't there. */
+export function parseItem(body: string, kind: "pass" | "tunnel", name: string, road: string): LiveItem | null {
+  try {
+    const line = body.split("\n").find((l) => l.startsWith("data:"));
+    const msg = JSON.parse(line ? line.slice(5) : body);
+    const res = msg?.result;
+    if (!res || res.isError) return null;
+    const data = res.structuredContent ?? JSON.parse(res.content?.[0]?.text ?? "{}");
+    const rows: { name?: string; road?: string; state?: string; lat?: number; lon?: number }[] = (kind === "pass" ? data.passes : data.tunnels) ?? [];
+    const plain = (n: unknown) => String(n ?? "").replace(/ \(.*\)$/, "").toLowerCase();
+    const hit = rows.find((r) => plain(r.name) === name.toLowerCase() && r.road === road) ?? rows.find((r) => plain(r.name) === name.toLowerCase());
+    if (!hit || typeof hit.state !== "string") return null;
+    const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
+    return { state: hit.state, lat: num(hit.lat), lon: num(hit.lon) };
+  } catch {
+    return null;
+  }
+}
+
+/** A pass or tunnel from this deployment's own /mcp, the same call an assistant makes. Null when it doesn't answer in time. */
+export async function loadItem(origin: URL, kind: "pass" | "tunnel", name: string, road: string, timeoutMs = 3000): Promise<LiveItem | null> {
+  try {
+    const r = await fetch(new URL("/mcp", origin), {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        accept: "application/json, text/event-stream",
+        "user-agent": "vegmcp-web (road page)",
+      },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 1,
+        method: "tools/call",
+        params: kind === "pass" ? { name: "mountain_pass_status", arguments: { pass: name } } : { name: "tunnel_status", arguments: { tunnel: name } },
+      }),
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    if (!r.ok) return null;
+    return parseItem(await r.text(), kind, name, road);
+  } catch {
+    return null;
+  }
+}
+
 export function readTime(iso: string, lang: "nb" | "en"): string {
   return new Date(iso).toLocaleTimeString(lang === "nb" ? "nb-NO" : "en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Oslo" });
 }

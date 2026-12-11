@@ -1,4 +1,31 @@
 import type { Kind } from "../lib/roads";
+import type { Weather } from "../lib/weather";
+
+// MET's symbol codes in plain words: what falls (or doesn't), and how hard.
+const skyWords = {
+  nb: { clear: "klart", fair: "lettskyet", partlycloudy: "delvis skyet", cloudy: "skyet", fog: "tåke", rain: "regn", sleet: "sludd", snow: "snø" },
+  en: { clear: "clear", fair: "mostly clear", partlycloudy: "partly cloudy", cloudy: "cloudy", fog: "fog", rain: "rain", sleet: "sleet", snow: "snow" },
+};
+function skyText(lang: "nb" | "en", w: Weather): string {
+  const words = skyWords[lang];
+  const base = w.symbol.replace(/_(day|night|polartwilight)$/, "");
+  const what = base === "fair" || base === "partlycloudy" ? words[base] : base === "clearsky" ? words.clear : words[w.sky];
+  const showers = base.includes("showers");
+  const strength = base.startsWith("light") ? (lang === "nb" ? "lett " : "light ") : base.startsWith("heavy") ? (lang === "nb" ? "kraftig " : "heavy ") : "";
+  const kind = showers ? (lang === "nb" ? `${what}byger` : `${what} showers`) : what;
+  const thunder = w.thunder ? (lang === "nb" ? " og torden" : " and thunder") : "";
+  return `${strength}${kind}${thunder}`;
+}
+const num = (n: number, lang: "nb" | "en") => n.toLocaleString(lang === "nb" ? "nb-NO" : "en-GB", { maximumFractionDigits: 0 }).replace("-", "−");
+function weatherLine(lang: "nb" | "en", name: string, w: Weather): string {
+  const parts = [skyText(lang, w)];
+  if (w.tempC != null) parts.push(`${num(w.tempC, lang)} °C`);
+  if (w.windMs != null) parts.push(lang === "nb" ? `vind ${num(w.windMs, lang)} m/s` : `wind ${num(w.windMs, lang)} m/s`);
+  const list = parts.join(", ");
+  return lang === "nb"
+    ? `Været ved ${name} neste time: ${list}.`
+    : `Weather at ${name} for the next hour: ${list}.`;
+}
 
 export const roadCopy = {
   nb: {
@@ -29,6 +56,8 @@ export const roadCopy = {
     empty: "Historikken er ikke i gang ennå. Prøv igjen om litt.",
     boardMore: "Historikk for alle fjelloverganger",
     boardTunnels: "og alle tunneler",
+    weather: (name: string, w: Weather) => weatherLine("nb", name, w),
+    weatherCredit: "Været i bildet er varselet for neste time fra",
   },
   en: {
     kindName: { pass: "mountain pass", tunnel: "tunnel" } as Record<Kind, string>,
@@ -58,5 +87,7 @@ export const roadCopy = {
     empty: "The history hasn't started yet. Try again shortly.",
     boardMore: "History for every mountain pass",
     boardTunnels: "and every tunnel",
+    weather: (name: string, w: Weather) => weatherLine("en", name, w),
+    weatherCredit: "The weather in the picture is the next-hour forecast from",
   },
 };
