@@ -20,4 +20,24 @@
     <xhtml:link rel="alternate" hreflang="nb" href="https://vegmcp.no/om/" />
     <xhtml:link rel="alternate" hreflang="en" href="https://vegmcp.no/en/about/" />
   </url>
+  <url>
+    <loc>https://vegmcp.no/fjell/</loc>
+    <xhtml:link rel="alternate" hreflang="nb" href="https://vegmcp.no/fjell/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://vegmcp.no/en/pass/" />
+  </url>
+  <url>
+    <loc>https://vegmcp.no/en/pass/</loc>
+    <xhtml:link rel="alternate" hreflang="nb" href="https://vegmcp.no/fjell/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://vegmcp.no/en/pass/" />
+  </url>
+  <url>
+    <loc>https://vegmcp.no/tunnel/</loc>
+    <xhtml:link rel="alternate" hreflang="nb" href="https://vegmcp.no/tunnel/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://vegmcp.no/en/tunnel/" />
+  </url>
+  <url>
+    <loc>https://vegmcp.no/en/tunnel/</loc>
+    <xhtml:link rel="alternate" hreflang="nb" href="https://vegmcp.no/tunnel/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://vegmcp.no/en/tunnel/" />
+  </url>
 </urlset>

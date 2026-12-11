@@ -9,12 +9,13 @@
 
 ## Tools
 
-- mountain_pass_status: status for mountain passes (open, convoy driving, closed for periods, closed, closed for the winter)
+- mountain_pass_status: status for about 90 mountain passes (open, convoy driving, closed for periods, closed, closed for the winter), with Statens vegvesen's 6-hour forecast where there is one
 - trip_check: checks the roads on a planned trip for the hours you drive
 - road_messages: traffic messages by road number, type, time or area
 - list_mountain_passes: the passes tracked, with road number and region
 - pass_changes: what changed since a cursor from an earlier call
 - tunnel_status: status for the road tunnels vegvesen.no lists (about 40, such as Oslofjordtunnelen)
+- report_problem: report a tool that failed, was missing something or was unclear
 
 ## Map view and WebMCP
 
@@ -33,3 +34,5 @@
 - [English](https://vegmcp.no/en/)
 - [Om vegmcp](https://vegmcp.no/om/)
 - [About vegmcp](https://vegmcp.no/en/about/)
+- [Fjelloverganger](https://vegmcp.no/fjell/) and [Mountain passes](https://vegmcp.no/en/pass/): a page per pass with its status history
+- [Tunneler](https://vegmcp.no/tunnel/) and [Tunnels](https://vegmcp.no/en/tunnel/): a page per tunnel with its status history
