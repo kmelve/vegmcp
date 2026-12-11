@@ -150,6 +150,17 @@ async function loadPilot(): Promise<Snapshot> {
   };
 }
 
+/** The pilot's own read of vegvesen.no, for the spot checks (agent/lib/spot-check.ts); null when it has none fresh. */
+export async function loadSitePasses(): Promise<{ passes: NonNullable<Snapshot["web"]>["passes"]; fetchedAt: number } | null> {
+  try {
+    const s = await loadPilot();
+    return s.web ? { passes: s.web.passes, fetchedAt: s.fetchedAt } : null;
+  } catch (e) {
+    if (e instanceof PilotUnavailableError) return null;
+    throw e;
+  }
+}
+
 let datexCache: { at: number; messages: RoadMessage[] } | undefined;
 let datexInflight: Promise<RoadMessage[]> | undefined;
 
