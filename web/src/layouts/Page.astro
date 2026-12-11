@@ -1,8 +1,9 @@
 ---
+import Message from "../components/Message.astro";
 import { copy, REPO_URL, AUTHOR, PASS_NAMES, type Lang } from "../content/copy";
 import WebMcp from "../components/WebMcp.astro";
 import SiteHeader from "../components/SiteHeader.astro";
-import { loadBoard, messageLines, publicOrigin, readTime, roadClass } from "../lib/board";
+import { loadBoard, publicOrigin, readTime, roadClass } from "../lib/board";
 import { about, ABOUT_PATH } from "../content/about";
 import { PRIVACY_PATH, privacy } from "../content/privacy";
 import { TERMS_PATH, terms } from "../content/terms";
@@ -278,7 +279,7 @@ const snowNear = flakes(55, 1.6, 2.8);
                   <li data-key={p.name}>
                     <span><a class="name" href={`${ROAD_PATH[lang].pass}${slugify(p.name)}`}>{p.name}</a><span class={roadClass("road", p.road)}>{p.road}</span></span>
                     <span class={`state s-${stateOf(p.state)}`}>{t.board.states[stateOf(p.state)]}</span>
-                    {p.text && stateOf(p.state) !== "open" && <span class="text msg" lang="nb">{messageLines(p.text)}</span>}
+                    {p.text && stateOf(p.state) !== "open" && <Message class="text msg" text={p.text} />}
                   </li>
                 ))
               : <li class="empty">{t.board.loading}</li>}
@@ -492,6 +493,28 @@ const snowNear = flakes(55, 1.6, 2.8);
         // Live board: the same mountain_pass_status call an assistant makes, from the last pilot read.
         const board = document.getElementById("board");
         const stamp = document.getElementById("stamp");
+        // Same rule as messageParts in lib/board.ts: one line per "|" part, and https addresses on
+        // vegvesen.no as short links that keep the full address as their target.
+        const messageInto = (box, text) => {
+          text.split("|").map((x) => x.trim()).filter(Boolean).forEach((line, i) => {
+            if (i > 0) box.append(document.createElement("br"));
+            let last = 0;
+            for (const m of line.matchAll(/https?:\/\/[^\s|<>"]+/g)) {
+              const raw = m[0].replace(/[.,;:!?)\]]+$/, "");
+              let u; try { u = new URL(raw); } catch { continue; }
+              const host = u.hostname.toLowerCase();
+              if (u.protocol !== "https:" || u.username || u.password || u.port || !(host === "vegvesen.no" || host.endsWith(".vegvesen.no"))) continue;
+              if (m.index > last) box.append(line.slice(last, m.index));
+              const full = (host.replace(/^www\./, "") + u.pathname).replace(/\/$/, "");
+              const a = document.createElement("a");
+              a.href = u.href; a.title = u.href; a.rel = "noopener";
+              a.textContent = full.length > 32 ? full.slice(0, 31) + "…" : full;
+              box.append(a);
+              last = m.index + raw.length;
+            }
+            if (last < line.length) box.append(line.slice(last));
+          });
+        };
         const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
         const checking = document.getElementById("checking");
         const fail = () => {
@@ -529,7 +552,7 @@ const snowNear = flakes(55, 1.6, 2.8);
               const state = p.state in b.states ? p.state : "unknown";
               li.append(head, el("span", `state s-${state}`, b.states[state]));
               const text = (p.messages ?? []).map((m) => m.text).filter(Boolean)[0];
-              if (text && state !== "open") { const tx = el("span", "text msg", text.split("|").map((x) => x.trim()).filter(Boolean).join("\n")); tx.lang = "nb"; li.append(tx); }
+              if (text && state !== "open") { const tx = el("span", "text msg"); tx.lang = "nb"; messageInto(tx, text); li.append(tx); }
               return li;
             });
             // Same passes as on the page: swap each row where it stands. Otherwise redraw.

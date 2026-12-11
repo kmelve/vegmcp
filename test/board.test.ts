@@ -96,3 +96,21 @@ test("each part of a Vegvesen message gets its own line, words unchanged", () =>
   assert.equal(b.messageLines("Åpen. Vegarbeid.|Manuell dirigering."), "Åpen. Vegarbeid.\nManuell dirigering.");
   assert.equal(b.messageLines("Stengt."), "Stengt.");
 });
+
+test("messageParts turns addresses on vegvesen.no into short links and keeps every other word", () => {
+  const url = "https://www.vegvesen.no/vegprosjekter/riksveg/rv52hemsedalsfjellet/nyhetsarkiv/stengt";
+  const lines = b.messageParts(`Åpningstider|Mer info: ${url}.|Se https://example.com/lang/adresse`);
+  assert.equal(lines.length, 3);
+  assert.deepEqual(lines[0], [{ text: "Åpningstider" }]);
+  assert.deepEqual(lines[1][0], { text: "Mer info: " });
+  const link = lines[1][1] as { href: string; label: string };
+  assert.equal(link.href, url);
+  assert.ok(link.label.length <= 32 && link.label.startsWith("vegvesen.no/vegprosjekter/") && link.label.endsWith("…"));
+  assert.deepEqual(lines[1][2], { text: "." });
+  assert.deepEqual(lines[2], [{ text: "Se https://example.com/lang/adresse" }]);
+  // Only https on vegvesen.no itself becomes a link.
+  for (const other of ["http://www.vegvesen.no/x", "https://vegvesen.no.example.com/x", "https://evilvegvesen.no/x"]) {
+    assert.deepEqual(b.messageParts(other), [[{ text: other }]]);
+  }
+  assert.deepEqual(b.messageParts("https://vegvesen.no/trafikk"), [[{ href: "https://vegvesen.no/trafikk", label: "vegvesen.no/trafikk" }]]);
+});

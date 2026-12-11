@@ -1,12 +1,14 @@
 // Layout check for phones and tablets: opens each kind of page at 360, 390 and 768 px wide
-// and fails if anything pokes out past the side of the screen, if a header link or the pilot
+// and fails if anything, or any text, pokes out past the side of the screen, if a header link or the pilot
 // badge breaks onto a second line, if the header's two halves land on separate rows, or if a
 // header link is shorter than a 44 px tap target.
 //
 //   BASE_URL=http://localhost:4321 node scripts/check-layout.mjs
 //
 // In CI it runs against `astro dev` with VEGMCP_WEB_FIXTURES=1, so the pass and tunnel pages
-// have made-up rows to show (web/src/lib/roads.ts). Needs Playwright's Chromium:
+// have made-up rows to show (web/src/lib/roads.ts). Their messages include a long bare address
+// and long compound words, as real Vegvesen messages do, so the front page board and the pass
+// and tunnel pages are checked with them. Needs Playwright's Chromium:
 // `npx playwright install chromium`.
 import { chromium } from "playwright";
 
@@ -19,7 +21,7 @@ const PAGES = [
   "/vilkar/", "/en/terms/",
   "/fjell/", "/en/pass/",
   "/fjell/kvalsund-bru-hammerfest", "/en/pass/kvalsund-bru-hammerfest",
-  "/fjell/hemsedalsfjellet", "/en/pass/sognefjellet",
+  "/fjell/hemsedalsfjellet", "/en/pass/sognefjellet", "/fjell/haukelifjell",
   "/tunnel/", "/en/tunnel/",
   "/tunnel/oslofjordtunnelen", "/en/tunnel/laerdalstunnelen",
 ];
@@ -65,6 +67,26 @@ function inspect(tap) {
       for (; p; p = p.parentElement) if (seen.has(p)) { parentReported = true; break; }
       seen.add(el);
       if (!parentReported) problems.push(`${name(el)} reaches past the screen (${Math.round(r.left)}..${Math.round(r.right)} of ${vw} px)`);
+    }
+  }
+
+  // 1b. No text runs past the screen. A long address or word can overflow its box while the box
+  // itself stays inside the screen, so check 1 alone misses it; phones then scroll sideways.
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  const textReported = new Set();
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const host = node.parentElement;
+    if (!host || !node.textContent.trim() || textReported.has(host) || seen.has(host)) continue;
+    const s = getComputedStyle(host);
+    if (s.display === "none" || s.visibility === "hidden" || s.position === "fixed" || s.overflowX !== "visible" || clipped(host)) continue;
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    for (const r of range.getClientRects()) {
+      if (r.width > 0 && (r.right > vw + 1 || r.left < -1)) {
+        textReported.add(host);
+        problems.push(`text in ${name(host)} runs past the screen (${Math.round(r.left)}..${Math.round(r.right)} of ${vw} px)`);
+        break;
+      }
     }
   }
 
