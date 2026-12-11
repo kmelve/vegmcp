@@ -46,7 +46,7 @@ export const about: Record<Lang, About> = {
         h: "Varsler når status endrer seg",
         p: [
           "Endepunktet støtter også [MCP Events](https://modelcontextprotocol.io/seps/3415-events-extension), en utvidelse av MCP som fortsatt er i beta. Med den kan en assistent eller app abonnere på når en fjellovergang eller tunnel endrer status, for eksempel bare stenginger og kolonnekjøring på Haukelifjell, i stedet for å spørre om og om igjen.",
-          "Hendelsene heter pass.status_changed og tunnel.status_changed. De leveres ved at klienten spør (poll), ikke ved push eller webhook, og bygger på historikken vi lagrer hvert 15. minutt, så en endring kan komme inntil et kvarter etter at den skjedde. Hver hendelse sier hvilken fjellovergang eller tunnel det gjelder, status før og etter, og at kilden er Statens vegvesen. Meldingsteksten får du fra statusverktøyene. Få assistenter støtter MCP Events ennå. De andre kan bruke pass_changes.",
+          "Hendelsene heter pass.status_changed og tunnel.status_changed. De leveres enten ved at klienten spør (poll), eller som webhook til en adresse klienten oppgir, slik ChatGPT gjør. Begge bygger på historikken vi lagrer hvert 15. minutt, så en endring kan komme inntil et kvarter etter at den skjedde. Hver hendelse sier hvilken fjellovergang eller tunnel det gjelder, status før og etter, og at kilden er Statens vegvesen. Meldingsteksten får du fra statusverktøyene. Få assistenter støtter MCP Events ennå. De andre kan bruke pass_changes. For webhook lagrer vi adressen og signeringsnøkkelen klienten gir oss, og sletter dem når abonnementet avsluttes eller går ut, etter høyst en uke uten fornyelse.",
         ],
       },
       {
@@ -125,7 +125,7 @@ export const about: Record<Lang, About> = {
         h: "Alerts when the status changes",
         p: [
           "The endpoint also supports [MCP Events](https://modelcontextprotocol.io/seps/3415-events-extension), an MCP extension that is still in beta. With it, an assistant or app can subscribe to a mountain pass or tunnel changing status, for example only closures and convoy driving on Haukelifjell, instead of asking again and again.",
-          "The events are pass.status_changed and tunnel.status_changed. They are delivered when the client asks (poll), not by push or webhook, and come from the history we log every 15 minutes, so a change can arrive up to a quarter of an hour after it happened. Each event names the pass or tunnel, its status before and after, and Statens vegvesen as the source. The message text comes from the status tools. Few assistants support MCP Events yet; the others can use pass_changes.",
+          "The events are pass.status_changed and tunnel.status_changed. They are delivered either when the client asks (poll), or as a webhook to an address the client gives, as ChatGPT does. Both come from the history we log every 15 minutes, so a change can arrive up to a quarter of an hour after it happened. Each event names the pass or tunnel, its status before and after, and Statens vegvesen as the source. The message text comes from the status tools. Few assistants support MCP Events yet; the others can use pass_changes. For webhooks we store the address and signing key the client gives us, and delete them when the subscription ends or runs out, after at most a week without a refresh.",
         ],
       },
       {

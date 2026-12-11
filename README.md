@@ -49,11 +49,14 @@ The site turns this into a page per pass and tunnel: `/fjell/<slug>/` and `/tunn
 
 ## Events
 
-The endpoint offers the [MCP Events extension](https://modelcontextprotocol.io/seps/3415-events-extension) (`io.modelcontextprotocol/events`, beta) when `DATABASE_URL` is set, and says so in `capabilities.extensions` in the `initialize` result.
+The endpoint offers the [MCP Events extension](https://modelcontextprotocol.io/seps/3415-events-extension) (`io.modelcontextprotocol/events`, beta) when `DATABASE_URL` is set, and says so in the `initialize` result, both as `capabilities.extensions["io.modelcontextprotocol/events"]` and as the top-level `capabilities.events` that ChatGPT looks for.
 
 - `events/list` lists `pass.status_changed` and `tunnel.status_changed`.
 - `events/poll` takes `name`, `cursor` (`null` starts from now), optional `maxEvents` (default 50, at most 100) and `maxAgeMs`, and `arguments` with `passes` or `tunnels` (ids or names, at most 30) and `states` (such as `["closed", "convoy"]`). It answers with the status changes after the cursor and `nextPollMs` of five minutes.
-- Only poll delivery: `events/stream`, `events/subscribe` and `events/unsubscribe` answer `-32026` (Unsupported).
+- Webhook delivery (what ChatGPT uses): `events/subscribe` takes `name`, `arguments`, `delivery` (`mode: "webhook"`, an https `url` and a `whsec_` `secret`), `cursor` and `ttlMs`. Before storing the subscription, the server sends the callback a signed `{"type":"verification","challenge":…}` and needs the challenge echoed back (a failure answers `-32015` with `data.reason`). The grant is 24 hours by default, at least an hour and at most a week. The 15-minute history job then POSTs each new matching change, one event per request, signed with [Standard Webhooks](https://www.standardwebhooks.com/) (`webhook-id`, `webhook-timestamp`, `webhook-signature`, `X-MCP-Subscription-Id`). A failed send is tried three times in the run and again in the next runs; after an hour the event is skipped, after six hours the subscription is dropped, and `410` drops it at once. `events/unsubscribe` takes the same `name`, `arguments` and `delivery.url`. Code: `agent/lib/webhooks.ts`, tables `event_subscriptions` and `webhook_verifications`.
+- Callbacks must be https on port 443 at a public address. The address is checked again when each request connects, and redirects are never followed.
+- vegmcp has no sign-in, so every caller counts as the same principal. The spec asks for an authenticated principal for webhooks, so that nobody can end someone else's subscription by guessing its URL; ChatGPT's callback URLs are long and random, and the verification handshake stops anyone pointing our requests at an address that didn't ask for them.
+- `events/stream` (push) answers `-32026` (Unsupported).
 - Events come from `road_events` (see History), so they are up to 15 minutes late. Payloads hold the item, road, status before and after and the source credit, never message text.
 - `server/discover` is not answered yet: SDK 1.32 doesn't speak protocol 2026-07-28, so the extension is advertised in `initialize` instead.
 
@@ -136,7 +139,7 @@ Only if you need it. `scripts/pilot-publish.ts` reads the pages once and uploads
 ## Project layout
 
 - `agent/` the [eve](https://vercel.com/docs/frameworks/agents/eve) agent. `schedules/road-history.ts` writes the history log. `channels/mcp.ts` serves the tools at `/mcp` through `agent/lib/app-server.ts` (the official MCP SDK, stateless, no auth). It publishes tools only, so the public endpoint can't start model runs.
-- `agent/lib/` sources (DATEX, pilot, demo, hybrid), the DATEX parser, the pass and tunnel queries, the answer cache, the request limits, the MCP Events extension (`events.ts`, `events-endpoint.ts`) and the optional Sentry monitoring (`monitoring.ts`).
+- `agent/lib/` sources (DATEX, pilot, demo, hybrid), the DATEX parser, the pass and tunnel queries, the answer cache, the request limits, the MCP Events extension (`events.ts`, `events-endpoint.ts`, `webhooks.ts`) and the optional Sentry monitoring (`monitoring.ts`).
 - `agent/tools/` one file per tool.
 - `bin/stdio.ts` the same tools over stdio.
 - `ui/pass-map/` the map view. `npm run build:ui` bundles it into `agent/lib/ui/pass-map-html.ts` (generated, committed).
