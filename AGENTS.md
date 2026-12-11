@@ -24,7 +24,8 @@ When a change adds, removes or changes a tool, a data source, a setting, a page,
 - Statens vegvesen's message text stays in Norwegian and unchanged, also in examples. Road numbers, status and times may be explained in the reader's language.
 - Label what is still a pilot or in testing: the vegvesen.no read for tunnels and some passes, and the DATEX mountain pass feed, which Vegvesen calls early testing.
 - Keep the safety line: messages are what Statens vegvesen has published, closures can come at short notice, check vegvesen.no/trafikk or call 175.
-- Privacy claims must match `agent/lib/monitoring.ts`: Sentry gets tool names, client app, timing and errors, never inputs, outputs, IP addresses or headers.
+- Privacy claims must match `agent/lib/monitoring.ts`: Sentry gets tool names, client app, timing and errors, never inputs, outputs, IP addresses or headers. The privacy page (`web/src/content/privacy.ts`, `/personvern/` and `/en/privacy/`) is what app directories review: change it in the same pull request as anything that changes what is collected, stored or sent (monitoring, webhooks, the answer cache, analytics, fonts, map tiles), and move its date.
+- Every tool needs an entry in `TOOL_META` (`agent/lib/schemas.ts`): a plain title without "MCP" and all four annotations set explicitly. App directories reject tools whose hints don't match what they do. See `docs/directories.md`.
 - Never put credentials, tokens or connection strings in docs, examples or test fixtures.
 
 ## Before you open the pull request

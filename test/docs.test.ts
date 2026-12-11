@@ -40,3 +40,27 @@ test("nb and en copy have the same number of FAQ entries", async () => {
   const { copy } = await import("../web/src/content/copy");
   assert.equal(copy.nb.faq.length, copy.en.faq.length);
 });
+
+test("server.json for the MCP Registry points at the live endpoint and fits its limits", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const server = JSON.parse(await readFile("server.json", "utf8"));
+  const pkg = JSON.parse(await readFile("package.json", "utf8"));
+  assert.match(server.name, /^io\.github\.kmelve\/[a-z0-9._-]+$/, "GitHub sign-in to the registry needs the io.github.<user>/ prefix");
+  assert.ok(server.description.length <= 100, `description is ${server.description.length} characters; the registry allows 100`);
+  assert.equal(server.version, pkg.version);
+  assert.deepEqual(server.remotes, [{ type: "streamable-http", url: "https://vegmcp.no/mcp" }]);
+  assert.equal(server.packages, undefined, "remote only: no npm package is published");
+  const card = JSON.parse(await readFile("web/public/mcp/server-card", "utf8"));
+  assert.equal(card.name, server.name, "the server card and the registry entry use the same name");
+  assert.equal(card.version, server.version);
+});
+
+test("the privacy page exists in both languages with the same sections", async () => {
+  const { privacy, PRIVACY_PATH } = await import("../web/src/content/privacy");
+  assert.deepEqual(PRIVACY_PATH, { nb: "/personvern/", en: "/en/privacy/" });
+  assert.equal(privacy.nb.sections.length, privacy.en.sections.length);
+  for (const lang of ["nb", "en"] as const) {
+    const text = JSON.stringify(privacy[lang]);
+    for (const must of ["Sentry", "60", "Vercel Web Analytics", "Kartverket", "NLOD", "CC BY 4.0", "report_problem"]) assert.ok(text.includes(must), `${lang} mentions ${must}`);
+  }
+});

@@ -367,6 +367,8 @@ export interface DeliverResult {
 export async function deliverWebhooks(db: Db, send: Send = httpsSend, now = new Date(), waits = RETRY_WAITS_MS): Promise<DeliverResult> {
   await ensureSchema(db);
   await db.query("delete from event_subscriptions where expires_at is not null and expires_at <= $1", [now]);
+  // A check of a callback address is only reused for a day, so don't keep the address longer.
+  await db.query("delete from webhook_verifications where at <= $1", [new Date(now.getTime() - VERIFIED_FOR_MS)]);
   const head = await headId(db);
   const subs = await db.query<SubRow>("select * from event_subscriptions where last_event_id < $1 order by updated_at limit 500", [head.toString()]);
   const result: DeliverResult = { subscriptions: subs.length, sent: 0, failed: 0, dropped: 0 };
