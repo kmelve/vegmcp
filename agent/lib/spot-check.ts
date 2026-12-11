@@ -67,12 +67,16 @@ export function compareFeedToSite(
 const DAYS: Record<string, number> = { søndag: 0, mandag: 1, tirsdag: 2, onsdag: 3, torsdag: 4, fredag: 5, lørdag: 6 };
 const CLAUSE = /gyldig mellom (\d{1,2}):(\d{2}) og (\d{1,2}):(\d{2}) (.*?)\s*fra (\d{2})\.(\d{2})\.(\d{4}) til (\d{2})\.(\d{2})\.(\d{4})/g;
 
+// "gyldig mellom 26.10.2026 07:00 og 31.12.2026 16:00": one unbroken span, no daily hours.
+const SPAN = /gyldig mellom (\d{2})\.(\d{2})\.(\d{4}) (\d{1,2}):(\d{2}) og (\d{2})\.(\d{2})\.(\d{4}) (\d{1,2}):(\d{2})/g;
+
 export interface TextWindow {
   from: number; // minutes after midnight, Norwegian time
   to: number;
   days: number[] | null; // null: every day
   first: string; // YYYY-MM-DD, the first day a window starts
   last: string; // the last day a window starts
+  span?: [string, string]; // an unbroken span instead, as Norwegian "YYYY-MM-DDTHH:MM"
 }
 
 /** The closure hours a message's own text gives, or [] when it gives none we can read. */
@@ -90,6 +94,12 @@ export function textWindows(text: string): TextWindow[] {
       last: `${m[11]}-${m[10]}-${m[9]}`,
     });
   }
+  const hm = (h: string, min: string) => `${h.padStart(2, "0")}:${min}`;
+  for (const m of text.matchAll(SPAN)) {
+    const a = `${m[3]}-${m[2]}-${m[1]}T${hm(m[4], m[5])}`;
+    const b = `${m[8]}-${m[7]}-${m[6]}T${hm(m[9], m[10])}`;
+    out.push({ from: 0, to: 0, days: null, first: a.slice(0, 10), last: b.slice(0, 10), span: [a, b] });
+  }
   return out;
 }
 
@@ -104,7 +114,9 @@ const dayBefore = (date: string) => new Date(Date.parse(`${date}T12:00:00Z`) - 8
 /** Is a time inside one of the windows, read as the text reads: Norwegian time, the evening a night window starts. */
 export function inTextWindows(ws: TextWindow[], at: Date): boolean {
   const now = osloNow(at);
+  const stamp = `${now.date}T${String(Math.floor(now.minutes / 60)).padStart(2, "0")}:${String(now.minutes % 60).padStart(2, "0")}`;
   return ws.some((w) => {
+    if (w.span) return stamp >= w.span[0] && stamp < w.span[1];
     const startsOn = (date: string, day: number) => date >= w.first && date <= w.last && (!w.days || w.days.includes(day));
     if (w.from < w.to) return startsOn(now.date, now.day) && now.minutes >= w.from && now.minutes < w.to;
     if (now.minutes >= w.from) return startsOn(now.date, now.day);
@@ -163,12 +175,14 @@ export async function reportFindings(findings: Finding[]): Promise<void> {
   if (!monitor) return;
   const Sentry = await import("@sentry/node");
   for (const f of findings) {
-    Sentry.withScope((scope) => {
-      scope.setLevel("warning");
-      scope.setFingerprint(["spot-check", f.check, f.key]);
-      scope.setTags({ job: "spot-check", check: f.check });
-      scope.setContext("spot_check", { name: f.name, vegmcp: f.ours, vegvesen: f.theirs, text: f.text ?? "" });
-      Sentry.captureMessage(`Spot check ${f.check}: ${f.name}: vegmcp says ${f.ours}, Vegvesen says ${f.theirs}`);
+    // captureEvent, not captureMessage: a message gets a stack trace attached,
+    // and Sentry then titles the issue after a frame ("Object.withScope").
+    Sentry.captureEvent({
+      message: `Spot check ${f.check}: ${f.name}: vegmcp says ${f.ours}, Vegvesen says ${f.theirs}`,
+      level: "warning",
+      fingerprint: ["spot-check", f.check, f.key],
+      tags: { job: "spot-check", check: f.check },
+      contexts: { spot_check: { name: f.name, vegmcp: f.ours, vegvesen: f.theirs, text: f.text ?? "" } },
     });
   }
   await monitor.flush();
