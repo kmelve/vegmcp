@@ -11,7 +11,7 @@ vegmcp is an independent project. It is not made by or affiliated with Statens v
 
 | Tool | What it does |
 | --- | --- |
-| `mountain_pass_status` | Status for one pass or all of them: open, caution, convoy driving, closed at times, closed, closed for winter |
+| `mountain_pass_status` | Status for one pass or all of them: open, caution, convoy driving, closed at times, closed, closed for winter. With the DATEX pass feed on, also a 6-hour forecast where Vegvesen gives one |
 | `trip_check` | Roads on a route plus a travel window: a verdict, the passes on the route and the messages that overlap |
 | `road_messages` | Traffic messages by road, effect, time, or point and radius |
 | `list_mountain_passes` | The passes vegmcp tracks |
@@ -36,6 +36,16 @@ vegmcp.no uses two sources, and every answer says which one it came from and whe
 - This is a small pilot by the maintainer, not a pattern to copy at scale. If you run your own copy, use DATEX on its own (see source modes below).
 
 **Mountain pass status from DATEX II 3.6 (testing).** Statens vegvesen added a mountain pass feed to DATEX II 3.6 in December 2026 and still calls it early testing. It gives each pass its status (open, closed, convoy driving), a separate status for heavy vehicles, and an hourly forecast with the chance of closure or convoy driving. When `VEGMCP_PASS_SOURCE=datex` is set, vegmcp reads pass status from that feed with the same DATEX account, links each pass to its DATEX 3.1 traffic messages for winter closures and message text, and reports the highest risk over the next 6 hours. Tunnels, and any pass the feed doesn't list, still come from the pilot snapshot. If the feed fails, vegmcp falls back to the pilot and says so.
+
+## History
+
+With `DATABASE_URL` set (any Postgres; vegmcp.no uses Neon), the `road-history` schedule (`agent/schedules/road-history.ts`, at minutes 7, 22, 37 and 52) logs changes, not snapshots:
+
+- `road_events`: one row when a pass or tunnel is first seen, changes status, gets new message text or drops off the list.
+- `road_state`: the latest state of each item, to compare against.
+- `forecast_samples`: the DATEX 6-hour forecast for each pass, once an hour, to check later how often it came true.
+
+The site turns this into a page per pass and tunnel: `/fjell/<slug>/` and `/tunnel/<slug>/` in Norwegian, `/en/pass/<slug>/` and `/en/tunnel/<slug>/` in English, with list pages at `/fjell/`, `/tunnel/`, `/en/pass/` and `/en/tunnel/`. Without `DATABASE_URL` the schedule does nothing and the pages say the history hasn't started. vegmcp.no started logging on 11 December 2026. Derived history is credited as containing NLOD data from Statens vegvesen.
 
 ## Limits
 
@@ -80,13 +90,13 @@ Over stdio, for a local MCP client: `npm run build:stdio`, then point the client
 | --- | --- |
 | `VEGMCP_DEMO=1` | Bundled sample data |
 | `DATEX_USERNAME` and `DATEX_PASSWORD`, no Blob token | Live DATEX II for everything |
-| DATEX account and `BLOB_READ_WRITE_TOKEN` | Hybrid: traffic messages from DATEX II, mountain pass and tunnel lists from the pilot snapshot (`VEGMCP_SOURCE=datex+pilot` forces it). This is what vegmcp.no runs. |
+| DATEX account and `BLOB_READ_WRITE_TOKEN` | Hybrid: traffic messages from DATEX II, mountain pass and tunnel lists from the pilot snapshot (`VEGMCP_SOURCE=datex+pilot` forces it). This is what vegmcp.no runs, with `VEGMCP_PASS_SOURCE=datex` on top. |
 | `BLOB_READ_WRITE_TOKEN` and no DATEX account | Pilot snapshot from Vercel Blob (`VEGMCP_SOURCE=pilot` forces it) |
 | `VEGMCP_SOURCE=web` | Reads vegvesen.no directly with Playwright (local testing only) |
 
 `VEGMCP_PASS_SOURCE=datex` reads mountain pass status from DATEX II 3.6 on top of any mode with a DATEX account; `pilot` turns it off. Unset, it's on in Vercel preview deployments and off in production.
 
-Other settings: `VEGMCP_CACHE_SECONDS` (how long a DATEX read is kept, default 120), `VEGMCP_ANSWER_CACHE_SECONDS` (default 60), and `SENTRY_DSN` and `SENTRY_TRACES_SAMPLE_RATE` for monitoring.
+Other settings: `VEGMCP_CACHE_SECONDS` (how long a DATEX read is kept, default 120), `VEGMCP_ANSWER_CACHE_SECONDS` (default 60), `DATABASE_URL` for the history log (see below), and `SENTRY_DSN` and `SENTRY_TRACES_SAMPLE_RATE` for monitoring.
 
 ### Deploy to Vercel
 
@@ -106,12 +116,12 @@ Only if you need it. `scripts/pilot-publish.ts` reads the pages once and uploads
 
 ## Project layout
 
-- `agent/` the [eve](https://vercel.com/docs/frameworks/agents/eve) agent. `channels/mcp.ts` serves the tools at `/mcp` through `agent/lib/app-server.ts` (the official MCP SDK, stateless, no auth). It publishes tools only, so the public endpoint can't start model runs.
+- `agent/` the [eve](https://vercel.com/docs/frameworks/agents/eve) agent. `schedules/road-history.ts` writes the history log. `channels/mcp.ts` serves the tools at `/mcp` through `agent/lib/app-server.ts` (the official MCP SDK, stateless, no auth). It publishes tools only, so the public endpoint can't start model runs.
 - `agent/lib/` sources (DATEX, pilot, demo, hybrid), the DATEX parser, the pass and tunnel queries, the answer cache, the request limits and the optional Sentry monitoring (`monitoring.ts`).
 - `agent/tools/` one file per tool.
 - `bin/stdio.ts` the same tools over stdio.
 - `ui/pass-map/` the map view. `npm run build:ui` bundles it into `agent/lib/ui/pass-map-html.ts` (generated, committed).
-- `web/` the Astro site: Norwegian at `/`, English at `/en/`, an about page (`/om/` and `/en/about/`), install steps for nine apps, WebMCP and MCP discovery files.
+- `web/` the Astro site: Norwegian at `/`, English at `/en/`, an about page (`/om/` and `/en/about/`), a page per pass and tunnel, install steps for nine apps, WebMCP and MCP discovery files. The front page board is rendered on the server from `/mcp` and refreshed in the browser. Visitor-facing text lives in `web/src/content/`.
 - `vercel.ts` one Vercel project: the site at `/`, MCP at `/mcp`.
 - `test/` Node's test runner on sample data.
 

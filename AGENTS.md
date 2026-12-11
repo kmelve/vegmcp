@@ -1,3 +1,36 @@
+# vegmcp: keep the docs in step
+
+vegmcp is an MCP server for Norwegian road status (mountain passes, tunnels, traffic messages) from Statens vegvesen, with a website at vegmcp.no. The eve framework notes further down apply to `agent/`.
+
+When a change adds, removes or changes a tool, a data source, a setting, a page, a limit, what we measure, or anything else a user or another developer would notice, update the docs in the same pull request. Then read the FAQ as a new visitor would and add the questions the change is likely to raise.
+
+## What to check
+
+| File | What has to match the code |
+| --- | --- |
+| `web/src/content/about.ts` | The tools list under "Ett endepunkt for alle assistenter" / "One endpoint for every assistant" names every tool the public endpoint exposes, `report_problem` included (it is there whenever `SENTRY_DSN` is set, as on vegmcp.no). The data sources, the history log and "Hva vi måler" / "What we measure". `test/docs.test.ts` checks the tools list. |
+| `web/src/content/copy.ts` | The front page: `board.lead`, `knows`, `passesLead`, `faq`, `credit`, `measured`. |
+| `web/src/content/roads.ts` | Copy for the pass and tunnel pages. |
+| `README.md` | The tools table, data sources, source modes, settings (every environment variable the code reads), history, limits, monitoring and project layout. |
+| `web/public/llms.txt` | Tools and pages, for agents that read the site. |
+| `web/public/sitemap.xml` | Every public page with a fixed address, with nb and en alternates. |
+| `agent/tools/*.ts` descriptions | What the tool returns, in the words the docs use. |
+
+## Rules
+
+- Norwegian (`nb`) is the default and English (`en`) follows it. Every change to visitor-facing text lands in both, with the same facts in the same order. Write each language naturally; don't translate word for word.
+- Say only what the code does today. No "coming soon", no features from an open pull request, no numbers you haven't checked. Round counts that drift ("about 90 passes", "about 40 tunnels") and check them against `list_mountain_passes` and `tunnel_status` on vegmcp.no.
+- Credit the data every time: "Kilde: Statens vegvesen" / "Source: Statens vegvesen", under the Norwegian Licence for Open Government Data (NLOD). Pages built from our own history say "Inneholder data under NLOD tilgjengeliggjort av Statens vegvesen". Never imply that vegmcp is made or endorsed by Statens vegvesen.
+- Statens vegvesen's message text stays in Norwegian and unchanged, also in examples. Road numbers, status and times may be explained in the reader's language.
+- Label what is still a pilot or in testing: the vegvesen.no read for tunnels and some passes, and the DATEX mountain pass feed, which Vegvesen calls early testing.
+- Keep the safety line: messages are what Statens vegvesen has published, closures can come at short notice, check vegvesen.no/trafikk or call 175.
+- Privacy claims must match `agent/lib/monitoring.ts`: Sentry gets tool names, client app, timing and errors, never inputs, outputs, IP addresses or headers.
+- Never put credentials, tokens or connection strings in docs, examples or test fixtures.
+
+## Before you open the pull request
+
+Run `npm test` and `(cd web && npx astro build)`. Read the changed FAQ entries in both languages, and check that every tool, page and setting the change touches appears where the table above says it should.
+
 # eve Agent App
 
 This project uses the eve framework: an agent is a directory of files under `agent/`, and eve compiles and runs it.
