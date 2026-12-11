@@ -81,3 +81,18 @@ test("road pages come back empty without a database", async () => {
   assert.equal(await roads.getItem("pass", "haukelifjell"), null);
   assert.equal(await roads.getItem("pass", "../etc"), null);
 });
+
+test("road numbers get the sign for their kind of road", () => {
+  assert.equal(b.roadSign("E39"), "e");
+  assert.equal(b.roadSign("E 134"), "e");
+  assert.equal(b.roadSign("Rv7"), "rv");
+  assert.equal(b.roadSign("Fv243"), "fv");
+  assert.equal(b.roadSign(""), null);
+  assert.equal(b.roadClass("road", "Rv52"), "road sign sign-rv");
+  assert.equal(b.roadClass("road", "Kv12"), "road");
+});
+
+test("each part of a Vegvesen message gets its own line, words unchanged", () => {
+  assert.equal(b.messageLines("Åpen. Vegarbeid.|Manuell dirigering."), "Åpen. Vegarbeid.\nManuell dirigering.");
+  assert.equal(b.messageLines("Stengt."), "Stengt.");
+});

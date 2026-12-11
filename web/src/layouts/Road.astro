@@ -2,6 +2,7 @@
 // One page per pass or tunnel (Props.slug set), or the list of them all (no slug).
 import { copy, REPO_URL, AUTHOR, type Lang } from "../content/copy";
 import { roadCopy } from "../content/roads";
+import { messageLines, roadClass } from "../lib/board";
 import { getItem, latestText, listItems, osloTime, startUnknown, ROAD_PATH, type Kind, type RoadEvent } from "../lib/roads";
 import "../styles/site.css";
 interface Props { lang: Lang; kind: Kind; slug?: string }
@@ -72,10 +73,10 @@ const jsonLd = item && {
           <a class="brand" href={home}><img src="/favicon.svg" width="30" height="30" alt="" /> vegmcp <span class="pill">{t.badge}</span></a>
           <nav class="nav"><a class="lang" href={otherPath} hreflang={other} lang={other}>{t.switchLabel}</a></nav>
         </div>
-        <div class="intro about-intro">
+        <div class="intro about-intro road-intro">
           {item ? (
             <>
-              <h1>{item.name} <span class="road-id">{item.road}</span></h1>
+              <h1>{item.name} <span class={roadClass("road-id", item.road)}>{item.road}</span></h1>
               <p class="lead">{description}</p>
             </>
           ) : (
@@ -87,7 +88,7 @@ const jsonLd = item && {
         </div>
       </div>
     </header>
-    <main class="wrap prose">
+    <main class="wrap prose road-body">
       {item && (
         <>
           <section>
@@ -102,7 +103,7 @@ const jsonLd = item && {
           {text && (
             <section>
               <h2>{r.latest}</h2>
-              <p lang="nb">{text}</p>
+              <p class="msg" lang="nb">{messageLines(text)}</p>
             </section>
           )}
           <p class="sub">{r.checked} {osloTime(item.seenAt, lang)}</p>
@@ -115,7 +116,7 @@ const jsonLd = item && {
                   <li>
                     <span class="name"><time datetime={e.at}>{osloTime(e.at, lang)}</time></span>
                     <span class={`state s-${stateOf(e.toState)}`}>{eventLabel(e)}</span>
-                    {e.text && <span class="text" lang="nb">{e.text}</span>}
+                    {e.text && <span class="text msg" lang="nb">{messageLines(e.text)}</span>}
                   </li>
                 ))}
               </ul>
@@ -133,7 +134,7 @@ const jsonLd = item && {
           <ul class="board">
             {list.map((i) => (
               <li>
-                <span><a class="name" href={`${ROAD_PATH[lang][kind]}${i.slug}`}>{i.name}</a><span class="road">{i.road}</span></span>
+                <span><a class="name" href={`${ROAD_PATH[lang][kind]}${i.slug}`}>{i.name}</a><span class={roadClass("road", i.road)}>{i.road}</span></span>
                 <span class={`state s-${stateOf(i.state)}`}>{label(i.state)}</span>
               </li>
             ))}

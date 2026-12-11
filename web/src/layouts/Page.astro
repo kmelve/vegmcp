@@ -1,7 +1,7 @@
 ---
 import { copy, REPO_URL, AUTHOR, PASS_NAMES, type Lang } from "../content/copy";
 import WebMcp from "../components/WebMcp.astro";
-import { loadBoard, publicOrigin, readTime } from "../lib/board";
+import { loadBoard, messageLines, publicOrigin, readTime, roadClass } from "../lib/board";
 import { about, ABOUT_PATH } from "../content/about";
 import { roadCopy } from "../content/roads";
 import { slugify, ROAD_PATH } from "../lib/roads";
@@ -223,9 +223,9 @@ const snowNear = flakes(55, 1.6, 2.8);
             {board
               ? board.passes.map((p) => (
                   <li>
-                    <span><a class="name" href={`${ROAD_PATH[lang].pass}${slugify(p.name)}`}>{p.name}</a><span class="road">{p.road}</span></span>
+                    <span><a class="name" href={`${ROAD_PATH[lang].pass}${slugify(p.name)}`}>{p.name}</a><span class={roadClass("road", p.road)}>{p.road}</span></span>
                     <span class={`state s-${stateOf(p.state)}`}>{t.board.states[stateOf(p.state)]}</span>
-                    {p.text && stateOf(p.state) !== "open" && <span class="text" lang="nb">{p.text}</span>}
+                    {p.text && stateOf(p.state) !== "open" && <span class="text msg" lang="nb">{messageLines(p.text)}</span>}
                   </li>
                 ))
               : <li class="empty">{t.board.loading}</li>}
@@ -380,11 +380,13 @@ const snowNear = flakes(55, 1.6, 2.8);
               const name = el("a", "name", p.name.replace(/ \(.*\)$/, ""));
               // Same slug as lib/roads.ts slugify, so the row links to the pass's page.
               name.href = passPath + name.textContent.toLowerCase().replace(/æ/g, "ae").replace(/ø/g, "o").replace(/å/g, "a").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
-              const head = el("span"); head.append(name, el("span", "road", p.road));
+              const head = el("span"); // Same rule as roadSign in lib/board.ts.
+              const sign = /^E\s?\d/i.test(p.road) ? "e" : /^Rv\s?\d/i.test(p.road) ? "rv" : /^Fv\s?\d/i.test(p.road) ? "fv" : "";
+              head.append(name, el("span", sign ? `road sign sign-${sign}` : "road", p.road));
               const state = p.state in b.states ? p.state : "unknown";
               li.append(head, el("span", `state s-${state}`, b.states[state]));
               const text = (p.messages ?? []).map((m) => m.text).filter(Boolean)[0];
-              if (text && state !== "open") { const tx = el("span", "text", text); tx.lang = "nb"; li.append(tx); }
+              if (text && state !== "open") { const tx = el("span", "text msg", text.split("|").map((x) => x.trim()).filter(Boolean).join("\n")); tx.lang = "nb"; li.append(tx); }
               return li;
             });
             board.replaceChildren(...rows);
