@@ -78,7 +78,7 @@ export function withSlugs<T extends { name: string; road: string }>(rows: T[]): 
   });
 }
 
-type Row = { kind: Kind; item_id: string; name: string; road: string; state: string; since: Date; seen_at: Date; lat: number | null; lon: number | null };
+type Row = { kind: Kind; item_id: string; name: string; road: string; state: string; since: Date; seen_at: Date; lat?: number | null; lon?: number | null };
 
 /** Every pass or tunnel we have logged, by name. Empty when there is no log yet. */
 export async function listItems(kind: Kind): Promise<RoadItem[]> {
@@ -87,7 +87,8 @@ export async function listItems(kind: Kind): Promise<RoadItem[]> {
   if (!s) return [];
   try {
     const rows = await s.unsafe<Row[]>(
-      "select kind, item_id, name, road, state, since, seen_at, lat, lon from road_state where kind = $1 order by name",
+      // select * so the page still works before the history job has added the lat and lon columns.
+      "select * from road_state where kind = $1 order by name",
       [kind],
     );
     return withSlugs(rows).map((r) => ({
