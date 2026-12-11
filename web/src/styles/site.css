@@ -39,6 +39,9 @@ section.band { padding-block: clamp(40px, 6vw, 80px); }
 .btn.primary { background: #fff; color: var(--sign); }
 .btn.ghost { color: #fff; background: rgba(255,255,255,.14); }
 .scene { display: block; width: 100%; height: clamp(150px, 22vw, 260px); }
+.critter .pop { transform: translateY(var(--down)); transition: transform .9s cubic-bezier(.3, .7, .3, 1); }
+.critter.peek .pop { transform: none; }
+@media (prefers-reduced-motion: reduce) { .critter { display: none; } }
 
 /* live board */
 .board-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px 24px; }
