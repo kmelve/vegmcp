@@ -218,3 +218,31 @@ footer p:last-child { margin-bottom: 0; }
 .board a.name:hover { text-decoration: underline; }
 .board.history { grid-template-columns: 1fr; }
 .board.history .name { font-size: 15px; font-weight: 600; }
+/* When to cross: the best windows, an hour-by-hour strip that scrolls sideways on phones, and the week. */
+.cross h3 { margin: var(--space-5) 0 var(--space-2); font-size: 18px; }
+.picks { list-style: none; padding: 0; margin: var(--space-4) 0 0; display: grid; gap: var(--space-3); }
+@media (min-width: 820px) { .picks { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.pick { border: 1px solid var(--line); border-left: 6px solid var(--lvl, var(--line)); border-radius: 10px; padding: var(--space-3) var(--space-4); background: var(--tint); min-width: 0; }
+.pick p { margin: 0; }
+.pick-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--space-1) var(--space-3); }
+.pick .when { font-weight: 800; overflow-wrap: anywhere; }
+.pick .why { color: var(--muted); font-size: var(--text-sm); margin-top: var(--space-1); overflow-wrap: anywhere; }
+.pick .show { display: inline-flex; align-items: center; min-height: var(--tap); font-size: var(--text-sm); font-weight: 600; }
+.l-0 { --lvl: var(--open); } .l-1 { --lvl: var(--warn); } .l-2 { --lvl: var(--pole); }
+.lvl { font-weight: 800; color: var(--lvl); white-space: nowrap; }
+.avoid { margin: 0; padding-left: 1.2em; } .avoid li { overflow-wrap: anywhere; }
+.strip-wrap { overflow-x: auto; overscroll-behavior-x: contain; margin: 0 calc(-1 * var(--space-1)); padding: 0 var(--space-1) var(--space-2); }
+.strip { list-style: none; display: flex; gap: 2px; padding: 0; margin: 0; width: max-content; }
+.strip .h a { display: grid; grid-template-rows: 18px 44px 18px; width: 22px; text-decoration: none; color: var(--muted); font-size: 12px; }
+.strip .bar { background: var(--lvl); border-radius: 3px; opacity: .9; }
+.strip .night .bar { background: linear-gradient(color-mix(in srgb, #000 35%, transparent), color-mix(in srgb, #000 35%, transparent)), var(--lvl); }
+.strip .on .bar { outline: 3px solid var(--ink); outline-offset: 1px; }
+.strip .day { white-space: nowrap; overflow: visible; font-weight: 600; color: var(--ink); }
+.strip .hh { text-align: center; }
+.strip a:focus-visible .bar { outline: 3px solid var(--sign); outline-offset: 1px; }
+.legend { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); color: var(--muted); font-size: var(--text-sm); margin: var(--space-2) 0 0; }
+.legend .key { display: inline-block; width: 14px; height: 14px; border-radius: 3px; background: var(--lvl); margin-right: -6px; }
+.week .lvl-0 { color: var(--open); } .week .lvl-1 { color: var(--warn); } .week .lvl-2 { color: var(--pole); }
+.week .sure-low .name, .week .sure-low .state { opacity: .8; }
+.caution { margin-top: var(--space-4); }
+.hero-back { color: #fff; font-weight: 600; }

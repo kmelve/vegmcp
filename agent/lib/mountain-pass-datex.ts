@@ -27,6 +27,8 @@ export interface PassLocation {
   road: string; // as published, e.g. "Rv 3"
   lat?: number;
   lon?: number;
+  /** A few points spread along the pass's road (start, quarter, middle, three quarters, end), for the weather along it. */
+  points?: { lat: number; lon: number }[];
 }
 
 export interface PassData {
@@ -86,8 +88,8 @@ function refId(node: unknown): string | undefined {
   return id == null ? undefined : String(id);
 }
 
-/** Middle point of the pass's road geometry. GML posList in CRS84: "lon lat lon lat ...". */
-function centre(location: unknown): { lat: number; lon: number } | undefined {
+/** Middle point of the pass's road geometry and a few points along it. GML posList in CRS84: "lon lat lon lat ...". */
+function centre(location: unknown): { lat: number; lon: number; points: { lat: number; lon: number }[] } | undefined {
   const pts: [number, number][] = [];
   for (const pl of findAll(location, "posList")) {
     const nums = (text(pl) ?? "").trim().split(/\s+/).map(Number);
@@ -98,7 +100,9 @@ function centre(location: unknown): { lat: number; lon: number } | undefined {
   }
   if (!pts.length) return undefined;
   const [lat, lon] = pts[Math.floor(pts.length / 2)];
-  return { lat, lon };
+  const at = (f: number) => pts[Math.min(pts.length - 1, Math.round(f * (pts.length - 1)))];
+  const points = [...new Map([0, 0.25, 0.5, 0.75, 1].map((f) => at(f)).map(([la, lo]) => [`${la},${lo}`, { lat: la, lon: lo }])).values()];
+  return { lat, lon, points };
 }
 
 /** GetMountainPassLocations, parsed with fast-xml-parser (removeNSPrefix, "@_" attributes). */
@@ -208,6 +212,7 @@ export function toDatexPassRows(data: Map<string, PassData>, locations: Map<stri
       status,
       notes,
       ...(loc.lat != null && loc.lon != null ? { lat: loc.lat, lon: loc.lon } : {}),
+      ...(loc.points?.length ? { points: loc.points } : {}),
       source: "datex",
       ...(d.heavyVehicleStatus && d.heavyVehicleStatus !== d.status ? { heavyVehicles: LABEL[d.heavyVehicleStatus] } : {}),
       ...(forecast ? { forecast } : {}),

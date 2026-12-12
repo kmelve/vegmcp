@@ -17,6 +17,7 @@ vegmcp is an independent project. It is not made by or affiliated with Statens v
 | `list_mountain_passes` | The passes vegmcp tracks |
 | `tunnel_status` | Status of the tunnels vegvesen.no lists (about 40, Oslofjordtunnelen included) |
 | `pass_changes` | What changed for the passes since a cursor from an earlier call |
+| `crossing_window` | When to cross a pass: the best departure windows over the next 48 hours, times to avoid, an hourly strip and a 7-day outlook, from MET Norway's forecast at points along the road and Vegvesen's closure risk. Returns chat-ready text first, then the JSON |
 | `report_problem` | Lets an agent report a tool that failed, was missing or was confusing. Only there when monitoring is on (see below) |
 
 `mountain_pass_status`, `trip_check` and `tunnel_status` also carry an [MCP Apps](https://modelcontextprotocol.io/extensions/apps) view. Apps that support it show a map in the chat (Kartverket topo tiles, CC BY 4.0). Other apps get the same data as JSON.
@@ -25,7 +26,7 @@ Every result carries the source, the time the data was read and Statens vegvesen
 
 ## Data sources
 
-vegmcp.no uses two sources, and every answer says which one it came from and when it was read.
+vegmcp.no uses two road sources, and every answer says which one it came from and when it was read. `crossing_window` adds the weather.
 
 **Traffic messages: DATEX II.** Closures, convoy driving, roadworks, slides, accidents and weather come from Statens vegvesen's [DATEX II v3.1](https://www.vegvesen.no/fag/teknologi/apne-data/et-utvalg-apne-data/hva-er-datex/) feed, free with an account, under the Norwegian Licence for Open Government Data (NLOD). Their terms: credit Statens vegvesen as the source, don't distort or translate messages, and keep the account's username and password confidential. vegmcp reads the feed on the server, caches it for two minutes and never passes the credentials on. Lane closures are reported as lane restrictions, not road closures, and duplicate records are merged.
 
@@ -34,6 +35,8 @@ vegmcp.no uses two sources, and every answer says which one it came from and whe
 - One always-on machine loads the two pages in a headless browser every 15 minutes, never more than once per 10 minutes, with an honest user agent (`vegmcp-pilot/0.1`). It sends no app ID or borrowed header and doesn't call Vegvesen's backend directly. robots.txt allows /trafikk.
 - It uploads a snapshot to Vercel Blob. The public site only reads that snapshot, so visitor traffic never reaches vegvesen.no. The reader refuses to run on Vercel.
 - This is a small pilot by the maintainer, not a pattern to copy at scale. If you run your own copy, use DATEX on its own (see source modes below).
+
+**Weather for `crossing_window`: MET Norway.** [Locationforecast 2.0](https://api.met.no/weatherapi/locationforecast/2.0/documentation) (complete) at up to three points along the pass's road (from the DATEX pass geometry, else the pass's centre): hourly for about 60 hours, then 6-hourly to about 10 days. vegmcp follows MET's [terms](https://api.met.no/doc/TermsOfService): an identifying User-Agent, coordinates rounded to 3 decimals, each answer kept until its Expires time and asked again with If-Modified-Since, and credit to MET Norway (CC BY 4.0). Departures are ranked by the worst hour on the high part: wind 8 and 15 m/s, gusts 15 and 20 m/s, snow 0.5 and 2 mm/h, drifting snow when snow comes with 8 or 12 m/s wind, Vegvesen's risk 20 and 50 %, and the dark (marginal and bad, in that order). The thresholds are starting points in `agent/lib/crossing.ts`, not research.
 
 **Mountain pass status from DATEX II 3.6 (testing).** Statens vegvesen added a mountain pass feed to DATEX II 3.6 in December 2026 and still calls it early testing. It gives each pass its status (open, closed, convoy driving), a separate status for heavy vehicles, and an hourly forecast with the chance of closure or convoy driving. When `VEGMCP_PASS_SOURCE=datex` is set, vegmcp reads pass status from that feed with the same DATEX account, links each pass to its DATEX 3.1 traffic messages for winter closures and message text, and reports the highest risk over the next 6 hours. Tunnels, and any pass the feed doesn't list, still come from the pilot snapshot. If the feed fails, vegmcp falls back to the pilot and says so.
 
@@ -121,7 +124,7 @@ Over stdio, for a local MCP client: `npm run build:stdio`, then point the client
 
 `VEGMCP_PASS_SOURCE=datex` reads mountain pass status from DATEX II 3.6 on top of any mode with a DATEX account; `pilot` turns it off. Unset, it's on in Vercel preview deployments and off in production.
 
-Other settings: `VEGMCP_CACHE_SECONDS` (how long a DATEX read is kept, default 120), `VEGMCP_ANSWER_CACHE_SECONDS` (default 60), `DATABASE_URL` for the history log (see below), `SENTRY_DSN` and `SENTRY_TRACES_SAMPLE_RATE` for monitoring, and `VEGMCP_WEB_FIXTURES=1`, which gives the site made-up pass and tunnel rows when there is no `DATABASE_URL` (for the layout check).
+Other settings: `VEGMCP_CACHE_SECONDS` (how long a DATEX read is kept, default 120), `VEGMCP_ANSWER_CACHE_SECONDS` (default 60), `DATABASE_URL` for the history log (see below), `SENTRY_DSN` and `SENTRY_TRACES_SAMPLE_RATE` for monitoring, `MET_LOCATIONFORECAST_URL` (another Locationforecast complete endpoint, for testing), and `VEGMCP_WEB_FIXTURES=1`, which gives the site made-up pass and tunnel rows and crossing windows when there is no `DATABASE_URL` (for the layout check).
 
 ### Deploy to Vercel
 
@@ -160,7 +163,7 @@ Issues and pull requests are welcome. Please run `npm test` before you open one 
 
 ## Credits
 
-Made by [Knut Melvær](https://x.com/kmelve). Road data from Statens vegvesen. Built on [eve](https://vercel.com/eve) and the official [MCP TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk); maps with [Leaflet](https://leafletjs.com/) and Kartverket tiles; site with [Astro](https://astro.build/).
+Made by [Knut Melvær](https://x.com/kmelve). Road data from Statens vegvesen; weather for crossing times from MET Norway. Built on [eve](https://vercel.com/eve) and the official [MCP TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk); maps with [Leaflet](https://leafletjs.com/) and Kartverket tiles; site with [Astro](https://astro.build/).
 
 ## License
 

@@ -14,6 +14,7 @@
 - road_messages: traffic messages by road number, type, time or area
 - list_mountain_passes: the passes tracked, with road number and region
 - pass_changes: what changed since a cursor from an earlier call
+- crossing_window: when to cross a mountain pass over the next 48 hours, from MET Norway's forecast along the road and Statens vegvesen's closure risk, with a 7-day outlook
 - tunnel_status: status for the road tunnels vegvesen.no lists (about 40, such as Oslofjordtunnelen)
 - report_problem: report a tool that failed, was missing something or was unclear
 

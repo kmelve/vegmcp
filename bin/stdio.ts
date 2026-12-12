@@ -4,7 +4,8 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { TOOLS, TOOL_META } from "../agent/lib/schemas";
-import { listPasses, passChanges, passStatus, roadMessages, tripCheck, tunnelStatus } from "../agent/lib/queries";
+import { toolContent } from "../agent/lib/tool-content";
+import { crossingWindow, listPasses, passChanges, passStatus, roadMessages, tripCheck, tunnelStatus } from "../agent/lib/queries";
 
 const run: Record<keyof typeof TOOLS, (input: any) => Promise<unknown>> = {
   list_mountain_passes: () => listPasses(),
@@ -13,6 +14,7 @@ const run: Record<keyof typeof TOOLS, (input: any) => Promise<unknown>> = {
   trip_check: (i) => tripCheck(i),
   pass_changes: (i) => passChanges(i),
   tunnel_status: (i) => tunnelStatus(i),
+  crossing_window: (i) => crossingWindow(i),
 };
 
 const server = new McpServer({ name: "vegmcp", title: "vegmcp", version: "0.1.0", websiteUrl: "https://vegmcp.no" });
@@ -20,7 +22,7 @@ for (const [name, def] of Object.entries(TOOLS) as [keyof typeof TOOLS, (typeof 
   server.registerTool(name, { ...TOOL_META[name], description: def.description, inputSchema: def.inputSchema.shape }, async (input: unknown) => {
     try {
       const result = await run[name](input);
-      return { content: [{ type: "text" as const, text: JSON.stringify(result) }], structuredContent: result as Record<string, unknown> };
+      return { content: toolContent(name, result), structuredContent: result as Record<string, unknown> };
     } catch (err) {
       return { isError: true, content: [{ type: "text" as const, text: err instanceof Error ? err.message : String(err) }] };
     }

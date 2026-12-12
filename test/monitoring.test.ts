@@ -42,10 +42,10 @@ function items(): Array<[string, any]> {
 const everything = () => JSON.stringify(sent);
 const text = (r: any) => r.content.map((c: any) => c.text).join("\n");
 
-test("with a DSN, report_problem joins the six tools", async () => {
+test("with a DSN, report_problem joins the seven tools", async () => {
   const { tools } = await rpc("tools/list");
   const names = tools.map((t: any) => t.name);
-  assert.equal(tools.length, 7);
+  assert.equal(tools.length, 8);
   assert.ok(names.includes(FEEDBACK_TOOL));
   assert.ok(!names.includes("submit_feedback"));
   const fb = tools.find((t: any) => t.name === FEEDBACK_TOOL);
