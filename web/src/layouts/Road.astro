@@ -203,6 +203,14 @@ const jsonLd = item && {
             </section>
           )}
           <p class="sub">{r.checked} {osloTime(item.seenAt, lang)}</p>
+          <section class="ask-road">
+            <h2>{r.askH}</h2>
+            <p class="sub">{r.ask}</p>
+            <ul class="prompts">
+              {r.prompts(kind, item.name, item.road).map((p) => <li><q>{p}</q><button type="button" class="copy" data-copy={p}>{t.copy}</button></li>)}
+            </ul>
+            <p><a class="btn primary add" href={`${home}#install`}>{r.askCta}</a></p>
+          </section>
           <section>
             <h2>{r.historyH}</h2>
             <p class="sub">{r.historyLead}</p>
@@ -217,10 +225,6 @@ const jsonLd = item && {
                 ))}
               </ul>
             ) : <p>{r.noHistory}</p>}
-          </section>
-          <section>
-            <h2>{r.askH}</h2>
-            <p>{r.ask(item.name)} <a href={`${home}#install`}>{r.askCta}</a></p>
           </section>
           <p><a class="btn back" href={ROAD_PATH[lang][kind]}>{kind === "pass" ? r.back : r.backTunnel}</a></p>
         </>
@@ -246,5 +250,15 @@ const jsonLd = item && {
         <p>{t.madeBy} {AUTHOR.name} · <a href={AUTHOR.x} rel="me">X</a> · <a href={AUTHOR.linkedin} rel="me">LinkedIn</a></p>
       </div>
     </footer>
+    <script is:inline define:vars={{ copied: t.copied }}>
+      for (const btn of document.querySelectorAll("button.copy")) {
+        const label = btn.textContent;
+        btn.addEventListener("click", async () => {
+          try { await navigator.clipboard.writeText(btn.dataset.copy); btn.textContent = copied; }
+          catch { btn.textContent = "⚠"; }
+          setTimeout(() => (btn.textContent = label), 1500);
+        });
+      }
+    </script>
   </body>
 </html>
