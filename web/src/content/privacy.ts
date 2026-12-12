@@ -29,7 +29,8 @@ export const privacy: Record<Lang, About> = {
         h: "Når en assistent bruker verktøyene",
         p: [
           "Assistenten din (for eksempel Claude eller ChatGPT) sender oss et verktøykall med det den vil vite: et vegnummer, navnet på en fjellovergang, et tidspunkt eller et område. Vi bruker det bare til å svare. Samtalen din ser vi ikke. Den håndterer selskapet bak assistenten etter sine egne vilkår.",
-          "Svaret holdes i minnet på serveren i opptil 60 sekunder, slik at like spørsmål kan dele svar. Det skrives ikke ned. Verktøyet pass_changes gir assistenten en markør som assistenten selv tar vare på. Vi lagrer den ikke.",
+          "Svaret holdes i minnet på serveren i opptil 60 sekunder, slik at like spørsmål kan dele svar. Det skrives ikke ned. Verktøyene pass_changes og crossing_window gir assistenten en markør som assistenten selv tar vare på. Vi lagrer den ikke.",
+          "For crossing_window henter serveren værvarsel fra [Meteorologisk institutt](https://api.met.no/) for noen punkter langs fjellovergangen. Meteorologisk institutt får de punktene og serverens adresse, ikke noe om deg eller hva du spurte om.",
         ],
       },
       {
@@ -58,7 +59,7 @@ export const privacy: Record<Lang, About> = {
         h: "Nettsiden vegmcp.no",
         p: [
           "Nettsiden bruker [Vercel Web Analytics](https://vercel.com/docs/analytics/privacy-policy), som teller sidevisninger uten informasjonskapsler. Den får adressen til siden, hvor du kom fra, land og by, og hvilken nettleser, hvilket operativsystem og hvilken type enhet du bruker. Du kjennes igjen i høyst 24 timer, med en kode laget av forespørselen, ikke med informasjonskapsler.",
-          "Skriften lastes fra Google Fonts, så Google ser IP-adressen din når siden lastes. Siden til hver fjellovergang og tunnel henter værvarsel fra Meteorologisk institutt for stedet, og de andre sidene for Oslo, ikke for deg.",
+          "Skriften lastes fra Google Fonts, så Google ser IP-adressen din når siden lastes. Siden til hver fjellovergang og tunnel henter værvarsel fra Meteorologisk institutt for stedet, og de andre sidene for Oslo, ikke for deg. Sidene for fjelloverganger viser også når det passer å kjøre over, fra det samme varselet langs vegen.",
         ],
       },
       {
@@ -101,7 +102,8 @@ export const privacy: Record<Lang, About> = {
         h: "When an assistant uses the tools",
         p: [
           "Your assistant (Claude or ChatGPT, for example) sends us a tool call with what it wants to know: a road number, the name of a mountain pass, a time or an area. We use it only to answer. We don't see your conversation. The company behind your assistant handles that under its own terms.",
-          "The answer is held in the server's memory for up to 60 seconds, so identical questions can share it. It isn't written down. The pass_changes tool gives your assistant a cursor that the assistant keeps. We don't store it.",
+          "The answer is held in the server's memory for up to 60 seconds, so identical questions can share it. It isn't written down. The pass_changes and crossing_window tools give your assistant a cursor that the assistant keeps. We don't store it.",
+          "For crossing_window the server fetches MET Norway's forecast from [api.met.no](https://api.met.no/) for a few points along the pass. MET Norway gets those points and the server's address, nothing about you or what you asked.",
         ],
       },
       {
@@ -130,7 +132,7 @@ export const privacy: Record<Lang, About> = {
         h: "The vegmcp.no website",
         p: [
           "The website uses [Vercel Web Analytics](https://vercel.com/docs/analytics/privacy-policy), which counts page views without cookies. It gets the page address, where you came from, your country and city, and your browser, operating system and kind of device. You're recognised for at most 24 hours, by a code made from the request, not by cookies.",
-          "The fonts load from Google Fonts, so Google sees your IP address when the page loads. The page for each mountain pass and tunnel fetches a weather forecast from MET Norway for that place, and the other pages for Oslo, not for you.",
+          "The fonts load from Google Fonts, so Google sees your IP address when the page loads. The page for each mountain pass and tunnel fetches a weather forecast from MET Norway for that place, and the other pages for Oslo, not for you. The mountain pass pages also show when to cross, from the same forecast along the road.",
         ],
       },
       {

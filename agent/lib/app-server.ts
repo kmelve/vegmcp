@@ -12,8 +12,9 @@ import { LATEST_PROTOCOL_VERSION, SUPPORTED_PROTOCOL_VERSIONS } from "@modelcont
 import { PASSES } from "./passes";
 import { TOOLS, TOOL_META } from "./schemas";
 import { cachedAnswer } from "./answer-cache";
+import { toolContent } from "./tool-content";
 import { getMonitor, type Monitor } from "./monitoring";
-import { listPasses, passChanges, passStatus, roadMessages, tripCheck, tunnelStatus } from "./queries";
+import { crossingWindow, listPasses, passChanges, passStatus, roadMessages, tripCheck, tunnelStatus } from "./queries";
 
 export const PASS_MAP_URI = "ui://vegmcp/pass-map.html";
 export const MCP_APP_MIME = "text/html;profile=mcp-app";
@@ -28,6 +29,7 @@ const RUN: Record<keyof typeof TOOLS, Run> = {
   trip_check: (i) => tripCheck(i).then(withPositions),
   pass_changes: (i) => passChanges(i),
   tunnel_status: (i) => tunnelStatus(i),
+  crossing_window: (i) => crossingWindow(i),
 };
 const WITH_MAP = new Set<keyof typeof TOOLS>(["mountain_pass_status", "trip_check", "tunnel_status"]);
 
@@ -59,7 +61,7 @@ export function createAppServer(html: string, monitor?: Monitor | null) {
       // SDK does this), and monitoring sees what was thrown.
       async (input: unknown) => {
         const result = await cachedAnswer(name, input, () => RUN[name](input));
-        return { content: [{ type: "text" as const, text: JSON.stringify(result) }], structuredContent: result as Record<string, unknown> };
+        return { content: toolContent(name, result), structuredContent: result as Record<string, unknown> };
       },
     );
   }

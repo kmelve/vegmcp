@@ -7,6 +7,7 @@ import { loadItem, publicOrigin, roadClass } from "../lib/board";
 import { heroClass, OSLO, sceneFor } from "../lib/scene";
 import { loadWeather, type Weather } from "../lib/weather";
 import { sunElevation } from "../lib/sun";
+import { AT_PARAM, crossingFor, hourAt, hourKey, weatherOfHour, type Crossing } from "../lib/crossing";
 import RoadScene from "../components/RoadScene.astro";
 import SiteHeader from "../components/SiteHeader.astro";
 import { getItem, latestText, listItems, osloTime, startUnknown, ROAD_PATH, type Kind, type RoadEvent } from "../lib/roads";
@@ -35,17 +36,26 @@ const origin = publicOrigin(Astro.url, Astro.request.headers);
 const stored = item?.lat != null && item.lon != null ? { lat: item.lat, lon: item.lon } : null;
 // The list of all passes or tunnels shows an open road under the sky over Oslo.
 const weatherPlace = stored ?? (slug ? null : OSLO);
-const [live, storedWeather] = await Promise.all([
+// Pass pages also ask for the crossing windows (MET along the road plus Vegvesen's risk), in parallel.
+const [live, storedWeather, crossing] = await Promise.all([
   item ? loadItem(origin, kind, item.name, item.road) : Promise.resolve(null),
   weatherPlace ? loadWeather(weatherPlace.lat, weatherPlace.lon) : Promise.resolve(null),
+  item && kind === "pass" ? crossingFor(origin, item.name) : Promise.resolve(null as Crossing | null),
 ]);
+// ?ved= (nb) or ?at= (en) picks an hour of the crossing forecast for the hero.
+const atHour = hourAt(crossing, Astro.url.searchParams.get(AT_PARAM[lang]));
 const weather: Weather | null = storedWeather ?? (!stored && live?.lat != null && live.lon != null ? await loadWeather(live.lat, live.lon) : null);
 const nowState = live?.state ?? item?.state ?? "unknown";
 const month = Number(new Date().toLocaleString("en-GB", { month: "numeric", timeZone: "Europe/Oslo" }));
 // Day, twilight or night where the item is, now (Oslo when we have no place for it).
 const place = stored ?? (live?.lat != null && live.lon != null ? { lat: live.lat, lon: live.lon } : OSLO);
-const sunAlt = sunElevation(place.lat, place.lon, new Date());
-const scene = sceneFor(kind, item ? nowState : "open", weather, month, sunAlt);
+const heroTime = atHour ? new Date(Date.parse(atHour.time) + 30 * 60_000) : new Date();
+const heroWeather = atHour ? weatherOfHour(atHour) : weather;
+const heroMonth = atHour ? Number(heroTime.toLocaleString("en-GB", { month: "numeric", timeZone: "Europe/Oslo" })) : month;
+const sunAlt = sunElevation(place.lat, place.lon, heroTime);
+const scene = sceneFor(kind, item ? nowState : "open", heroWeather, heroMonth, sunAlt);
+const hourHref = (iso: string) => `${path}?${AT_PARAM[lang]}=${hourKey(iso)}#top`;
+const c = r.cross;
 const events: RoadEvent[] = found?.events ?? [];
 const path = slug ? `${ROAD_PATH[lang][kind]}${slug}` : ROAD_PATH[lang][kind];
 const otherPath = slug ? `${ROAD_PATH[other][kind]}${slug}` : ROAD_PATH[other][kind];
@@ -93,7 +103,7 @@ const jsonLd = item && {
     <script is:inline defer src="/_vercel/insights/script.js"></script>
   </head>
   <body>
-    <header class={heroClass(scene)}>
+    <header id="top" class={heroClass(scene)}>
       <div class="wrap">
         <SiteHeader lang={lang} switchHref={otherPath} />
         <div class="intro about-intro road-intro">
@@ -101,7 +111,12 @@ const jsonLd = item && {
             <>
               <h1>{item.name} <span class={roadClass("road-id", item.road)}>{item.road}</span></h1>
               <p class="lead">{description}</p>
-              {weather && <p class="weather-now">{r.weather(item.name, weather)}</p>}
+              {atHour && heroWeather ? (
+                <>
+                  <p class="weather-now">{c.forecastLine(item.name, heroWeather)}</p>
+                  <p class="weather-now">{c.heroAt(atHour.time)} <a class="hero-back" href={path}>{c.heroBack}</a></p>
+                </>
+              ) : weather && <p class="weather-now">{r.weather(item.name, weather)}</p>}
             </>
           ) : (
             <>
@@ -125,6 +140,62 @@ const jsonLd = item && {
               </li>
             </ul>
           </section>
+          {crossing && (
+            <section class="cross">
+              <h2>{c.h}</h2>
+              <p class="sub">{c.lead(crossing.minutesOver)}</p>
+              <ol class="picks">
+                {crossing.best.map((p) => (
+                  <li class={`pick l-${p.level}`}>
+                    <p class="pick-head"><span class="when">{c.span(p.leaveFrom, p.leaveTo)}</span> <span class={`lvl l-${p.level}`}>{c.level[p.level]}</span></p>
+                    <p class="why">{c.why(p)}{p.confidence === "medium" && <>{" "}{c.less}</>}</p>
+                    <a class="show" href={hourHref(p.leave)}>{c.show}</a>
+                  </li>
+                ))}
+              </ol>
+              {crossing.avoid.length > 0 && (
+                <>
+                  <h3>{c.avoidH}</h3>
+                  <ul class="avoid">{crossing.avoid.slice(0, 4).map((a) => <li>{c.avoid(a.from, a.to, a.factors)}</li>)}</ul>
+                </>
+              )}
+              <h3>{c.stripH}</h3>
+              <div class="strip-wrap">
+                <ol class="strip" aria-label={c.stripLabel}>
+                  {crossing.hours.map((h, i) => {
+                    const hh = c.hourLabel(h.time);
+                    const newDay = i === 0 || hh === "00";
+                    return (
+                      <li class={`h l-${h.level}${h.light === "night" ? " night" : ""}${atHour?.time === h.time ? " on" : ""}`}>
+                        <a href={hourHref(h.time)} title={c.hourTitle(h.time, h.level)} aria-label={c.hourTitle(h.time, h.level)}>
+                          <span class="day">{newDay ? c.dayLabel(h.time) : ""}</span>
+                          <span class="bar"></span>
+                          <span class="hh">{Number(hh) % 3 === 0 ? hh : ""}</span>
+                        </a>
+                      </li>
+                    );
+                  })}
+                </ol>
+              </div>
+              <p class="legend"><span class="key l-0"></span>{c.level[0]} <span class="key l-1"></span>{c.level[1]} <span class="key l-2"></span>{c.level[2]}</p>
+              {crossing.outlook.length > 0 && (
+                <>
+                  <h3>{c.weekH}</h3>
+                  <p class="sub">{c.weekLead}</p>
+                  <ul class="board history week">
+                    {crossing.outlook.map((d) => (
+                      <li class={`sure-${d.confidence}`}>
+                        <span class="name">{c.day(d.date)}</span>
+                        <span class={`state lvl-${d.best}`}>{c.dayLevel(d)}</span>
+                        <span class="text">{c.dayDetail(d)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+              <p class="sub caution">{c.caution}</p>
+            </section>
+          )}
           {text && (
             <section>
               <h2>{r.latest}</h2>
@@ -170,7 +241,7 @@ const jsonLd = item && {
     </main>
     <footer>
       <div class="wrap">
-        <p><strong>{t.creditH}.</strong> {r.credit}{weather && <>{" "}{r.weatherCredit}{" "}<a href="https://www.met.no/">MET Norway</a> (CC BY 4.0).</>}</p>
+        <p><strong>{t.creditH}.</strong> {r.credit}{weather && <>{" "}{r.weatherCredit}{" "}<a href="https://www.met.no/">MET Norway</a> (CC BY 4.0).</>}{crossing && <>{" "}{c.credit}{" "}<a href="https://www.met.no/">MET Norway</a> (CC BY 4.0).</>}</p>
         <p>{t.built} <a href={REPO_URL}>{t.source}</a> · <a href={PRIVACY_PATH[lang]}>{privacy[lang].h1}</a> · <a href={TERMS_PATH[lang]}>{terms[lang].h1}</a></p>
         <p>{t.madeBy} {AUTHOR.name} · <a href={AUTHOR.x} rel="me">X</a> · <a href={AUTHOR.linkedin} rel="me">LinkedIn</a></p>
       </div>

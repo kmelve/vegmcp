@@ -6,6 +6,24 @@ import { normaliseRoad } from "./roads";
 import { activeAt, activeDuring, effectRank, type Effect, type RoadMessage } from "./situations";
 import { joinNotes, WEB_ATTRIBUTION, WEB_PILOT_NOTE, type WebPass, type WebTunnel } from "./web-source";
 import { decodeCursor, diffPasses, encodeCursor, type PassView } from "./changes";
+import { loadPointForecast, MET_CREDIT, type PointForecast } from "./met";
+import {
+  avoidWindows,
+  changesSince,
+  crossingText,
+  decodeSeen,
+  encodeSeen,
+  fmtOsloDay,
+  fmtOsloTime,
+  HORIZON_HOURS,
+  mergeHours,
+  outlook,
+  pickDepartures,
+  scoreHours,
+  THRESHOLDS,
+  type CrossingOptions,
+  type Daylight,
+} from "./crossing";
 
 export type PassState = "open" | "caution" | "intermittent_closures" | "convoy" | "closed" | "winter_closed";
 
@@ -435,4 +453,95 @@ export async function historyItems(signal?: AbortSignal): Promise<{ items: Histo
       }))
     : [];
   return { items: [...passes, ...tunnels], tunnelsRead: !!snap.web?.tunnels };
+}
+
+// ---- crossing_window ----
+
+/** Passes that can stand in for each other on the same trip, east to west across southern Norway. */
+const ALTERNATIVES: string[][] = [["hardangervidda", "haukelifjell", "hemsedalsfjellet", "filefjell"]];
+
+/** The interior points along the pass where MET is asked: the high part, not the valleys at the ends. */
+function weatherPoints(row: WebPass | undefined, view: PassView): LatLon[] {
+  const pts = row?.points ?? [];
+  if (pts.length >= 5) return [pts[1], pts[2], pts[3]];
+  if (pts.length) return pts.slice(0, 3);
+  if (view.lat != null && view.lon != null) return [{ lat: view.lat, lon: view.lon }];
+  const c = findPass(view.id);
+  return c ? [c.point] : [];
+}
+
+export async function crossingWindow(
+  input: { pass: string; leave_after?: string; leave_before?: string; minutes_to_pass?: number; minutes_over?: number; daylight?: Daylight; since?: string },
+  signal?: AbortSignal,
+  fetcher: typeof fetch = fetch,
+) {
+  const snap = await getMessages(signal);
+  const now = new Date();
+  const views = passViews(snap, now);
+  const q = input.pass.trim().toLowerCase();
+  const curated = findPass(q);
+  const view =
+    views.find((v) => v.id === (curated?.id ?? q)) ??
+    views.find((v) => v.name.toLowerCase() === q) ??
+    views.find((v) => v.name.toLowerCase().includes(q));
+  if (!view) throw new InputError(`Unknown pass "${input.pass}". Call list_mountain_passes to see the names.`);
+  const row = snap.web?.passes.find((w) => webPassId(w) === view.id);
+
+  const leaveAfter = parseTime(input.leave_after, now);
+  const latest = now.getTime() + HORIZON_HOURS * 3_600_000;
+  const leaveBefore = parseTime(input.leave_before, new Date(Math.min(latest, leaveAfter.getTime() + 24 * 3_600_000)));
+  if (leaveBefore <= leaveAfter) throw new InputError("leave_before must be after leave_after.");
+  if (leaveAfter.getTime() > latest) throw new InputError(`The forecast only ranks departures up to ${HORIZON_HOURS} hours ahead. Leave leave_after empty or earlier; the outlook still covers the week.`);
+  const opts: CrossingOptions = {
+    now,
+    leaveAfter: new Date(Math.max(leaveAfter.getTime(), now.getTime() - 30 * 60_000)),
+    leaveBefore: new Date(Math.min(leaveBefore.getTime(), latest)),
+    minutesToPass: input.minutes_to_pass ?? 0,
+    minutesOver: input.minutes_over ?? 45,
+    daylight: input.daylight ?? "preferred",
+  };
+
+  const at = weatherPoints(row, view);
+  const forecasts = (await Promise.all(at.map((p) => loadPointForecast(p.lat, p.lon, fetcher)))).filter((f): f is PointForecast => !!f);
+  const passNow = { state: view.state, ...(view.forecast ? { forecast: view.forecast } : {}) };
+  const centre = at[0] ?? { lat: 61, lon: 8 };
+  const hours = scoreHours(mergeHours(forecasts, centre), now, passNow, opts.daylight);
+  const best = pickDepartures(hours, opts);
+  const avoid = avoidWindows(hours, opts);
+  const days = outlook(forecasts, now);
+
+  const group = ALTERNATIVES.find((g) => g.includes(view.id));
+  const alternatives = (group ?? [])
+    .filter((id) => id !== view.id)
+    .map((id) => views.find((v) => v.id === id))
+    .filter((v): v is PassView => !!v)
+    .map((v) => ({ id: v.id, name: v.name, road: v.road, state: v.state, summary: v.summary, ...(v.forecast ? { forecast: v.forecast } : {}) }));
+
+  const seen = input.since ? decodeSeen(input.since) : null;
+  if (input.since && !seen) throw new InputError("Could not read `since`. Use the cursor from your last crossing_window call.");
+  const changes = seen ? changesSince(seen, view.id, days, best[0], fmtOsloDay, fmtOsloTime) : undefined;
+
+  const result = {
+    pass: { id: view.id, name: view.name, road: view.road, state: view.state, summary: view.summary, ...(view.page ? { page: view.page } : {}), ...(view.forecast ? { forecast: view.forecast } : {}) },
+    checkedAt: now.toISOString(),
+    window: { leaveAfter: opts.leaveAfter.toISOString(), leaveBefore: opts.leaveBefore.toISOString(), minutesToPass: opts.minutesToPass, minutesOver: opts.minutesOver, daylight: opts.daylight },
+    weatherAvailable: forecasts.length > 0,
+    best,
+    avoid,
+    hours: hours.filter((h) => Date.parse(h.time) + 3_600_000 > now.getTime() && Date.parse(h.time) < latest),
+    outlook: days,
+    ...(changes ? { changes, since: new Date(seen!.at).toISOString() } : {}),
+    cursor: encodeSeen(view.id, now, days, best[0]),
+    alternatives,
+    webcams: view.page
+      ? { page: view.page, note: "Statens vegvesen's webcams along the pass are on its page for the pass. Webcam images: Statens vegvesen (NLOD)." }
+      : { page: "https://www.vegvesen.no/trafikk/", note: "Statens vegvesen's webcams are on vegvesen.no/trafikk. Webcam images: Statens vegvesen (NLOD)." },
+    weatherPoints: forecasts.map((f) => ({ lat: f.lat, lon: f.lon, altitudeM: f.altitude, forecastMadeAt: f.updatedAt })),
+    thresholds: THRESHOLDS,
+    weatherSource: MET_CREDIT,
+    caution:
+      "This ranks times by MET's forecast and Statens vegvesen's own closure risk. It does not say a crossing is safe. Mountain weather changes fast and closures can come at short notice: check vegvesen.no/trafikk or call 175 before you drive, and carry winter gear.",
+    ...meta(snap),
+  };
+  return { ...result, text: crossingText(result) };
 }

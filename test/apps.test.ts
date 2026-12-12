@@ -23,12 +23,13 @@ async function rpc(method: string, params: Record<string, unknown> = {}) {
 test("map tools point to the ui resource; others don't", async () => {
   const { tools } = await rpc("tools/list");
   const by = Object.fromEntries(tools.map((t: any) => [t.name, t]));
-  assert.equal(tools.length, 6, "no SENTRY_DSN here, so no report_problem");
+  assert.equal(tools.length, 7, "no SENTRY_DSN here, so no report_problem");
   assert.equal(by.report_problem, undefined);
   assert.equal(by.tunnel_status._meta?.ui?.resourceUri, PASS_MAP_URI);
   assert.equal(by.mountain_pass_status._meta?.ui?.resourceUri, PASS_MAP_URI);
   assert.equal(by.trip_check._meta?.ui?.resourceUri, PASS_MAP_URI);
   assert.equal(by.pass_changes._meta, undefined);
+  assert.equal(by.crossing_window._meta, undefined);
 });
 
 test("every tool has a title and read-only annotations for app directories", async () => {

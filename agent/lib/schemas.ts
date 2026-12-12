@@ -65,13 +65,26 @@ export const TOOLS = {
       passes: z.array(name).max(LIMITS.passes).optional().describe("Only watch these passes, by name or id, e.g. ['Hemsedalsfjellet', 'haukelifjell']. Leave empty for all."),
     }),
   },
+  crossing_window: {
+    description:
+      "When to cross a Norwegian mountain pass: ranks departure times over the next 48 hours by the worst hour you'd spend on the high part (wind, gusts, snow, drifting snow, daylight) from MET Norway's forecast at points along the pass, together with Statens vegvesen's own closure and convoy risk. Returns the best three times to leave, times to avoid, an hour-by-hour strip, a 7-day outlook marked less certain further out, other passes for the same trip, a link to the pass's webcams, and a cursor: pass it back as `since` later to see what changed. It ranks times; it does not say a crossing is safe. The `text` field is written for chat: show it as it is. Times are in Oslo time.",
+    inputSchema: z.object({
+      pass: name.describe("Pass name or id, e.g. 'Strynefjellet', 'hardangervidda'."),
+      leave_after: time.optional().describe("Earliest departure, ISO 8601. Defaults to now."),
+      leave_before: time.optional().describe("Latest departure, ISO 8601. Defaults to 24 hours after leave_after, at most 48 hours from now."),
+      minutes_to_pass: z.number().int().min(0).max(600).optional().describe("Driving time from the start to the high part, in minutes. Default 0: the times are for reaching the pass."),
+      minutes_over: z.number().int().min(10).max(180).optional().describe("Time on the high part, in minutes. Default 45."),
+      daylight: z.enum(["required", "preferred", "ignore"]).optional().describe("required: only crossings in daylight or twilight. preferred (default): dark counts against a time. ignore: light doesn't matter."),
+      since: z.string().max(2_000).optional().describe("The cursor from your last crossing_window call for this pass, to get what changed since."),
+    }),
+  },
 } as const;
 
 // What MCP clients and app directories show for each tool: a human title and the MCP tool
 // annotations. Every tool only reads public road data from Statens vegvesen and changes
 // nothing, so all are read-only, not destructive and safe to repeat. openWorldHint is false:
-// the tools only reach one fixed source (Norwegian road status), not the open web or
-// arbitrary addresses. report_problem gets its own in agent/lib/monitoring.ts.
+// the tools only reach fixed sources (Statens vegvesen's road status and, for
+// crossing_window, MET Norway's forecast), not the open web or arbitrary addresses. report_problem gets its own in agent/lib/monitoring.ts.
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
 export const TOOL_META: Record<keyof typeof TOOLS, { title: string; annotations: typeof READ_ONLY & { title: string } }> = {
   list_mountain_passes: { title: "List mountain passes", annotations: { ...READ_ONLY, title: "List mountain passes" } },
@@ -80,4 +93,5 @@ export const TOOL_META: Record<keyof typeof TOOLS, { title: string; annotations:
   trip_check: { title: "Check a trip", annotations: { ...READ_ONLY, title: "Check a trip" } },
   tunnel_status: { title: "Tunnel status", annotations: { ...READ_ONLY, title: "Tunnel status" } },
   pass_changes: { title: "Mountain pass changes", annotations: { ...READ_ONLY, title: "Mountain pass changes" } },
+  crossing_window: { title: "When to cross a pass", annotations: { ...READ_ONLY, title: "When to cross a pass" } },
 };

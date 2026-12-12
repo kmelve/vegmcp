@@ -65,6 +65,8 @@ export interface WebPassRow {
   notes: string[]; // e.g. "Neste 6t: Høy risiko", "Stenger i dag kl. 21:00"
   lat?: number; // WGS84 centre of the pass, as vegvesen.no's own map places it
   lon?: number;
+  /** DATEX only: a few points along the pass's road, for the weather along it (crossing_window). */
+  points?: { lat: number; lon: number }[];
   /** Set when the row comes from the DATEX mountain pass feed rather than the pilot read. */
   source?: "datex";
   /** DATEX only: status for heavy goods vehicles when it differs from the general one. */
