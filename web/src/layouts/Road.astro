@@ -170,7 +170,7 @@ const jsonLd = item && {
     </main>
     <footer>
       <div class="wrap">
-        <p><strong>{t.creditH}.</strong> {r.credit}{weather && <> {r.weatherCredit} <a href="https://www.met.no/">MET Norway</a> (CC BY 4.0).</>}</p>
+        <p><strong>{t.creditH}.</strong> {r.credit}{weather && <>{" "}{r.weatherCredit}{" "}<a href="https://www.met.no/">MET Norway</a> (CC BY 4.0).</>}</p>
         <p>{t.built} <a href={REPO_URL}>{t.source}</a> · <a href={PRIVACY_PATH[lang]}>{privacy[lang].h1}</a> · <a href={TERMS_PATH[lang]}>{terms[lang].h1}</a></p>
         <p>{t.madeBy} {AUTHOR.name} · <a href={AUTHOR.x} rel="me">X</a> · <a href={AUTHOR.linkedin} rel="me">LinkedIn</a></p>
       </div>
