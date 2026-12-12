@@ -31,7 +31,7 @@
 
 - Quote message text in Norwegian exactly as returned. Statens vegvesen's terms do not allow translating or changing it. Road numbers, status and times may be explained in the user's language.
 - Credit "Statens vegvesen" as the source and say when the data was fetched.
-- This is not an official Statens vegvesen service. Tell users to check vegvesen.no/trafikk or call 175 before crossing a mountain pass.
+- This is not an official Statens vegvesen service. Tell users to check https://www.vegvesen.no/trafikk/ or call 175 before crossing a mountain pass.
 
 ## Pages
 

@@ -249,4 +249,4 @@ footer p:last-child { margin-bottom: 0; }
 
 /* example prompts on pass and tunnel pages */
 .ask-road .prompts q { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; text-wrap: pretty; }
-.ask-road .add { margin-top: 16px; }
+.ask-road .add { margin-top: 16px; background: var(--sign); color: #fff; }

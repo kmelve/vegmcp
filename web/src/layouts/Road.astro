@@ -13,6 +13,7 @@ import SiteHeader from "../components/SiteHeader.astro";
 import { getItem, latestText, listItems, osloTime, startUnknown, ROAD_PATH, type Kind, type RoadEvent } from "../lib/roads";
 import { PRIVACY_PATH, privacy } from "../content/privacy";
 import { TERMS_PATH, terms } from "../content/terms";
+import { linkify } from "../lib/links";
 import "../styles/site.css";
 interface Props { lang: Lang; kind: Kind; slug?: string }
 const { lang, kind, slug } = Astro.props;
@@ -193,7 +194,7 @@ const jsonLd = item && {
                   </ul>
                 </>
               )}
-              <p class="sub caution">{c.caution}</p>
+              <p class="sub caution" set:html={linkify(c.caution)} />
             </section>
           )}
           {text && (

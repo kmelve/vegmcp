@@ -97,7 +97,7 @@ test("each part of a Vegvesen message gets its own line, words unchanged", () =>
   assert.equal(b.messageLines("Stengt."), "Stengt.");
 });
 
-test("messageParts turns addresses on vegvesen.no into short links and keeps every other word", () => {
+test("messageParts turns web addresses into short links and keeps every other word", () => {
   const url = "https://www.vegvesen.no/vegprosjekter/riksveg/rv52hemsedalsfjellet/nyhetsarkiv/stengt";
   const lines = b.messageParts(`Åpningstider|Mer info: ${url}.|Se https://example.com/lang/adresse`);
   assert.equal(lines.length, 3);
@@ -107,9 +107,10 @@ test("messageParts turns addresses on vegvesen.no into short links and keeps eve
   assert.equal(link.href, url);
   assert.ok(link.label.length <= 32 && link.label.startsWith("vegvesen.no/vegprosjekter/") && link.label.endsWith("…"));
   assert.deepEqual(lines[1][2], { text: "." });
-  assert.deepEqual(lines[2], [{ text: "Se https://example.com/lang/adresse" }]);
-  // Only https on vegvesen.no itself becomes a link.
-  for (const other of ["http://www.vegvesen.no/x", "https://vegvesen.no.example.com/x", "https://evilvegvesen.no/x"]) {
+  assert.deepEqual(lines[2], [{ text: "Se " }, { href: "https://example.com/lang/adresse", label: "example.com/lang/adresse" }]);
+  assert.deepEqual(b.messageParts("http://www.fjord1.no/rute"), [[{ href: "http://www.fjord1.no/rute", label: "fjord1.no/rute" }]]);
+  // Addresses with a login or a port stay as text.
+  for (const other of ["https://user:pw@vegvesen.no/x", "https://vegvesen.no:8443/x"]) {
     assert.deepEqual(b.messageParts(other), [[{ text: other }]]);
   }
   assert.deepEqual(b.messageParts("https://vegvesen.no/trafikk"), [[{ href: "https://vegvesen.no/trafikk", label: "vegvesen.no/trafikk" }]]);
