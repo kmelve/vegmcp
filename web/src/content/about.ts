@@ -31,7 +31,7 @@ export const about: Record<Lang, About> = {
         list: [
           ["mountain_pass_status", "Status for de rundt 90 fjellovergangene Statens vegvesen viser: åpen, kolonnekjøring, stengt i perioder, stengt eller vinterstengt. For mange også Statens vegvesens varsel for de neste seks timene."],
           ["trip_check", "Sjekker vegene på en planlagt tur for tidsrommet du kjører, med fjelloverganger og tunneler på ruten."],
-          ["tunnel_status", "Status for tunnelene vegvesen.no viser, rundt 40, blant dem Oslofjordtunnelen."],
+          ["tunnel_status", "Status for tunnelene [vegvesen.no](https://www.vegvesen.no/trafikk/) viser, rundt 40, blant dem Oslofjordtunnelen."],
           ["road_messages", "Trafikkmeldinger etter vegnummer, type, tid eller område: stenginger, vegarbeid, ras og ulykker."],
           ["list_mountain_passes", "Fjellovergangene vegmcp følger, med vegnummer og område."],
           ["pass_changes", "Hva som har endret seg siden forrige gang assistenten spurte."],
@@ -64,7 +64,7 @@ export const about: Record<Lang, About> = {
         h: "Hvor dataene kommer fra",
         p: [
           "Trafikkmeldingene kommer fra Statens vegvesens datatjeneste [DATEX](https://www.vegvesen.no/fag/teknologi/apne-data/et-utvalg-apne-data/hva-er-datex/), under [Norsk lisens for offentlige data (NLOD)](https://data.norge.no/nlod/no/2.0). Status for de fleste fjelloverganger kommer fra fjellovergangstjenesten i DATEX, som Statens vegvesen fortsatt kaller tidlig testing. Den gir også et varsel for de neste seks timene. Tunneler og fjelloverganger som DATEX ikke dekker, leses fra de offentlige [trafikksidene på vegvesen.no](https://www.vegvesen.no/trafikk/) hvert 15. minutt. Den jobben leser høyst fire ganger i timen, logger ikke inn og sier i hver forespørsel hvem den er.",
-          "Det som leses fra vegvesen.no, lagres som én fil som serveren svarer fra. Er den eldre enn 45 minutter, svarer serveren ikke med den.",
+          "Det som leses fra [vegvesen.no](https://www.vegvesen.no/trafikk/), lagres som én fil som serveren svarer fra. Er den eldre enn 45 minutter, svarer serveren ikke med den.",
           "Hvert 15. minutt lagrer vi også hva som har endret seg i status og meldinger, og én gang i timen varselet for de neste seks timene. Slik har hver [fjellovergang](https://vegmcp.no/fjell/) og [tunnel](https://vegmcp.no/tunnel/) en side med historikken sin. Vi begynte 11. desember 2026.",
           "Bildet øverst på siden til hver fjellovergang og tunnel viser status nå og været der neste time. Været er varselet fra [Meteorologisk institutt (MET Norway)](https://api.met.no/), under CC BY 4.0. Vi spør om varselet for stedet når siden lages, og bruker svaret til MET sier det er utdatert. Været brukes bare på nettsiden, ikke i svarene til assistenten.",
           "Meldingsteksten gjengis på norsk og uendret, slik Statens vegvesens vilkår krever. vegmcp er ikke tilknyttet Statens vegvesen.",
@@ -81,7 +81,7 @@ export const about: Record<Lang, About> = {
         id: "maling",
         p: [
           "MCP-endepunktet bruker [Sentry](https://sentry.io/) for å holde tjenesten i gang: hvilke verktøy som kalles, hvor lang tid de tar, hvilke som feiler, og feilmeldingen når noe går galt hos oss. Vi ser også hvilken app som spør, ut fra navnet og versjonen appen sender. Sentry får ikke hva assistenten spør om, hva serveren svarer, IP-adresser, informasjonskapsler eller andre opplysninger fra forespørselen.",
-          "Sentry varsler oss også når innlesingen fra vegvesen.no stopper eller historikken feiler. Feiler et verktøy hos oss, kan assistenten melde fra med verktøyet report_problem: en kort beskrivelse av hva den prøvde og hva som gikk galt. Nettsiden bruker Vercel Web Analytics, uten informasjonskapsler. Alt om hva vi får og hvor lenge vi lagrer det, står på siden om [personvern](https://vegmcp.no/personvern/).",
+          "Sentry varsler oss også når innlesingen fra [vegvesen.no](https://www.vegvesen.no/trafikk/) stopper eller historikken feiler. Feiler et verktøy hos oss, kan assistenten melde fra med verktøyet report_problem: en kort beskrivelse av hva den prøvde og hva som gikk galt. Nettsiden bruker Vercel Web Analytics, uten informasjonskapsler. Alt om hva vi får og hvor lenge vi lagrer det, står på siden om [personvern](https://vegmcp.no/personvern/).",
         ],
       },
       {
@@ -113,7 +113,7 @@ export const about: Record<Lang, About> = {
         list: [
           ["mountain_pass_status", "Status for the roughly 90 mountain passes Statens vegvesen lists: open, convoy driving, closed at times, closed or closed for the winter. For many, also Statens vegvesen's forecast for the next six hours."],
           ["trip_check", "Checks the roads on a planned trip for the hours you drive, with the passes and tunnels on the route."],
-          ["tunnel_status", "Status for the tunnels vegvesen.no shows, about 40, Oslofjordtunnelen among them."],
+          ["tunnel_status", "Status for the tunnels [vegvesen.no](https://www.vegvesen.no/trafikk/) shows, about 40, Oslofjordtunnelen among them."],
           ["road_messages", "Traffic messages by road number, type, time or area: closures, roadworks, slides and accidents."],
           ["list_mountain_passes", "The passes vegmcp tracks, with road number and region."],
           ["pass_changes", "What changed since your assistant last asked."],
@@ -146,7 +146,7 @@ export const about: Record<Lang, About> = {
         h: "Where the data comes from",
         p: [
           "Traffic messages come from Statens vegvesen's [DATEX](https://www.vegvesen.no/en/fag/technology/open-data/a-selection-of-open-data/what-is-datex/) data service, under the [Norwegian Licence for Open Government Data (NLOD)](https://data.norge.no/nlod/en/2.0). The status of most mountain passes comes from the DATEX mountain pass service, which Statens vegvesen still calls early testing. It also gives a forecast for the next six hours. Tunnels, and passes DATEX doesn't cover, are read from the public [traffic pages on vegvesen.no](https://www.vegvesen.no/trafikk/) every 15 minutes. That job reads at most four times an hour, never signs in, and says who it is in every request.",
-          "What's read from vegvesen.no is saved as one file that the server answers from. If it's more than 45 minutes old, the server won't answer with it.",
+          "What's read from [vegvesen.no](https://www.vegvesen.no/trafikk/) is saved as one file that the server answers from. If it's more than 45 minutes old, the server won't answer with it.",
           "Every 15 minutes we also save what has changed in status and messages, and once an hour the six-hour forecast. That gives each [mountain pass](https://vegmcp.no/en/pass/) and [tunnel](https://vegmcp.no/en/tunnel/) a page with its history. We started on 11 December 2026.",
           "The picture at the top of each mountain pass and tunnel page shows its status now and the weather there for the next hour. The weather is the forecast from the [Norwegian Meteorological Institute (MET Norway)](https://api.met.no/), under CC BY 4.0. We ask for the forecast for that spot when the page is made, and reuse the answer until MET says it's out of date. The weather is only used on the website, not in the answers your assistant gets.",
           "Message text stays in Norwegian and unchanged, as Statens vegvesen's terms require. vegmcp is not affiliated with Statens vegvesen.",
@@ -163,7 +163,7 @@ export const about: Record<Lang, About> = {
         id: "measure",
         p: [
           "The MCP endpoint uses [Sentry](https://sentry.io/) to keep the service working: which tools are called, how long they take, which fail, and the error when something breaks on our side. We also see which app is calling, from the name and version the app sends. Sentry doesn't get what your assistant asks, what the server answers, IP addresses, cookies or anything else from the request.",
-          "Sentry also tells us when the vegvesen.no read stops or the history log fails. If a tool fails on our side, the assistant can say so with the report_problem tool: a short note on what it tried and what went wrong. The website uses Vercel Web Analytics, without cookies. Everything we receive and how long we keep it is on the [privacy](https://vegmcp.no/en/privacy/) page.",
+          "Sentry also tells us when the [vegvesen.no](https://www.vegvesen.no/trafikk/) read stops or the history log fails. If a tool fails on our side, the assistant can say so with the report_problem tool: a short note on what it tried and what went wrong. The website uses Vercel Web Analytics, without cookies. Everything we receive and how long we keep it is on the [privacy](https://vegmcp.no/en/privacy/) page.",
         ],
       },
       {
@@ -181,8 +181,4 @@ export const about: Record<Lang, About> = {
   },
 };
 
-const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-/** Turn [label](https://…) in about-page text into links; everything else is escaped. */
-export function linkify(text: string): string {
-  return esc(text).replace(/\[([^\]]+)\]\((https:\/\/[^)\s]+)\)/g, (_, label, url) => `<a href="${url}">${label}</a>`);
-}
+export { linkify } from "../lib/links";

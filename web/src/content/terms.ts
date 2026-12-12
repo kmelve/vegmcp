@@ -23,7 +23,7 @@ export const terms: Record<Lang, About> = {
       {
         h: "Hva vegmcp er",
         p: [
-          `vegmcp er et privat, åpent prosjekt drevet av Knut Melvær. Det gir assistenter som Claude og ChatGPT og nettsiden vegmcp.no status for fjelloverganger, tunneler og trafikkmeldinger i Norge. vegmcp er ikke laget av, tilknyttet eller godkjent av Statens vegvesen.`,
+          `vegmcp er et privat, åpent prosjekt drevet av Knut Melvær. Det gir assistenter som Claude og ChatGPT og nettsiden [vegmcp.no](https://vegmcp.no/) status for fjelloverganger, tunneler og trafikkmeldinger i Norge. vegmcp er ikke laget av, tilknyttet eller godkjent av Statens vegvesen.`,
         ],
       },
       {
@@ -78,7 +78,7 @@ export const terms: Record<Lang, About> = {
       {
         h: "What vegmcp is",
         p: [
-          `vegmcp is a private, open project run by Knut Melvær. It gives assistants such as Claude and ChatGPT, and the website vegmcp.no, the status of mountain passes, tunnels and traffic messages in Norway. vegmcp is not made by, affiliated with or endorsed by Statens vegvesen.`,
+          `vegmcp is a private, open project run by Knut Melvær. It gives assistants such as Claude and ChatGPT, and the website [vegmcp.no](https://vegmcp.no/), the status of mountain passes, tunnels and traffic messages in Norway. vegmcp is not made by, affiliated with or endorsed by Statens vegvesen.`,
         ],
       },
       {

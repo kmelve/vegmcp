@@ -160,11 +160,11 @@ const URL_IN_TEXT = /https?:\/\/[^\s|<>"]+/g;
 const LINK_LABEL_MAX = 32;
 
 /**
- * The lines of a message, as messageLines splits them, with each https address on vegvesen.no
- * turned into a short link ("vegvesen.no/vegprosjekter/riksv…") that keeps the full address as
- * its target. A long bare address would otherwise be the widest thing on a phone. Other
- * addresses stay as plain text, and every other word stays as Vegvesen wrote it.
- * The page script in Page.astro repeats this rule for rows it builds in the browser.
+ * The lines of a message, as messageLines splits them, with each web address turned into a short
+ * link ("vegvesen.no/vegprosjekter/riksv…") that keeps the full address as its target. Every web
+ * address visitors see is a link (AGENTS.md), and a long bare address would otherwise be the
+ * widest thing on a phone. Addresses with a login or a port stay as text; every other word stays
+ * as Vegvesen wrote it. The page script in Page.astro repeats this rule for rows it builds in the browser.
  */
 export function messageParts(text: string): MessagePart[][] {
   return messageLines(text).split("\n").map((line) => {
@@ -173,7 +173,7 @@ export function messageParts(text: string): MessagePart[][] {
     for (const m of line.matchAll(URL_IN_TEXT)) {
       const raw = m[0].replace(/[.,;:!?)\]]+$/, "");
       const start = m.index ?? 0;
-      const link = vegvesenLink(raw);
+      const link = shortLink(raw);
       if (!link) continue;
       if (start > last) parts.push({ text: line.slice(last, start) });
       parts.push(link);
@@ -184,12 +184,11 @@ export function messageParts(text: string): MessagePart[][] {
   });
 }
 
-function vegvesenLink(raw: string): { href: string; label: string } | null {
+function shortLink(raw: string): { href: string; label: string } | null {
   let u: URL;
   try { u = new URL(raw); } catch { return null; }
   const host = u.hostname.toLowerCase();
-  if (u.protocol !== "https:" || u.username || u.password || u.port) return null;
-  if (host !== "vegvesen.no" && !host.endsWith(".vegvesen.no")) return null;
+  if ((u.protocol !== "https:" && u.protocol !== "http:") || u.username || u.password || u.port) return null;
   const full = (host.replace(/^www\./, "") + u.pathname).replace(/\/$/, "");
   return { href: u.href, label: full.length > LINK_LABEL_MAX ? `${full.slice(0, LINK_LABEL_MAX - 1)}…` : full };
 }

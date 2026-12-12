@@ -493,8 +493,8 @@ export function crossingText(r: TextInput): string {
     lines.push("", "Other passes on the same trip now:");
     for (const a of r.alternatives) lines.push(`- ${a.name} (${a.road}): ${stateShort(a.state)}.${riskLine(a.forecast)}`);
   }
-  lines.push("", `Webcams: ${r.webcams.page}`);
+  lines.push("", `Webcams: [${r.webcams.page.replace(/^https:\/\/(www\.)?/, "").replace(/\/$/, "")}](${r.webcams.page})`);
   lines.push("Weather: MET Norway (CC BY 4.0). Road status: Statens vegvesen (NLOD).");
-  lines.push("This ranks times; it doesn't say a crossing is safe. Check vegvesen.no/trafikk or call 175 before you drive. Pass the cursor as `since` next time to see what changed.");
+  lines.push("This ranks times; it doesn't say a crossing is safe. Check [vegvesen.no/trafikk](https://www.vegvesen.no/trafikk/) or call 175 before you drive. Pass the cursor as `since` next time to see what changed.");
   return lines.join("\n");
 }

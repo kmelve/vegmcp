@@ -131,11 +131,11 @@ async function loadPilot(): Promise<Snapshot> {
   const { get } = await import("@vercel/blob");
   const { PILOT_SNAPSHOT_PATH, PILOT_MAX_AGE_MS, toWebPasses, toWebTunnels, webPassesToMessages } = await import("./web-source");
   const res = await get(PILOT_SNAPSHOT_PATH, { access: "private", useCache: false });
-  if (!res) throw new PilotUnavailableError("The pilot has no data yet: nothing has been read from vegvesen.no. Check vegvesen.no/trafikk directly.");
+  if (!res) throw new PilotUnavailableError("The pilot has no data yet: nothing has been read from vegvesen.no. Check https://www.vegvesen.no/trafikk/ directly.");
   const snap = JSON.parse(await new Response(res.stream).text()) as import("./web-source").PilotSnapshot;
   if (Date.now() - snap.fetchedAt > PILOT_MAX_AGE_MS) {
     throw new PilotUnavailableError(
-      `Pilot data is out of date: last read from vegvesen.no at ${new Date(snap.fetchedAt).toISOString()}. Check vegvesen.no/trafikk directly.`,
+      `Pilot data is out of date: last read from vegvesen.no at ${new Date(snap.fetchedAt).toISOString()}. Check https://www.vegvesen.no/trafikk/ directly.`,
     );
   }
   const passes = toWebPasses(snap.rows);

@@ -25,9 +25,9 @@ export const WEB_TUNNEL_URL = "https://www.vegvesen.no/trafikk/hvaskjer?layers=t
 export const WEB_USER_AGENT =
   "vegmcp-pilot/0.1 (local test; low-rate read of public vegvesen.no traffic pages)";
 
-export const WEB_ATTRIBUTION = "Kilde: Statens vegvesen, vegvesen.no/trafikk. Source: Norwegian Public Roads Administration.";
+export const WEB_ATTRIBUTION = "Kilde: Statens vegvesen, https://www.vegvesen.no/trafikk/. Source: Norwegian Public Roads Administration.";
 export const WEB_PILOT_NOTE =
-  "Pilot: mountain pass and tunnel status read every 15 minutes from Statens vegvesen's public traffic pages (vegvesen.no/trafikk). Covers mountain passes and the tunnels vegvesen.no lists, not other traffic messages. Can be up to about 15 minutes behind; check vegvesen.no/trafikk before driving.";
+  "Pilot: mountain pass and tunnel status read every 15 minutes from Statens vegvesen's public traffic pages (https://www.vegvesen.no/trafikk/). Covers mountain passes and the tunnels vegvesen.no lists, not other traffic messages. Can be up to about 15 minutes behind; check https://www.vegvesen.no/trafikk/ before driving.";
 
 /** Where the pilot snapshot lives in the private Blob store. */
 export const PILOT_SNAPSHOT_PATH = "pilot/passes.json";

@@ -9,6 +9,7 @@ import { PRIVACY_PATH, privacy } from "../content/privacy";
 import { TERMS_PATH, terms } from "../content/terms";
 import { roadCopy } from "../content/roads";
 import { boardFromHistory, slugify, ROAD_PATH } from "../lib/roads";
+import { linkify } from "../lib/links";
 import "../styles/site.css";
 interface Props { lang: Lang }
 const { lang } = Astro.props;
@@ -272,7 +273,7 @@ const snowNear = flakes(55, 1.6, 2.8);
             <h2 id="now-h">{t.board.h}</h2>
             <p class="stamp" aria-live="polite"><span id="stamp">{board?.fetchedAt ? `${live ? t.board.read : t.board.saved} ${readTime(board.fetchedAt, lang)}` : ""}</span><span id="checking" hidden={live ? true : undefined}>{board?.fetchedAt ? " · " : ""}{t.board.checking}</span></p>
           </div>
-          <p class="sub" style="margin-top:4px">{t.board.lead}</p>
+          <p class="sub" style="margin-top:4px" set:html={linkify(t.board.lead)} />
           <ul class="board" id="board" data-loaded={boardFrom}>
             {board
               ? board.passes.map((p) => (
@@ -398,22 +399,22 @@ const snowNear = flakes(55, 1.6, 2.8);
       <section class="band" id="faq">
         <div class="wrap faq">
           <h2>{t.faqH}</h2>
-          {t.faq.map(([q, a]) => <details class="q"><summary>{q}</summary><p>{a}</p></details>)}
-          <p class="safety">{t.safety}</p>
+          {t.faq.map(([q, a]) => <details class="q"><summary>{q}</summary><p set:html={linkify(a)} /></details>)}
+          <p class="safety" set:html={linkify(t.safety)} />
         </div>
       </section>
     </main>
 
     <footer>
       <div class="wrap">
-        <p><strong>{t.creditH}.</strong> {t.credit}</p>
+        <p><strong>{t.creditH}.</strong> <Fragment set:html={linkify(t.credit)} /></p>
         <p>{t.built} <a href={ABOUT_PATH[lang]}>{about[lang].h1}</a> · <a href={REPO_URL}>{t.source}</a> · <a href={PRIVACY_PATH[lang]}>{privacy[lang].h1}</a> · <a href={TERMS_PATH[lang]}>{terms[lang].h1}</a></p>
         <p>{t.measured} <a href={`${ABOUT_PATH[lang]}#${lang === "nb" ? "maling" : "measure"}`}>{t.measuredLink}</a></p>
         <p>{t.madeBy} {AUTHOR.name} · <a href={AUTHOR.x} rel="me">X</a> · <a href={AUTHOR.linkedin} rel="me">LinkedIn</a></p>
       </div>
     </footer>
 
-    <script is:inline define:vars={{ copied: t.copied, b: t.board, lang, passPath: ROAD_PATH[lang].pass }}>
+    <script is:inline define:vars={{ copied: t.copied, b: t.board, failedHtml: linkify(t.board.failed), lang, passPath: ROAD_PATH[lang].pass }}>
       {
         // Respect reduced motion: hold the convoy still, in view.
         const scene = document.querySelector("svg.scene");
@@ -493,8 +494,8 @@ const snowNear = flakes(55, 1.6, 2.8);
         // Live board: the same mountain_pass_status call an assistant makes, from the last pilot read.
         const board = document.getElementById("board");
         const stamp = document.getElementById("stamp");
-        // Same rule as messageParts in lib/board.ts: one line per "|" part, and https addresses on
-        // vegvesen.no as short links that keep the full address as their target.
+        // Same rule as messageParts in lib/board.ts: one line per "|" part, and web addresses as
+        // short links that keep the full address as their target.
         const messageInto = (box, text) => {
           text.split("|").map((x) => x.trim()).filter(Boolean).forEach((line, i) => {
             if (i > 0) box.append(document.createElement("br"));
@@ -503,7 +504,7 @@ const snowNear = flakes(55, 1.6, 2.8);
               const raw = m[0].replace(/[.,;:!?)\]]+$/, "");
               let u; try { u = new URL(raw); } catch { continue; }
               const host = u.hostname.toLowerCase();
-              if (u.protocol !== "https:" || u.username || u.password || u.port || !(host === "vegvesen.no" || host.endsWith(".vegvesen.no"))) continue;
+              if (!(u.protocol === "https:" || u.protocol === "http:") || u.username || u.password || u.port) continue;
               if (m.index > last) box.append(line.slice(last, m.index));
               const full = (host.replace(/^www\./, "") + u.pathname).replace(/\/$/, "");
               const a = document.createElement("a");
@@ -519,7 +520,7 @@ const snowNear = flakes(55, 1.6, 2.8);
         const checking = document.getElementById("checking");
         const fail = () => {
           checking.hidden = true;
-          if (!board.dataset.loaded) board.replaceChildren(el("li", "empty", b.failed));
+          if (!board.dataset.loaded) { const li = el("li", "empty"); li.innerHTML = failedHtml; board.replaceChildren(li); }
         };
         // The page arrives with the newest status we have: the live read, or the history log when
         // the live read was slow. The browser then checks for updates (at once after a history

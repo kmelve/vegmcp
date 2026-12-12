@@ -54,10 +54,10 @@ function pilotNote(snap: Snapshot): string | undefined {
   if (!snap.web) return undefined;
   if (snap.passFeed && "fetchedAt" in snap.passFeed) {
     const rest = snap.passFeed.pilotPasses ? `Tunnels and ${snap.passFeed.pilotPasses} passes the feed doesn't list are` : "Tunnels are";
-    return `Mountain pass status comes from Statens vegvesen's DATEX mountain pass feed, which Vegvesen still calls early testing. ${rest} read every 15 minutes from vegvesen.no/trafikk and can be up to about 15 minutes behind. Check vegvesen.no/trafikk before driving.`;
+    return `Mountain pass status comes from Statens vegvesen's DATEX mountain pass feed, which Vegvesen still calls early testing. ${rest} read every 15 minutes from https://www.vegvesen.no/trafikk/ and can be up to about 15 minutes behind. Check https://www.vegvesen.no/trafikk/ before driving.`;
   }
   if (datexOk(snap)) {
-    return "Traffic messages come from Statens vegvesen's DATEX feed. Mountain pass and tunnel status is still read every 15 minutes from vegvesen.no/trafikk and can be up to about 15 minutes behind; check vegvesen.no/trafikk before driving.";
+    return "Traffic messages come from Statens vegvesen's DATEX feed. Mountain pass and tunnel status is still read every 15 minutes from https://www.vegvesen.no/trafikk/ and can be up to about 15 minutes behind; check https://www.vegvesen.no/trafikk/ before driving.";
   }
   return WEB_PILOT_NOTE;
 }
@@ -305,7 +305,7 @@ function tunnelViews(tunnels: WebTunnel[]) {
 export async function tunnelStatus(input: { tunnel?: string; roads?: string[] }, signal?: AbortSignal) {
   const snap = await getMessages(signal);
   if (!snap.web?.tunnels) {
-    throw new Error("Tunnel status isn't available right now. It comes from vegvesen.no's tunnel list, read every 15 minutes; check vegvesen.no/trafikk directly.");
+    throw new Error("Tunnel status isn't available right now. It comes from vegvesen.no's tunnel list, read every 15 minutes; check https://www.vegvesen.no/trafikk/ directly.");
   }
   let tunnels = tunnelViews(snap.web.tunnels);
   if (input.roads?.length) {
@@ -535,12 +535,12 @@ export async function crossingWindow(
     alternatives,
     webcams: view.page
       ? { page: view.page, note: "Statens vegvesen's webcams along the pass are on its page for the pass. Webcam images: Statens vegvesen (NLOD)." }
-      : { page: "https://www.vegvesen.no/trafikk/", note: "Statens vegvesen's webcams are on vegvesen.no/trafikk. Webcam images: Statens vegvesen (NLOD)." },
+      : { page: "https://www.vegvesen.no/trafikk/", note: "Statens vegvesen's webcams are on https://www.vegvesen.no/trafikk/. Webcam images: Statens vegvesen (NLOD)." },
     weatherPoints: forecasts.map((f) => ({ lat: f.lat, lon: f.lon, altitudeM: f.altitude, forecastMadeAt: f.updatedAt })),
     thresholds: THRESHOLDS,
     weatherSource: MET_CREDIT,
     caution:
-      "This ranks times by MET's forecast and Statens vegvesen's own closure risk. It does not say a crossing is safe. Mountain weather changes fast and closures can come at short notice: check vegvesen.no/trafikk or call 175 before you drive, and carry winter gear.",
+      "This ranks times by MET's forecast and Statens vegvesen's own closure risk. It does not say a crossing is safe. Mountain weather changes fast and closures can come at short notice: check https://www.vegvesen.no/trafikk/ or call 175 before you drive, and carry winter gear.",
     ...meta(snap),
   };
   return { ...result, text: crossingText(result) };

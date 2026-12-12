@@ -30,7 +30,7 @@ vegmcp.no uses two road sources, and every answer says which one it came from an
 
 **Traffic messages: DATEX II.** Closures, convoy driving, roadworks, slides, accidents and weather come from Statens vegvesen's [DATEX II v3.1](https://www.vegvesen.no/fag/teknologi/apne-data/et-utvalg-apne-data/hva-er-datex/) feed, free with an account, under the Norwegian Licence for Open Government Data (NLOD). Their terms: credit Statens vegvesen as the source, don't distort or translate messages, and keep the account's username and password confidential. vegmcp reads the feed on the server, caches it for two minutes and never passes the credentials on. Lane closures are reported as lane restrictions, not road closures, and duplicate records are merged.
 
-**Mountain pass and tunnel lists: pilot read of vegvesen.no.** The status lists for about 80 passes and 40 tunnels come from the public traffic pages on vegvesen.no/trafikk:
+**Mountain pass and tunnel lists: pilot read of vegvesen.no.** The status lists for about 80 passes and 40 tunnels come from the public traffic pages on [vegvesen.no/trafikk](https://www.vegvesen.no/trafikk/):
 
 - One always-on machine loads the two pages in a headless browser every 15 minutes, never more than once per 10 minutes, with an honest user agent (`vegmcp-pilot/0.1`). It sends no app ID or borrowed header and doesn't call Vegvesen's backend directly. robots.txt allows /trafikk.
 - It uploads a snapshot to Vercel Blob. The public site only reads that snapshot, so visitor traffic never reaches vegvesen.no. The reader refuses to run on Vercel.
