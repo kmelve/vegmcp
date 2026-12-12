@@ -1,0 +1,94 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { skipWarnings, checkValidityText, compareFeedToSite, inTextWindows, textWindows } from "../agent/lib/spot-check";
+import type { RoadMessage } from "../agent/lib/situations";
+import type { WebPass } from "../agent/lib/web-source";
+
+// Hemsedalsfjellet's road works text on 11 December 2026, as Vegvesen wrote it.
+const HEMSEDAL =
+  "Vegarbeid, vegen er stengt, gyldig mellom 09:00 og 11:00 mandag, tirsdag, onsdag, torsdag, fredag og lørdag fra 23.11.2026 til 17.12.2026, gyldig mellom 14:30 og 16:00 mandag, tirsdag, onsdag, torsdag, fredag og lørdag fra 23.11.2026 til 17.12.2026, gyldig mellom 20:00 og 06:00 mandag, tirsdag, onsdag, torsdag og fredag fra 14.12.2026 til 16.12.2026.";
+
+test("textWindows reads Vegvesen's closure hours", () => {
+  const ws = textWindows(HEMSEDAL);
+  assert.equal(ws.length, 3);
+  assert.deepEqual(ws[1], { from: 870, to: 960, days: [1, 2, 3, 4, 5, 6], first: "2026-11-23", last: "2026-12-17" });
+  assert.deepEqual(textWindows("Nattestengt, gyldig mellom 20:00 og 08:00 hver dag fra 02.12.2026 til 23.12.2026.")[0].days, null);
+  assert.deepEqual(textWindows("Åpen. Vegarbeid."), []);
+});
+
+test("inTextWindows reads the hours in Norwegian time", () => {
+  const ws = textWindows(HEMSEDAL);
+  const at = (iso: string) => inTextWindows(ws, new Date(iso));
+  assert.equal(at("2026-12-11T14:00:00Z"), true, "15:00 Oslo, Friday: closed 14:30-16:00");
+  assert.equal(at("2026-12-11T15:09:00Z"), false, "16:09 Oslo: open");
+  assert.equal(at("2026-12-11T08:30:00Z"), true, "09:30 Oslo");
+  assert.equal(at("2026-12-13T14:00:00Z"), false, "Sunday");
+  assert.equal(at("2026-12-14T20:00:00Z"), true, "Monday 21:00, night closure");
+  assert.equal(at("2026-12-15T04:00:00Z"), true, "Tuesday 05:00, the night that started Monday");
+  assert.equal(at("2026-12-14T04:00:00Z"), false, "Monday 05:00: the night started Sunday, before the range");
+});
+
+const msg = (offsetMinutes: number | null): RoadMessage => ({
+  id: "m1",
+  recordType: "MaintenanceWorks",
+  effect: "closed",
+  roads: ["Rv52"],
+  locationText: "Hemsedalsfjellet",
+  text: "Vegarbeid, vegen er stengt, gyldig mellom 14:30 og 16:00 mandag, tirsdag, onsdag, torsdag, fredag og lørdag fra 23.11.2026 til 17.12.2026.",
+  start: "2026-11-23T00:00:00+01:00",
+  end: "2026-12-17T23:59:00+01:00",
+  periods: [{ times: [{ from: { minutes: 870, offsetMinutes }, to: { minutes: 960, offsetMinutes } }], days: [1, 2, 3, 4, 5, 6] }],
+  points: [],
+  situationIds: ["NPRA_HBT_1"],
+});
+
+test("checkValidityText flags hours read in the wrong time zone", () => {
+  // Read right (Norwegian time): agrees at every hour of the day.
+  for (let h = 0; h < 24; h++) assert.deepEqual(checkValidityText([msg(null)], new Date(Date.UTC(2026, 11, 11, h, 15))), [], `hour ${h}`);
+  // Read as UTC: an hour late, so 16:15 Oslo (15:15 UTC) counts as closed.
+  const f = checkValidityText([msg(0)], new Date("2026-12-11T15:15:00Z"));
+  assert.equal(f.length, 1);
+  assert.deepEqual([f[0].check, f[0].key, f[0].name, f[0].ours, f[0].theirs], ["validity_clock", "NPRA_HBT_1", "Hemsedalsfjellet", "in force", "not in force"]);
+  // Outside the message's own dates the text's hours say nothing.
+  assert.deepEqual(checkValidityText([msg(0)], new Date("2026-12-20T15:15:00Z")), []);
+  // No hours in the text: nothing to compare.
+  assert.deepEqual(checkValidityText([{ ...msg(0), text: "Vegarbeid." }], new Date("2026-12-11T15:15:00Z")), []);
+});
+
+const pass = (id: string, status: string, source?: "datex") => ({ id, name: `Pass ${id}`, road: "Rv52", status, notes: [], roadId: "Rv52", effect: null, url: "", ...(source ? { source } : {}) }) as WebPass;
+
+test("compareFeedToSite flags open against closed, not periods or the kind of closure", () => {
+  const t = Date.parse("2026-12-11T15:09:00Z");
+  const feed = { fetchedAt: t, passes: [pass("1", "Åpen", "datex"), pass("2", "Stengt", "datex"), pass("3", "Stengt", "datex"), pass("4", "Kolonnekjøring", "datex"), pass("5", "Åpen")] };
+  const site = { fetchedAt: t - 10 * 60_000, passes: [pass("1", "Stengt"), pass("2", "Stengt i perioder"), pass("3", "Vinterstengt"), pass("4", "Åpen"), pass("5", "Stengt")] };
+  const f = compareFeedToSite(feed, site);
+  assert.deepEqual(f.map((x) => [x.key, x.ours, x.theirs]), [["1", "Åpen", "Stengt"], ["4", "Kolonnekjøring", "Åpen"]]);
+  // A site read more than 20 minutes older than the feed isn't compared.
+  assert.deepEqual(compareFeedToSite(feed, { ...site, fetchedAt: t - 25 * 60_000 }), []);
+});
+
+test("an unbroken span in the text counts as in force, at any hour", () => {
+  // Fv. 4505 in Sandnes on 11 December 2026: the weekday hours ended on 20 November,
+  // but the second clause keeps the message in force until 31 December 16:00.
+  const text =
+    "Kan bli ventetid inntil 20 minutter. Vegarbeid, gyldig mellom 07:00 og 16:00 mandag, tirsdag, onsdag, torsdag og fredag fra 26.10.2026 til 20.11.2026, gyldig mellom 26.10.2026 07:00 og 31.12.2026 16:00.|Manuell dirigering.";
+  const ws = textWindows(text);
+  assert.equal(ws.length, 2);
+  assert.deepEqual(ws[1].span, ["2026-10-26T07:00", "2026-12-31T16:00"]);
+  assert.equal(inTextWindows(ws, new Date("2026-12-11T15:53:00Z")), true); // Friday 16:53 in Oslo
+  assert.equal(inTextWindows(ws, new Date("2026-12-31T15:30:00Z")), false); // 16:30 in Oslo, after the end
+  assert.equal(inTextWindows(ws, new Date("2026-10-26T05:30:00Z")), false); // 06:30 in Oslo, before the start
+});
+
+test("a skipped check sends one warning, grouped per check", () => {
+  const run = { findings: [], compared: { feed: 91, messages: 40 }, skipped: [] as Array<"feed_vs_site" | "validity_clock"> };
+  assert.deepEqual(skipWarnings(run), []);
+  // Disagreements are findings of their own, not a skipped check.
+  assert.deepEqual(skipWarnings({ ...run, findings: [{ check: "feed_vs_site", key: "1", name: "Hemsedalsfjellet", ours: "open", theirs: "closed" }] }), []);
+  const [w, ...rest] = skipWarnings({ ...run, skipped: ["validity_clock"] });
+  assert.equal(rest.length, 0);
+  assert.equal(w.level, "warning");
+  assert.deepEqual(w.fingerprint, ["spot-check", "skipped", "validity_clock"]);
+  assert.equal(w.tags.check, "validity_clock");
+  assert.match(w.message, /^Spot check validity_clock skipped: /);
+});

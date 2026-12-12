@@ -1,7 +1,8 @@
 import { defineSchedule } from "eve/schedules";
 
 // Logs pass and tunnel status changes to Postgres (DATABASE_URL) every 15 minutes, for
-// closure odds over time, and sends them to MCP Events webhook subscribers. Does nothing until DATABASE_URL is set. See agent/lib/history.ts.
+// closure odds over time, and sends them to MCP Events webhook subscribers. Then runs the spot
+// checks (agent/lib/spot-check.ts) on the same read. Does nothing until DATABASE_URL is set. See agent/lib/history.ts.
 // Minutes 7, 22, 37, 52: a few minutes after the pilot's own 15-minute read lands.
 export default defineSchedule({
   cron: "7,22,37,52 * * * *",
@@ -20,16 +21,36 @@ export default defineSchedule({
           const d = await withHistoryDb((db) => deliverWebhooks(db));
           if (d.subscriptions) console.log(`webhooks: ${d.sent} sent, ${d.failed} failed, ${d.dropped} dropped, ${d.subscriptions} subscriptions`);
         } catch (err) {
-          console.error("road history: run failed", err);
-          const { getMonitor } = await import("../lib/monitoring");
-          const monitor = await getMonitor();
-          if (monitor) {
-            const Sentry = await import("@sentry/node");
-            Sentry.captureException(err, { tags: { job: "road-history" } });
-            await monitor.flush();
-          }
+          await report(err, "road-history");
         }
+        // Spot checks on the same read: does vegmcp agree with Vegvesen? See agent/lib/spot-check.ts.
+        const { runSpotChecks, reportFindings, reportRun } = await import("../lib/spot-check");
+        const started = Date.now();
+        let run: Awaited<ReturnType<typeof runSpotChecks>> | null = null;
+        try {
+          run = await runSpotChecks();
+          const skipped = run.skipped.length ? `, skipped ${run.skipped.join(" and ")}` : "";
+          console.log(`spot checks: ${run.findings.length} disagreements (${run.compared.feed} feed passes, ${run.compared.messages} messages with hours${skipped})`);
+          for (const f of run.findings) console.log(`spot check ${f.check}: ${f.name}: vegmcp ${f.ours}, Vegvesen ${f.theirs}`);
+          await reportFindings(run.findings);
+        } catch (err) {
+          await report(err, "spot-check");
+        }
+        // A warning for each skipped check, and the run's counts, so a quiet Sentry means it ran and agreed.
+        await reportRun(run, started).catch((err) => console.error("spot checks: report failed", err));
       })(),
     );
   },
 });
+
+/** Logs a failed run and sends it to Sentry when monitoring is on. */
+async function report(err: unknown, job: string) {
+  console.error(`${job}: run failed`, err);
+  const { getMonitor } = await import("../lib/monitoring");
+  const monitor = await getMonitor();
+  if (monitor) {
+    const Sentry = await import("@sentry/node");
+    Sentry.captureException(err, { tags: { job } });
+    await monitor.flush();
+  }
+}

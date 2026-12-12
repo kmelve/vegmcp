@@ -4,8 +4,9 @@ import Message from "../components/Message.astro";
 import { copy, REPO_URL, AUTHOR, type Lang } from "../content/copy";
 import { roadCopy } from "../content/roads";
 import { loadItem, publicOrigin, roadClass } from "../lib/board";
-import { sceneFor } from "../lib/scene";
+import { heroClass, OSLO, sceneFor } from "../lib/scene";
 import { loadWeather, type Weather } from "../lib/weather";
+import { sunElevation } from "../lib/sun";
 import RoadScene from "../components/RoadScene.astro";
 import SiteHeader from "../components/SiteHeader.astro";
 import { getItem, latestText, listItems, osloTime, startUnknown, ROAD_PATH, type Kind, type RoadEvent } from "../lib/roads";
@@ -32,14 +33,19 @@ const item = found?.item;
 // when Vegvesen's feed is. Each has a short timeout; without them the scene shows the logged status and no weather.
 const origin = publicOrigin(Astro.url, Astro.request.headers);
 const stored = item?.lat != null && item.lon != null ? { lat: item.lat, lon: item.lon } : null;
+// The list of all passes or tunnels shows an open road under the sky over Oslo.
+const weatherPlace = stored ?? (slug ? null : OSLO);
 const [live, storedWeather] = await Promise.all([
   item ? loadItem(origin, kind, item.name, item.road) : Promise.resolve(null),
-  stored ? loadWeather(stored.lat, stored.lon) : Promise.resolve(null),
+  weatherPlace ? loadWeather(weatherPlace.lat, weatherPlace.lon) : Promise.resolve(null),
 ]);
 const weather: Weather | null = storedWeather ?? (!stored && live?.lat != null && live.lon != null ? await loadWeather(live.lat, live.lon) : null);
 const nowState = live?.state ?? item?.state ?? "unknown";
 const month = Number(new Date().toLocaleString("en-GB", { month: "numeric", timeZone: "Europe/Oslo" }));
-const scene = item ? sceneFor(kind, nowState, weather, month) : null;
+// Day, twilight or night where the item is, now (Oslo when we have no place for it).
+const place = stored ?? (live?.lat != null && live.lon != null ? { lat: live.lat, lon: live.lon } : OSLO);
+const sunAlt = sunElevation(place.lat, place.lon, new Date());
+const scene = sceneFor(kind, item ? nowState : "open", weather, month, sunAlt);
 const events: RoadEvent[] = found?.events ?? [];
 const path = slug ? `${ROAD_PATH[lang][kind]}${slug}` : ROAD_PATH[lang][kind];
 const otherPath = slug ? `${ROAD_PATH[other][kind]}${slug}` : ROAD_PATH[other][kind];
@@ -87,7 +93,7 @@ const jsonLd = item && {
     <script is:inline defer src="/_vercel/insights/script.js"></script>
   </head>
   <body>
-    <header class={`hero${scene?.dark ? " dark" : ""}`}>
+    <header class={heroClass(scene)}>
       <div class="wrap">
         <SiteHeader lang={lang} switchHref={otherPath} />
         <div class="intro about-intro road-intro">
@@ -105,29 +111,8 @@ const jsonLd = item && {
           )}
         </div>
       </div>
-      {scene && <RoadScene scene={scene} kind={kind} />}
+      <RoadScene scene={scene} kind={kind} />
     </header>
-    {scene && scene.precip !== "none" && (
-      <script>
-        import { startSnow } from "../scripts/snow";
-        // After the page has painted, so the snow or rain never holds up the text.
-        const go = () => {
-          const canvas = document.querySelector<HTMLCanvasElement>("canvas.snow");
-          const hero = document.querySelector<HTMLElement>(".hero");
-          const svg = document.querySelector<SVGSVGElement>("svg.road-scene");
-          if (!canvas || !hero || !svg) return;
-          const kind = svg.dataset.precip as "snow" | "rain" | "sleet";
-          startSnow(canvas, hero, { kind, amount: Number(svg.dataset.amount), windMs: Number(svg.dataset.wind) });
-        };
-        if ("requestIdleCallback" in window) requestIdleCallback(go, { timeout: 1500 });
-        else setTimeout(go, 300);
-      </script>
-    )}
-    <script>
-      // With reduced motion the cars, clouds and lights hold still.
-      const svg = document.querySelector<SVGSVGElement>("svg.road-scene");
-      if (svg && matchMedia("(prefers-reduced-motion: reduce)").matches) { svg.pauseAnimations(); svg.setCurrentTime(9); }
-    </script>
     <main class="wrap prose road-body">
       {item && (
         <>

@@ -21,7 +21,7 @@ const PAGES = [
   "/vilkar/", "/en/terms/",
   "/fjell/", "/en/pass/",
   "/fjell/kvalsund-bru-hammerfest", "/en/pass/kvalsund-bru-hammerfest",
-  "/fjell/hemsedalsfjellet", "/en/pass/sognefjellet", "/fjell/haukelifjell",
+  "/fjell/hemsedalsfjellet", "/en/pass/sognefjellet", "/fjell/haukelifjell", "/fjell/valdresflye",
   "/tunnel/", "/en/tunnel/",
   "/tunnel/oslofjordtunnelen", "/en/tunnel/laerdalstunnelen",
 ];
