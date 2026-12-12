@@ -11,6 +11,7 @@ import RoadScene from "../components/RoadScene.astro";
 import SiteHeader from "../components/SiteHeader.astro";
 import { getItem, latestText, listItems, osloTime, startUnknown, ROAD_PATH, type Kind, type RoadEvent } from "../lib/roads";
 import { PRIVACY_PATH, privacy } from "../content/privacy";
+import { TERMS_PATH, terms } from "../content/terms";
 import "../styles/site.css";
 interface Props { lang: Lang; kind: Kind; slug?: string }
 const { lang, kind, slug } = Astro.props;
@@ -170,7 +171,7 @@ const jsonLd = item && {
     <footer>
       <div class="wrap">
         <p><strong>{t.creditH}.</strong> {r.credit}{weather && <> {r.weatherCredit} <a href="https://www.met.no/">MET Norway</a> (CC BY 4.0).</>}</p>
-        <p>{t.built} <a href={REPO_URL}>{t.source}</a> · <a href={PRIVACY_PATH[lang]}>{privacy[lang].h1}</a></p>
+        <p>{t.built} <a href={REPO_URL}>{t.source}</a> · <a href={PRIVACY_PATH[lang]}>{privacy[lang].h1}</a> · <a href={TERMS_PATH[lang]}>{terms[lang].h1}</a></p>
         <p>{t.madeBy} {AUTHOR.name} · <a href={AUTHOR.x} rel="me">X</a> · <a href={AUTHOR.linkedin} rel="me">LinkedIn</a></p>
       </div>
     </footer>

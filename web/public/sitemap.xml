@@ -31,6 +31,16 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://vegmcp.no/en/privacy/" />
   </url>
   <url>
+    <loc>https://vegmcp.no/vilkar/</loc>
+    <xhtml:link rel="alternate" hreflang="nb" href="https://vegmcp.no/vilkar/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://vegmcp.no/en/terms/" />
+  </url>
+  <url>
+    <loc>https://vegmcp.no/en/terms/</loc>
+    <xhtml:link rel="alternate" hreflang="nb" href="https://vegmcp.no/vilkar/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://vegmcp.no/en/terms/" />
+  </url>
+  <url>
     <loc>https://vegmcp.no/fjell/</loc>
     <xhtml:link rel="alternate" hreflang="nb" href="https://vegmcp.no/fjell/" />
     <xhtml:link rel="alternate" hreflang="en" href="https://vegmcp.no/en/pass/" />

@@ -2,6 +2,7 @@
 import { copy, REPO_URL, AUTHOR, type Lang } from "../content/copy";
 import { about, ABOUT_PATH, linkify, type About } from "../content/about";
 import { PRIVACY_PATH, privacy } from "../content/privacy";
+import { TERMS_PATH, terms } from "../content/terms";
 import WebMcp from "../components/WebMcp.astro";
 import SiteHeader from "../components/SiteHeader.astro";
 import RoadScene from "../components/RoadScene.astro";
@@ -10,7 +11,7 @@ import { heroClass, OSLO, sceneFor } from "../lib/scene";
 import { sunElevation } from "../lib/sun";
 import { loadWeather } from "../lib/weather";
 import "../styles/site.css";
-// The about page by default; the privacy page passes its own text and paths.
+// The about page by default; the privacy and terms pages pass their own text and paths.
 interface Props { lang: Lang; doc?: Record<Lang, About>; paths?: Record<Lang, string> }
 const { lang, doc = about, paths = ABOUT_PATH } = Astro.props;
 const isAbout = paths === ABOUT_PATH;
@@ -81,7 +82,7 @@ Astro.response.headers.set("Cache-Control", "public, s-maxage=300, stale-while-r
     <footer>
       <div class="wrap">
         <p><strong>{t.creditH}.</strong> {t.credit}{weather && <> {roadCopy[lang].weatherCredit} <a href="https://www.met.no/">MET Norway</a> (CC BY 4.0).</>}</p>
-        <p>{t.built} <a href={REPO_URL}>{t.source}</a> · <a href={PRIVACY_PATH[lang]}>{privacy[lang].h1}</a></p>
+        <p>{t.built} <a href={REPO_URL}>{t.source}</a> · <a href={PRIVACY_PATH[lang]}>{privacy[lang].h1}</a> · <a href={TERMS_PATH[lang]}>{terms[lang].h1}</a></p>
         <p>{t.madeBy} {AUTHOR.name} · <a href={AUTHOR.x} rel="me">X</a> · <a href={AUTHOR.linkedin} rel="me">LinkedIn</a></p>
       </div>
     </footer>

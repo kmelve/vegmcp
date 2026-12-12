@@ -64,3 +64,13 @@ test("the privacy page exists in both languages with the same sections", async (
     for (const must of ["Sentry", "60", "Vercel Web Analytics", "Kartverket", "NLOD", "CC BY 4.0", "report_problem"]) assert.ok(text.includes(must), `${lang} mentions ${must}`);
   }
 });
+
+test("the terms page exists in both languages with the same sections", async () => {
+  const { terms, TERMS_PATH } = await import("../web/src/content/terms");
+  assert.deepEqual(TERMS_PATH, { nb: "/vilkar/", en: "/en/terms/" });
+  assert.equal(terms.nb.sections.length, terms.en.sections.length);
+  for (const lang of ["nb", "en"] as const) {
+    const text = JSON.stringify(terms[lang]);
+    for (const must of ["Statens vegvesen", "175", "NLOD", "CC BY 4.0", "MIT", "github.com/kmelve/vegmcp/issues"]) assert.ok(text.includes(must), `${lang} mentions ${must}`);
+  }
+});
