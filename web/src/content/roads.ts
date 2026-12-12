@@ -100,8 +100,18 @@ export const roadCopy = {
     noHistory: "Ingen endringer ennå. Historikken startet 11. desember 2026.",
     events: { first_seen: "Første registrering", messages_changed: "Ny melding", gone: "Ikke lenger på listen" },
     askH: "Spør assistenten din",
-    ask: (name: string) => `Legg til vegmcp i AI-assistenten din, og spør om ${name} før du kjører.`,
-    askCta: "Slik legger du den til",
+    ask: "Legg til vegmcp i ChatGPT eller Claude, og spør for eksempel:",
+    askCta: "Legg til vegmcp i ChatGPT eller Claude",
+    prompts: (kind: Kind, name: string, road: string): string[] =>
+      kind === "pass"
+        ? [
+            `Når bør jeg kjøre over ${name} i morgen for å unngå vind og snø?`,
+            `Er det åpent over ${name} nå, og kan det bli kolonnekjøring eller stenging de neste timene?`,
+          ]
+        : [
+            `Er det åpent gjennom ${name} i kveld?`,
+            `Er det noe på ${road || "vegen"} ved ${name} jeg bør vite om før jeg kjører?`,
+          ],
     credit: "Inneholder data under NLOD tilgjengeliggjort av Statens vegvesen. Historikken er satt sammen av vegmcp.",
     back: "Alle fjelloverganger",
     backTunnel: "Alle tunneler",
@@ -157,8 +167,18 @@ export const roadCopy = {
     noHistory: "No changes yet. The history started on 11 December 2026.",
     events: { first_seen: "First seen", messages_changed: "New message", gone: "No longer listed" },
     askH: "Ask your assistant",
-    ask: (name: string) => `Add vegmcp to your AI assistant and ask about ${name} before you drive.`,
-    askCta: "How to add it",
+    ask: "Add vegmcp to ChatGPT or Claude, and ask, for example:",
+    askCta: "Add vegmcp to ChatGPT or Claude",
+    prompts: (kind: Kind, name: string, road: string): string[] =>
+      kind === "pass"
+        ? [
+            `When should I cross ${name} tomorrow to avoid wind and snow?`,
+            `Is ${name} open now, and could it go to convoy driving or close in the next few hours?`,
+          ]
+        : [
+            `Is ${name} open tonight?`,
+            `Is there anything on ${road || "the road"} near ${name} I should know before I drive?`,
+          ],
     credit: "Contains data under NLOD made available by Statens vegvesen (the Norwegian Public Roads Administration). The history is compiled by vegmcp.",
     back: "All mountain passes",
     backTunnel: "All tunnels",

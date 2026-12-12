@@ -246,3 +246,7 @@ footer p:last-child { margin-bottom: 0; }
 .week .sure-low .name, .week .sure-low .state { opacity: .8; }
 .caution { margin-top: var(--space-4); }
 .hero-back { color: #fff; font-weight: 600; }
+
+/* example prompts on pass and tunnel pages */
+.ask-road .prompts q { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; text-wrap: pretty; }
+.ask-road .add { margin-top: 16px; }
