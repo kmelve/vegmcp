@@ -1,0 +1,521 @@
+// How steep and how winding the road over a pass is, from the road's own line in NVDB, Statens
+// vegvesen's road database. NVDB's road network (vegnett) gives each stretch of road as a line
+// with a height for every point ("LINESTRING Z"), so the climb, the steepest stretch and the
+// bends all come from the same measured line.
+//
+// The pass's own stretch comes from DATEX (start and end of Vegvesen's line for the pass). We
+// fetch the road's segments in a box around it, put them in road order (strekning, delstrekning,
+// metre), cut the line at the points nearest the pass's start and end, and measure that.
+//
+// NVDB API Les v4 is open but asks for an X-Client header, and its data is under NLOD with credit
+// to Statens vegvesen. Heights are measured, but not to the metre, and grades here are averaged
+// over 500 m, so a short ramp can be steeper than the steepest figure.
+//
+// Fetching a long pass's road can take several seconds, so the 15-minute schedule fills a copy
+// per pass in Blob (warmProfiles), and pages and the tool read that copy first.
+
+import type { LatLon } from "./geo";
+import { distanceKm } from "./geo";
+import { NVDB_CLIENT, NVDB_CREDIT, roadRef } from "./nvdb";
+
+const BASE = process.env.NVDB_API_URL ?? "https://nvdbapiles.atlas.vegvesen.no";
+/** Bump when the way we measure changes, so stored copies are measured again. */
+export const PROFILE_VERSION = 1;
+const STORE_PREFIX = `profiles/v${PROFILE_VERSION}/`;
+/** Stored copies are measured again after this long; roads rarely change. */
+export const PROFILE_MAX_AGE_MS = 30 * 24 * 3_600_000;
+const PAGE_SIZE = 1000;
+const MAX_PAGES = 8;
+const STEP_M = 20;
+const STEEP_WINDOW_M = 500;
+/** A pass's end must be this close to NVDB's road line, or we don't trust the match. */
+const MAX_END_GAP_KM = 2;
+const MEMORY_TTL_MS = 6 * 3_600_000;
+
+export const PROFILE_SOURCE = {
+  title: "NVDB, Statens vegvesen's road database: road network with heights",
+  url: "https://nvdb.no/",
+  map: "https://vegkart.atlas.vegvesen.no/",
+  credit: NVDB_CREDIT,
+};
+
+export type Side = "north" | "south" | "east" | "west";
+
+export interface ClimbSide {
+  /** The end of the pass you start from, as a compass side. */
+  from: Side;
+  /** Metres from that end up to the highest point. */
+  climbM: number;
+  /** Road kilometres from that end to the highest point. */
+  overKm: number;
+  /** Average grade from that end to the top, in percent. */
+  averagePct: number;
+  /** Steepest 500 m going up from that end, in percent, and where it starts (km from that end). */
+  steepestPct: number;
+  steepestAtKm: number;
+}
+
+export interface PassProfile {
+  version: number;
+  passId: string;
+  road: string;
+  /** Road length over the pass, and the straight line between its ends. */
+  lengthKm: number;
+  straightKm: number;
+  /** How many times longer the road is than the straight line. */
+  windingRatio: number;
+  lowestM: number;
+  highestM: number;
+  /** Where the highest point is, in km from the start of `elevation`. */
+  highestAtKm: number;
+  /** The side `elevation` and `shape` start from, and the side they end at. */
+  startSide: Side;
+  endSide: Side;
+  /** Climb to the top from each end: [from startSide, from endSide]. */
+  sides: [ClimbSide, ClimbSide];
+  /** Total metres up and down driving from startSide to endSide. */
+  ascentM: number;
+  descentM: number;
+  /** Bends of 150 degrees or more within 160 m, and where (km from the start). */
+  hairpins: number;
+  hairpinsAtKm: number[];
+  /** All the turning of the wheel along the road, in full circles. */
+  turnCircles: number;
+  /** Heights at even steps from start to end, in metres, for a sparkline. */
+  elevation: number[];
+  /** The road seen from above, in metres east and north of the start, simplified. */
+  shape: [number, number][];
+  /** Where the hairpins are on `shape`: indexes into it. */
+  hairpinsOnShape: number[];
+  start: LatLon;
+  end: LatLon;
+  measuredAt: string;
+}
+
+// ---- reading NVDB's road network ----
+
+interface Segment {
+  type?: string;
+  topologinivå?: string;
+  geometri?: { wkt?: string };
+  vegsystemreferanse?: {
+    vegsystem?: { fase?: string };
+    strekning?: { strekning?: number; delstrekning?: number; arm?: boolean; trafikantgruppe?: string; retning?: string; fra_meter?: number };
+  };
+}
+
+interface Pt3 { lat: number; lon: number; z: number }
+
+/** "LINESTRING Z (lat lon z, ...)" in srid 4326. NVDB writes latitude first there; we check anyway. */
+export function parseLine(wkt: string): Pt3[] {
+  const m = wkt.match(/\(([^()]*)\)/);
+  if (!m) return [];
+  const out: Pt3[] = [];
+  for (const part of m[1].split(",")) {
+    const [a, b, z] = part.trim().split(/\s+/).map(Number);
+    if (![a, b, z].every(Number.isFinite)) continue;
+    // Norway is at 57–72° north and 4–32° east, so the larger number is the latitude.
+    const [lat, lon] = a > b ? [a, b] : [b, a];
+    out.push({ lat, lon, z });
+  }
+  return out;
+}
+
+/** The road's main line in road order: one carriageway, no ramps or paths, as built. */
+export function roadLine(segments: Segment[]): Pt3[] {
+  const keep = segments.filter((s) => {
+    const ref = s.vegsystemreferanse;
+    if (!s.geometri?.wkt || !ref?.strekning) return false;
+    if (s.type && s.type !== "HOVED") return false;
+    if (s.topologinivå && s.topologinivå !== "Vegtrase") return false;
+    if (ref.vegsystem?.fase && ref.vegsystem.fase !== "V") return false;
+    if (ref.strekning.arm) return false;
+    if (ref.strekning.trafikantgruppe && ref.strekning.trafikantgruppe !== "K") return false;
+    return true;
+  });
+  const key = (s: Segment) => {
+    const k = s.vegsystemreferanse!.strekning!;
+    return [k.strekning ?? 0, k.delstrekning ?? 0, k.fra_meter ?? 0];
+  };
+  keep.sort((a, b) => {
+    const [x, y] = [key(a), key(b)];
+    return x[0] - y[0] || x[1] - y[1] || x[2] - y[2];
+  });
+  const parts = keep.map((s) => {
+    const pts = parseLine(s.geometri!.wkt!);
+    return s.vegsystemreferanse!.strekning!.retning === "MOT" ? pts.reverse() : pts;
+  }).filter((pts) => pts.length > 0);
+  // Face each part the way the road runs: its start should be nearest the line so far. That holds
+  // even where NVDB's direction field and the geometry disagree.
+  const gap = (a: Pt3, b: Pt3) => Math.hypot(a.lat - b.lat, (a.lon - b.lon) * 0.5);
+  if (parts.length > 1) {
+    const [p0, p1] = parts;
+    const end1 = [p1[0], p1[p1.length - 1]];
+    if (Math.min(...end1.map((q) => gap(p0[0], q))) < Math.min(...end1.map((q) => gap(p0[p0.length - 1], q)))) p0.reverse();
+  }
+  const line: Pt3[] = [];
+  for (let pts of parts) {
+    const last = line[line.length - 1];
+    if (last && gap(last, pts[pts.length - 1]) < gap(last, pts[0])) pts = [...pts].reverse();
+    for (const p of pts) {
+      const last = line[line.length - 1];
+      if (last && last.lat === p.lat && last.lon === p.lon) continue;
+      line.push(p);
+    }
+  }
+  return line;
+}
+
+/** A box around the pass's points with room for the road to wander between them (about 3 km). */
+export function profileBbox(points: LatLon[]): [number, number, number, number] | null {
+  const pts = points.filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lon));
+  if (pts.length < 2) return null;
+  const lats = pts.map((p) => p.lat);
+  const lons = pts.map((p) => p.lon);
+  const r = (n: number) => Math.round(n * 1000) / 1000;
+  return [r(Math.min(...lons) - 0.06), r(Math.min(...lats) - 0.03), r(Math.max(...lons) + 0.06), r(Math.max(...lats) + 0.03)];
+}
+
+export function vegnettUrl(ref: string, bbox: [number, number, number, number], start?: string): string {
+  const q = new URLSearchParams({ vegsystemreferanse: ref, kartutsnitt: bbox.join(","), srid: "4326", antall: String(PAGE_SIZE) });
+  if (start) q.set("start", start);
+  return `${BASE}/vegnett/api/v4/veglenkesekvenser/segmentert?${q}`;
+}
+
+async function fetchSegments(ref: string, bbox: [number, number, number, number], fetcher: typeof fetch, timeoutMs: number): Promise<Segment[]> {
+  const all: Segment[] = [];
+  let start: string | undefined;
+  for (let page = 0; page < MAX_PAGES; page++) {
+    const r = await fetcher(vegnettUrl(ref, bbox, start), {
+      headers: { "X-Client": NVDB_CLIENT, accept: "application/json" },
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    if (!r.ok) throw new Error(`NVDB vegnett answered HTTP ${r.status}`);
+    const body = (await r.json()) as { objekter?: Segment[]; metadata?: { returnert?: number; neste?: { start?: string } } };
+    all.push(...(body.objekter ?? []));
+    const next = body.metadata?.neste?.start;
+    if (!next || (body.metadata?.returnert ?? 0) < PAGE_SIZE) break;
+    start = next;
+  }
+  return all;
+}
+
+// ---- measuring ----
+
+interface Step { x: number; y: number; z: number; d: number }
+
+function project(origin: LatLon) {
+  const kx = 111_320 * Math.cos((origin.lat * Math.PI) / 180);
+  return (p: LatLon) => ({ x: (p.lon - origin.lon) * kx, y: (p.lat - origin.lat) * 110_540 });
+}
+
+function nearestIndex(line: Pt3[], p: LatLon): { i: number; km: number } {
+  let best = { i: 0, km: Infinity };
+  line.forEach((q, i) => {
+    const km = distanceKm(q, p);
+    if (km < best.km) best = { i, km };
+  });
+  return best;
+}
+
+/** The line at even steps of STEP_M along the road, in local metres. */
+function resample(line: Pt3[]): Step[] {
+  const proj = project(line[0]);
+  const xy = line.map((p) => ({ ...proj(p), z: p.z }));
+  const out: Step[] = [{ x: xy[0].x, y: xy[0].y, z: xy[0].z, d: 0 }];
+  let travelled = 0;
+  let nextAt = STEP_M;
+  for (let i = 1; i < xy.length; i++) {
+    const a = xy[i - 1];
+    const b = xy[i];
+    const len = Math.hypot(b.x - a.x, b.y - a.y);
+    while (len > 0 && nextAt <= travelled + len) {
+      const t = (nextAt - travelled) / len;
+      out.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: a.z + (b.z - a.z) * t, d: nextAt });
+      nextAt += STEP_M;
+    }
+    travelled += len;
+  }
+  const last = xy[xy.length - 1];
+  if (travelled - out[out.length - 1].d > 1) out.push({ x: last.x, y: last.y, z: last.z, d: travelled });
+  return out;
+}
+
+const wrap = (deg: number) => ((((deg + 180) % 360) + 360) % 360) - 180;
+
+function sideOf(from: { x: number; y: number }, to: { x: number; y: number }): Side {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  if (Math.abs(dx) >= Math.abs(dy)) return dx > 0 ? "west" : "east";
+  return dy > 0 ? "south" : "north";
+}
+
+/** Douglas–Peucker: keeps the corners that matter at this size and drops the rest. */
+function simplify(pts: [number, number][], tolerance: number): number[] {
+  const keep = new Uint8Array(pts.length);
+  keep[0] = keep[pts.length - 1] = 1;
+  const stack: [number, number][] = [[0, pts.length - 1]];
+  while (stack.length) {
+    const [a, b] = stack.pop()!;
+    const [ax, ay] = pts[a];
+    const [bx, by] = pts[b];
+    const len = Math.hypot(bx - ax, by - ay) || 1;
+    let far = -1;
+    let farD = 0;
+    for (let i = a + 1; i < b; i++) {
+      const d = Math.abs((bx - ax) * (ay - pts[i][1]) - (ax - pts[i][0]) * (by - ay)) / len;
+      if (d > farD) [far, farD] = [i, d];
+    }
+    if (far > 0 && farD > tolerance) {
+      keep[far] = 1;
+      stack.push([a, far], [far, b]);
+    }
+  }
+  return [...keep.keys()].filter((i) => keep[i]);
+}
+
+const round1 = (n: number) => Math.round(n * 10) / 10;
+
+/** Measures the road between the pass's start and end. Null when the road line doesn't reach both ends. */
+export function measureProfile(passId: string, road: string, line: Pt3[], start: LatLon, end: LatLon, now = new Date()): PassProfile | null {
+  if (line.length < 2) return null;
+  const a = nearestIndex(line, start);
+  const b = nearestIndex(line, end);
+  if (a.km > MAX_END_GAP_KM || b.km > MAX_END_GAP_KM || a.i === b.i) return null;
+  const cut = line.slice(Math.min(a.i, b.i), Math.max(a.i, b.i) + 1);
+  // Keep the pass's own direction (DATEX start to end).
+  if (a.i > b.i) cut.reverse();
+  const steps = resample(cut);
+  if (steps.length < 10) return null;
+
+  // Heights smoothed over 100 m, so survey noise doesn't count as climbing.
+  const z = steps.map((_, i) => {
+    const w = steps.slice(Math.max(0, i - 2), i + 3);
+    return w.reduce((s, p) => s + p.z, 0) / w.length;
+  });
+  const n = steps.length;
+  const lengthM = steps[n - 1].d;
+  let hi = 0;
+  let lo = 0;
+  for (let i = 1; i < n; i++) {
+    if (z[i] > z[hi]) hi = i;
+    if (z[i] < z[lo]) lo = i;
+  }
+  let ascent = 0;
+  let descent = 0;
+  for (let i = 1; i < n; i++) {
+    const dz = z[i] - z[i - 1];
+    if (dz > 0) ascent += dz;
+    else descent -= dz;
+  }
+
+  // Steepest 500 m going up towards the top, from each end.
+  const win = Math.round(STEEP_WINDOW_M / STEP_M);
+  const steepest = (from: number, to: number, dir: 1 | -1) => {
+    let best = { pct: 0, at: from };
+    for (let i = from; dir === 1 ? i + win <= to : i - win >= to; i += dir) {
+      const rise = z[i + dir * win] - z[i];
+      const pct = (rise / STEEP_WINDOW_M) * 100;
+      if (pct > best.pct) best = { pct, at: i };
+    }
+    return best;
+  };
+  const up = steepest(0, hi, 1);
+  const down = steepest(n - 1, hi, -1);
+  const startSide = sideOf(steps[0], steps[n - 1]);
+  const endSide = sideOf(steps[n - 1], steps[0]);
+  const side = (from: Side, climb: number, overM: number, st: { pct: number; at: number }, atFromEndM: number): ClimbSide => ({
+    from,
+    climbM: Math.max(0, Math.round(climb)),
+    overKm: round1(overM / 1000),
+    averagePct: overM > 0 ? round1((Math.max(0, climb) / overM) * 100) : 0,
+    steepestPct: round1(st.pct),
+    steepestAtKm: round1(atFromEndM / 1000),
+  });
+
+  // Headings every 20 m; turning is the sum of the changes, a hairpin is 150° or more within 160 m.
+  const heading: number[] = [];
+  for (let i = 1; i < n; i++) heading.push((Math.atan2(steps[i].y - steps[i - 1].y, steps[i].x - steps[i - 1].x) * 180) / Math.PI);
+  const turn = heading.slice(1).map((h, i) => wrap(h - heading[i]));
+  const turning = turn.reduce((s, t) => s + Math.abs(t), 0);
+  const hairpinSteps: number[] = [];
+  const reach = Math.round(160 / STEP_M);
+  for (let i = 0; i < turn.length; i++) {
+    let sum = 0;
+    for (let j = i; j < Math.min(turn.length, i + reach); j++) {
+      sum += turn[j];
+      if (Math.abs(sum) >= 150) {
+        hairpinSteps.push(Math.round((i + j) / 2) + 1);
+        i = j + 4;
+        break;
+      }
+    }
+  }
+
+  const samples = 64;
+  const elevation = Array.from({ length: samples }, (_, k) => Math.round(z[Math.round((k / (samples - 1)) * (n - 1))]));
+  const pts: [number, number][] = steps.map((p) => [p.x - steps[0].x, p.y - steps[0].y]);
+  const extent = Math.max(...pts.map(([x, y]) => Math.max(Math.abs(x), Math.abs(y)))) || 1;
+  let idx = simplify(pts, extent * 0.002);
+  // Keep every hairpin's own corner in the picture.
+  idx = [...new Set([...idx, ...hairpinSteps])].sort((p, q) => p - q);
+  const shape = idx.map((i) => [Math.round(pts[i][0]), Math.round(pts[i][1])] as [number, number]);
+  const hairpinsOnShape = hairpinSteps.map((s) => idx.indexOf(s));
+
+  const first = cut[0];
+  const last = cut[cut.length - 1];
+  const straight = distanceKm(first, last);
+  return {
+    version: PROFILE_VERSION,
+    passId,
+    road,
+    lengthKm: round1(lengthM / 1000),
+    straightKm: round1(straight),
+    windingRatio: straight > 0 ? Math.round((lengthM / 1000 / straight) * 100) / 100 : 0,
+    lowestM: Math.round(z[lo]),
+    highestM: Math.round(z[hi]),
+    highestAtKm: round1(steps[hi].d / 1000),
+    startSide,
+    endSide,
+    sides: [
+      side(startSide, z[hi] - z[0], steps[hi].d, up, steps[up.at].d),
+      side(endSide, z[hi] - z[n - 1], lengthM - steps[hi].d, down, lengthM - steps[down.at].d),
+    ],
+    ascentM: Math.round(ascent),
+    descentM: Math.round(descent),
+    hairpins: hairpinSteps.length,
+    hairpinsAtKm: hairpinSteps.map((s) => round1(steps[s].d / 1000)),
+    turnCircles: Math.round((turning / 360) * 10) / 10,
+    elevation,
+    shape,
+    hairpinsOnShape,
+    start: { lat: first.lat, lon: first.lon },
+    end: { lat: last.lat, lon: last.lon },
+    measuredAt: now.toISOString(),
+  };
+}
+
+// ---- loading, with a copy in Blob ----
+
+const memory = new Map<string, { at: number; profile: PassProfile }>();
+export function resetProfileCache() {
+  memory.clear();
+}
+
+const storePath = (passId: string) => `${STORE_PREFIX}${passId}.json`;
+/** Marks a pass NVDB couldn't give us a line for, so the schedule tries others first. */
+const nonePath = (passId: string) => `${STORE_PREFIX}${passId}.none`;
+/** How long before we try such a pass again. */
+const NONE_RETRY_MS = 7 * 24 * 3_600_000;
+
+async function readStored(passId: string): Promise<PassProfile | null> {
+  if (!process.env.BLOB_READ_WRITE_TOKEN) return null;
+  try {
+    const { get } = await import("@vercel/blob");
+    const read = (async () => {
+      const res = await get(storePath(passId), { access: "private", useCache: false });
+      return res ? (JSON.parse(await new Response(res.stream).text()) as PassProfile) : null;
+    })();
+    const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), 2500).unref?.());
+    const p = await Promise.race([read, timeout]);
+    return p && p.version === PROFILE_VERSION ? p : null;
+  } catch {
+    return null;
+  }
+}
+
+async function store(p: PassProfile): Promise<void> {
+  if (!process.env.BLOB_READ_WRITE_TOKEN) return;
+  const { put } = await import("@vercel/blob");
+  await put(storePath(p.passId), JSON.stringify(p), {
+    access: "private",
+    allowOverwrite: true,
+    addRandomSuffix: false,
+    contentType: "application/json",
+  });
+}
+
+/** Fetches the road from NVDB and measures it. Null when NVDB has no line that reaches both ends. */
+export async function measurePass(passId: string, road: string, points: LatLon[], fetcher: typeof fetch = fetch, timeoutMs = 8000, now = new Date()): Promise<PassProfile | null> {
+  const ref = roadRef(road);
+  const bbox = profileBbox(points);
+  if (!ref || !bbox) return null;
+  const line = roadLine(await fetchSegments(ref, bbox, fetcher, timeoutMs));
+  return measureProfile(passId, road, line, points[0], points[points.length - 1], now);
+}
+
+/**
+ * The pass's profile: from memory, else the copy in Blob, else (when `live` and the pass has its
+ * line from DATEX) measured now and stored. Null when we have none and can't measure.
+ */
+export async function loadProfile(
+  passId: string,
+  road: string,
+  points: LatLon[],
+  opts: { live?: boolean; fetcher?: typeof fetch; now?: number } = {},
+): Promise<PassProfile | null> {
+  const now = opts.now ?? Date.now();
+  const hit = memory.get(passId);
+  if (hit && now - hit.at < MEMORY_TTL_MS) return hit.profile;
+  const keep = (p: PassProfile) => {
+    memory.set(passId, { at: now, profile: p });
+    return p;
+  };
+  const stored = await readStored(passId);
+  if (stored) return keep(stored);
+  if (!opts.live || points.length < 2) return null;
+  try {
+    const p = await measurePass(passId, road, points, opts.fetcher ?? fetch, 6000, new Date(now));
+    if (!p) return null;
+    await store(p).catch((e) => console.error(`profile ${passId}: could not store`, e));
+    return keep(p);
+  } catch (e) {
+    console.error(`profile ${passId}: NVDB unavailable`, e);
+    return null;
+  }
+}
+
+/**
+ * Run by the 15-minute schedule: measures up to `max` passes that have no stored profile, or one
+ * older than PROFILE_MAX_AGE_MS, so pages can show them without waiting for NVDB.
+ */
+export async function warmProfiles(
+  passes: { id: string; road: string; points?: LatLon[] }[],
+  max = 2,
+  fetcher: typeof fetch = fetch,
+  now = Date.now(),
+): Promise<string[]> {
+  if (!process.env.BLOB_READ_WRITE_TOKEN) return [];
+  const { list } = await import("@vercel/blob");
+  const age = new Map<string, number>();
+  const none = new Map<string, number>();
+  let cursor: string | undefined;
+  do {
+    const page = await list({ prefix: STORE_PREFIX, cursor, limit: 1000 });
+    for (const b of page.blobs) {
+      const name = b.pathname.slice(STORE_PREFIX.length);
+      const ms = now - new Date(b.uploadedAt).getTime();
+      if (name.endsWith(".json")) age.set(name.slice(0, -5), ms);
+      else if (name.endsWith(".none")) none.set(name.slice(0, -5), ms);
+    }
+    cursor = page.hasMore ? page.cursor : undefined;
+  } while (cursor);
+  const due = passes.filter(
+    (p) =>
+      (p.points?.length ?? 0) >= 2 &&
+      (!age.has(p.id) || age.get(p.id)! > PROFILE_MAX_AGE_MS) &&
+      !(none.has(p.id) && none.get(p.id)! < NONE_RETRY_MS),
+  );
+  const { put } = await import("@vercel/blob");
+  const done: string[] = [];
+  for (const p of due.slice(0, max)) {
+    const profile = await measurePass(p.id, p.road, p.points!, fetcher, 15_000, new Date(now));
+    if (profile) {
+      await store(profile);
+      done.push(p.id);
+    } else {
+      await put(nonePath(p.id), new Date(now).toISOString(), { access: "private", allowOverwrite: true, addRandomSuffix: false, contentType: "text/plain" });
+    }
+  }
+  return done;
+}

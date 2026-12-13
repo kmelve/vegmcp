@@ -8,6 +8,7 @@ import { joinNotes, WEB_ATTRIBUTION, WEB_PILOT_NOTE, type WebPass, type WebTunne
 import { decodeCursor, diffPasses, encodeCursor, type PassView } from "./changes";
 import { loadPointForecast, MET_CREDIT, type PointForecast } from "./met";
 import { loadHeavyFacts, NVDB_CREDIT, ROAD_LISTS_EN_URL, ROAD_LISTS_URL, type HeavyFacts } from "./nvdb";
+import { loadProfile, PROFILE_SOURCE, type PassProfile, type Side } from "./profile";
 import { GUIDE_INDEX, GUIDES, heavyRules, NORTHERN_COUNTIES, TRANSLATED_NOTE, type HeavyLang, type HeavyRule, type Source } from "./heavy-rules";
 import {
   avoidWindows,
@@ -675,5 +676,122 @@ function heavyText(r: {
   }
   for (const rule of r.rules) lines.push(`- ${rule.text} Source: ${rule.source.url}`);
   lines.push("", `${r.translationNote} ${r.guide.title}: ${r.guide.url}`);
+  return lines.join("\n");
+}
+
+// ---- pass_profile ----
+
+/** Passes with their line from DATEX, for measuring their profiles ahead of time (agent/schedules/road-history.ts). */
+export function profileTargets(snap: Snapshot): { id: string; road: string; points: LatLon[] }[] {
+  return (snap.web?.passes ?? [])
+    .filter((w) => (w.points?.length ?? 0) >= 2)
+    .map((w) => ({ id: webPassId(w), road: w.roadId ?? w.road, points: w.points! }));
+}
+
+const SIDE_NAME: Record<Side, string> = { north: "north", south: "south", east: "east", west: "west" };
+
+/** The steeper of the two climbs: what a driver has to cope with, whichever way they go. */
+const steepestOf = (p: PassProfile) => Math.max(p.sides[0].steepestPct, p.sides[1].steepestPct);
+
+/** Is `b` clearly gentler than `a`: a full percentage point less steep, or three fewer hairpins and no steeper. */
+function gentler(a: PassProfile, b: PassProfile): boolean {
+  const da = steepestOf(a);
+  const db = steepestOf(b);
+  return db <= da - 1 || (b.hairpins <= a.hairpins - 3 && db <= da);
+}
+
+/** How steep and winding a pass is, from NVDB's road line, and a gentler pass for the same trip where we know one. */
+export async function passProfile(input: { pass: string }, signal?: AbortSignal, fetcher: typeof fetch = fetch, opts: { live?: boolean } = {}) {
+  const snap = await getMessages(signal);
+  const views = passViews(snap, new Date());
+  const q = input.pass.trim().toLowerCase();
+  const curated = findPass(q);
+  const view =
+    views.find((v) => v.id === (curated?.id ?? q)) ??
+    views.find((v) => v.name.toLowerCase() === q) ??
+    views.find((v) => v.name.toLowerCase().includes(q));
+  if (!view) throw new InputError(`Unknown pass "${input.pass}". Call list_mountain_passes to see the names.`);
+  const pointsOf = (id: string) => snap.web?.passes.find((w) => webPassId(w) === id)?.points ?? [];
+  const profile = await loadProfile(view.id, view.road, pointsOf(view.id), { live: opts.live ?? true, fetcher });
+
+  const group = ALTERNATIVES.find((g) => g.includes(view.id));
+  const others = await Promise.all(
+    (group ?? [])
+      .filter((id) => id !== view.id)
+      .map((id) => views.find((v) => v.id === id))
+      .filter((v): v is PassView => !!v)
+      .map(async (v) => ({ view: v, profile: await loadProfile(v.id, v.road, pointsOf(v.id), { live: false, fetcher }) })),
+  );
+  const known = others.filter((o): o is { view: PassView; profile: PassProfile } => !!o.profile);
+  const best = profile
+    ? known.filter((o) => gentler(profile, o.profile)).sort((x, y) => steepestOf(x.profile) - steepestOf(y.profile) || x.profile.hairpins - y.profile.hairpins)[0]
+    : undefined;
+  const summary = (v: PassView, p: PassProfile) => ({
+    id: v.id,
+    name: v.name,
+    road: v.road,
+    state: v.state,
+    summary: v.summary,
+    steepestPct: steepestOf(p),
+    hairpins: p.hairpins,
+    highestM: p.highestM,
+    lengthKm: p.lengthKm,
+  });
+
+  const result = {
+    pass: { id: view.id, name: view.name, road: view.road, state: view.state, summary: view.summary, ...(view.page ? { page: view.page } : {}) },
+    ...(profile
+      ? { profile }
+      : {
+          profileUnavailable:
+            "We don't have this pass's road line from NVDB, Statens vegvesen's road database, just now, so the climb and the bends are missing. Try again later.",
+        }),
+    ...(best ? { gentler: summary(best.view, best.profile) } : {}),
+    alternatives: known.map((o) => summary(o.view, o.profile)),
+    ...(group
+      ? others.some((o) => !o.profile)
+        ? { alternativesNote: "Some passes for the same trip haven't been measured yet, so a gentler one may be missing." }
+        : {}
+      : { alternativesNote: "We only compare passes that stand in for each other on the same trip, and we know none for this pass." }),
+    method:
+      "Measured on NVDB's road line between the ends of Statens vegvesen's stretch for the pass. Grades are averaged over 500 m, so a short ramp can be steeper. Hairpins are bends of 150 degrees or more within 160 m. Heights are measured, but not to the metre.",
+    profileSource: PROFILE_SOURCE,
+    checkedAt: new Date().toISOString(),
+    ...meta(snap),
+  };
+  return { ...result, text: profileText(result) };
+}
+
+const pct = (n: number) => `${fmtNum(n)} %`;
+
+export function climbLine(s: PassProfile["sides"][number]): string {
+  if (s.climbM < 20) return `From the ${SIDE_NAME[s.from]}: nearly flat to the top.`;
+  return `From the ${SIDE_NAME[s.from]}: ${s.climbM} m up over ${fmtNum(s.overKm)} km (on average ${pct(s.averagePct)}), steepest 500 m at ${pct(s.steepestPct)}, ${fmtNum(s.steepestAtKm)} km in.`;
+}
+
+function profileText(r: {
+  pass: { name: string; road: string; summary: string; page?: string };
+  profile?: PassProfile;
+  profileUnavailable?: string;
+  gentler?: { name: string; road: string; summary: string; steepestPct: number; hairpins: number };
+  alternativesNote?: string;
+  profileSource: { url: string };
+}): string {
+  const lines = [`${r.pass.name} (${r.pass.road}): ${r.pass.summary}.`];
+  const p = r.profile;
+  if (p) {
+    lines.push(`Highest point ${p.highestM} m above sea level; lowest ${p.lowestM} m.`);
+    lines.push(climbLine(p.sides[0]), climbLine(p.sides[1]));
+    const bends = p.hairpins === 0 ? "No hairpin bends" : p.hairpins === 1 ? "1 hairpin bend" : `${p.hairpins} hairpin bends`;
+    lines.push(
+      `The road over the pass is ${fmtNum(p.lengthKm)} km; its ends are ${fmtNum(p.straightKm)} km apart in a straight line (${fmtNum(p.windingRatio)} times as long). ${bends}, and the road turns through ${fmtNum(p.turnCircles)} full circles in all.`,
+    );
+  } else if (r.profileUnavailable) lines.push(r.profileUnavailable);
+  if (r.gentler) {
+    const g = r.gentler;
+    lines.push(`A gentler pass for the same trip: ${g.name} (${g.road}), steepest 500 m at ${pct(g.steepestPct)}, ${g.hairpins} hairpin bends. It's ${g.summary.charAt(0).toLowerCase()}${g.summary.slice(1)}.`);
+  } else if (r.alternativesNote) lines.push(r.alternativesNote);
+  lines.push(`Road line and heights: NVDB, Statens vegvesen (NLOD): ${r.profileSource.url}. Grades are averaged over 500 m, so short ramps can be steeper.`);
+  if (r.pass.page) lines.push(`Statens vegvesen's page: ${r.pass.page}`);
   return lines.join("\n");
 }

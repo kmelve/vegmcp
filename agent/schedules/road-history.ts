@@ -30,6 +30,16 @@ export default defineSchedule({
         } catch (err) {
           await report(err, "datex-last-good");
         }
+        // Measure two more passes' climb and bends from NVDB, so pass pages have them (agent/lib/profile.ts).
+        try {
+          const { getMessages } = await import("../lib/datex");
+          const { profileTargets } = await import("../lib/queries");
+          const { warmProfiles } = await import("../lib/profile");
+          const done = await warmProfiles(profileTargets(await getMessages()), 2);
+          if (done.length) console.log(`profiles: measured ${done.join(", ")}`);
+        } catch (err) {
+          await report(err, "pass-profiles");
+        }
         // Spot checks on the same read: does vegmcp agree with Vegvesen? See agent/lib/spot-check.ts.
         const { runSpotChecks, reportFindings, reportRun } = await import("../lib/spot-check");
         const started = Date.now();

@@ -86,13 +86,20 @@ export const TOOLS = {
       language: z.enum(["en", "nb", "pl", "lt"]).optional().describe("Language for the rules: en (default), nb (Norwegian), pl (Polish), lt (Lithuanian). For other languages, use en and translate, keeping the source links."),
     }),
   },
+  pass_profile: {
+    description:
+      "How steep and winding the road over a Norwegian mountain pass is, measured on the road's own line with heights from NVDB (Statens vegvesen's road database): the highest and lowest point, the climb to the top from each end with its average grade and steepest 500 m, the number of hairpin bends, how much longer the road is than a straight line, and an altitude profile. Where we know passes that stand in for each other on the same trip, also names a gentler one. Grades are averaged over 500 m, so short ramps can be steeper. Give the user the source link. The `text` field is written for chat." + NB,
+    inputSchema: z.object({
+      pass: name.describe("Pass name or id, e.g. 'Strynefjellet', 'haukelifjell'."),
+    }),
+  },
 } as const;
 
 // What MCP clients and app directories show for each tool: a human title and the MCP tool
 // annotations. Every tool only reads public road data from Statens vegvesen and changes
 // nothing, so all are read-only, not destructive and safe to repeat. openWorldHint is false:
 // the tools only reach fixed sources (Statens vegvesen's road status and, for
-// crossing_window, MET Norway's forecast; for heavy_vehicles, NVDB), not the open web or arbitrary addresses. report_problem gets its own in agent/lib/monitoring.ts.
+// crossing_window, MET Norway's forecast; for heavy_vehicles and pass_profile, NVDB), not the open web or arbitrary addresses. report_problem gets its own in agent/lib/monitoring.ts.
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
 export const TOOL_META: Record<keyof typeof TOOLS, { title: string; annotations: typeof READ_ONLY & { title: string } }> = {
   list_mountain_passes: { title: "List mountain passes", annotations: { ...READ_ONLY, title: "List mountain passes" } },
@@ -103,4 +110,5 @@ export const TOOL_META: Record<keyof typeof TOOLS, { title: string; annotations:
   pass_changes: { title: "Mountain pass changes", annotations: { ...READ_ONLY, title: "Mountain pass changes" } },
   crossing_window: { title: "When to cross a pass", annotations: { ...READ_ONLY, title: "When to cross a pass" } },
   heavy_vehicles: { title: "Rules for heavy vehicles", annotations: { ...READ_ONLY, title: "Rules for heavy vehicles" } },
+  pass_profile: { title: "How steep and winding a pass is", annotations: { ...READ_ONLY, title: "How steep and winding a pass is" } },
 };
