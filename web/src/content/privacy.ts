@@ -32,7 +32,7 @@ export const privacy: Record<Lang, About> = {
           "Assistenten din (for eksempel Claude eller ChatGPT) sender oss et verktøykall med det den vil vite: et vegnummer, navnet på en fjellovergang, et tidspunkt eller et område. Vi bruker det bare til å svare. Samtalen din ser vi ikke. Den håndterer selskapet bak assistenten etter sine egne vilkår.",
           "Svaret holdes i minnet på serveren i opptil 60 sekunder, slik at like spørsmål kan dele svar. Det skrives ikke ned. Verktøyene pass_changes og crossing_window gir assistenten en markør som assistenten selv tar vare på. Vi lagrer den ikke.",
           "For crossing_window henter serveren værvarsel fra [Meteorologisk institutt](https://api.met.no/) for noen punkter langs fjellovergangen. Meteorologisk institutt får de punktene og serverens adresse, ikke noe om deg eller hva du spurte om.",
-          "For heavy_vehicles og avsnittet om tunge kjøretøy på sidene for fjelloverganger spør serveren [NVDB](https://nvdbapiles.atlas.vegvesen.no/), Statens vegvesens vegdatabase, om vegnummeret og et område rundt fjellovergangen. NVDB får det og serverens adresse, ikke noe om deg.",
+          "For heavy_vehicles, pass_profile og avsnittene om tunge kjøretøy og stigning på sidene for fjelloverganger spør serveren [NVDB](https://nvdbapiles.atlas.vegvesen.no/), Statens vegvesens vegdatabase, om vegnummeret og et område rundt fjellovergangen. NVDB får det og serverens adresse, ikke noe om deg.",
         ],
       },
       {
@@ -107,7 +107,7 @@ export const privacy: Record<Lang, About> = {
           "Your assistant (Claude or ChatGPT, for example) sends us a tool call with what it wants to know: a road number, the name of a mountain pass, a time or an area. We use it only to answer. We don't see your conversation. The company behind your assistant handles that under its own terms.",
           "The answer is held in the server's memory for up to 60 seconds, so identical questions can share it. It isn't written down. The pass_changes and crossing_window tools give your assistant a cursor that the assistant keeps. We don't store it.",
           "For crossing_window the server fetches MET Norway's forecast from [api.met.no](https://api.met.no/) for a few points along the pass. MET Norway gets those points and the server's address, nothing about you or what you asked.",
-          "For heavy_vehicles and the heavy vehicles section on pass pages, the server asks [NVDB](https://nvdbapiles.atlas.vegvesen.no/), Statens vegvesen's road database, about the road number and an area around the pass. NVDB gets that and the server's address, nothing about you.",
+          "For heavy_vehicles, pass_profile and the heavy vehicles and climb sections on pass pages, the server asks [NVDB](https://nvdbapiles.atlas.vegvesen.no/), Statens vegvesen's road database, about the road number and an area around the pass. NVDB gets that and the server's address, nothing about you.",
         ],
       },
       {

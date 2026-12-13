@@ -1,0 +1,76 @@
+---
+// Climb and bends for one pass: an altitude sparkline with each side's steepest 500 m, the climb
+// from each end in words, and the road seen from above next to the straight line between its ends.
+import type { Lang } from "../content/copy";
+import { passClimb } from "../content/climb";
+import { plan, sparkline, PROFILE_H, PROFILE_W, SHAPE_SIZE, type PassClimb } from "../lib/profile";
+import { slugify, ROAD_PATH } from "../lib/roads";
+import { linkify } from "../lib/links";
+interface Props { lang: Lang; name: string; climb: PassClimb }
+const { lang, name, climb } = Astro.props;
+const k = passClimb[lang];
+const p = climb.profile;
+const spark = sparkline(p);
+const top = plan(p);
+const straightShare = Math.max(8, Math.min(100, Math.round((p.straightKm / p.lengthKm) * 100)));
+const sides = p.sides.map((s) => ({ ...s, label: k.from(k.side[s.from]) }));
+---
+<section class="climb">
+  <h2>{k.h}</h2>
+  <p class="sub">{k.lead}</p>
+
+  <figure class="climb-profile">
+    <div class="climb-ends" aria-hidden="true">
+      <span>{k.side[p.startSide]}</span>
+      <span>{k.side[p.endSide]}</span>
+    </div>
+    <svg viewBox={`0 0 ${PROFILE_W} ${PROFILE_H}`} role="img" aria-label={k.profileLabel(name)} preserveAspectRatio="none">
+      <path class="area" d={spark.area} />
+      <path class="line" d={spark.line} vector-effect="non-scaling-stroke" />
+      {spark.steep.map((d) => <path class="steep" d={d} vector-effect="non-scaling-stroke" />)}
+    </svg>
+    <div class="climb-axis">
+      <span>{k.top(p.elevation[0])}</span>
+      <span>{lang === "nb" ? `${String(p.lengthKm).replace(".", ",")} km` : `${p.lengthKm} km`}</span>
+      <span>{k.top(p.elevation[p.elevation.length - 1])}</span>
+    </div>
+    <figcaption>{k.stretched}</figcaption>
+  </figure>
+
+  <dl class="heavy-facts climb-facts">
+    <div><dt>{k.highest}</dt><dd>{k.top(p.highestM)}</dd></div>
+    <div><dt>{k.lowest}</dt><dd>{k.top(p.lowestM)}</dd></div>
+  </dl>
+  <ul class="climb-sides">
+    {sides.map((s) => (
+      <li>
+        <strong>{s.label}:</strong>{" "}
+        {s.climbM < 20 ? k.climb(s.climbM, s.overKm) : <>{k.climb(s.climbM, s.overKm)}, {k.average(s.averagePct)}, {k.steepest(s.steepestPct, s.steepestAtKm)}.</>}
+      </li>
+    ))}
+  </ul>
+
+  <figure class="climb-plan">
+    <svg viewBox={`0 0 ${SHAPE_SIZE} ${SHAPE_SIZE}`} role="img" aria-label={k.planLabel(name)}>
+      <line class="straight" x1={top.start.x} y1={top.start.y} x2={top.end.x} y2={top.end.y} />
+      <path class="road" d={top.road} pathLength="1" />
+      {top.hairpins.map((h) => <circle class="pin" cx={h.x} cy={h.y} r="5" />)}
+      <circle class="end" cx={top.start.x} cy={top.start.y} r="5" />
+      <circle class="end" cx={top.end.x} cy={top.end.y} r="5" />
+      <text class="north" x={SHAPE_SIZE - 10} y="16" text-anchor="end">↑ {k.north}</text>
+    </svg>
+    <figcaption>
+      <p>{k.planCaption(p.lengthKm, p.straightKm, p.windingRatio)}</p>
+      <div class="stretch" aria-hidden="true">
+        <div><span>{k.straightBar(p.straightKm)}</span><i class="straight-bar" style={`width: ${straightShare}%`}></i></div>
+        <div><span>{k.roadBar(p.lengthKm)}</span><i class="road-bar"></i></div>
+      </div>
+      <p>{k.bends(p.hairpins, p.turnCircles)}</p>
+    </figcaption>
+  </figure>
+
+  {climb.gentler && (
+    <p><a class="more" href={`${ROAD_PATH[lang].pass}${slugify(climb.gentler.name)}`}>{k.gentler(climb.gentler.name, climb.gentler.road, climb.gentler.steepestPct, climb.gentler.hairpins)}</a></p>
+  )}
+  <p class="sub" set:html={linkify(k.source)} />
+</section>

@@ -281,7 +281,7 @@ footer p:last-child { margin-bottom: 0; }
 .heavy-facts dd { margin: 0; font-size: 26px; font-weight: 800; line-height: 1.2; }
 .heavy-facts dd.none { font-size: var(--text-base); font-weight: 600; }
 .heavy-facts .where { display: block; font-size: var(--text-sm); font-weight: 600; color: var(--muted); overflow-wrap: anywhere; }
-.heavy a.more { display: inline-flex; align-items: center; min-height: var(--tap); font-weight: 600; }
+.heavy a.more, .climb a.more { display: inline-flex; align-items: center; min-height: var(--tap); font-weight: 600; }
 /* truck pages: the language links under the title, and each rule with its source under it */
 .langs { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-4); margin: var(--space-4) 0 0; }
 .langs a { display: inline-flex; align-items: center; min-height: var(--tap); font-weight: 600; color: inherit; }
@@ -290,3 +290,37 @@ footer p:last-child { margin-bottom: 0; }
 .rules li { border-bottom: 1px solid var(--line); padding-bottom: var(--space-4); }
 .rules p { margin: 0; }
 .rules .src { margin-top: var(--space-1); font-size: var(--text-sm); color: var(--muted); overflow-wrap: anywhere; }
+
+/* Climb and bends on pass pages (components/PassClimb.astro): an altitude sparkline and the road
+   seen from above. Lines use the ink colour; the steepest stretches and hairpins use --pole. */
+.climb figure { margin: var(--space-4) 0; }
+.climb figcaption { color: var(--muted); font-size: var(--text-sm); margin-top: var(--space-2); }
+.climb figcaption p { margin: 0 0 var(--space-2); }
+.climb-profile svg { display: block; width: 100%; height: 96px; }
+.climb-profile .area { fill: var(--tint); }
+.climb-profile .line { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; }
+.climb-profile .steep { fill: none; stroke: var(--pole); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.climb-ends, .climb-axis { display: flex; justify-content: space-between; gap: var(--space-3); font-size: var(--text-sm); font-weight: 600; color: var(--muted); }
+.climb-ends { text-transform: capitalize; }
+.climb-axis { border-top: 1px solid var(--line); padding-top: var(--space-1); }
+.climb-sides { margin: 0 0 var(--space-4); padding-left: 1.2em; max-width: 60ch; }
+.climb-sides li { margin-bottom: var(--space-2); }
+.climb-plan svg { display: block; width: min(100%, 320px); height: auto; aspect-ratio: 1; border: 1px solid var(--line); border-radius: 10px; background: var(--tint); }
+.climb-plan .road { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.climb-plan .straight { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 4 4; }
+.climb-plan .pin { fill: var(--pole); }
+.climb-plan .end { fill: var(--bg); stroke: var(--ink); stroke-width: 2; }
+.climb-plan .north { fill: var(--muted); font-size: 12px; font-weight: 700; }
+.stretch { display: grid; gap: var(--space-2); max-width: 320px; margin: var(--space-2) 0 var(--space-3); }
+.stretch > div { display: grid; gap: var(--space-1); }
+.stretch i { display: block; height: 8px; border-radius: 99px; }
+.stretch .straight-bar { background: var(--muted); }
+.stretch .road-bar { width: 100%; background: var(--ink); }
+@media (prefers-reduced-motion: no-preference) {
+  .climb-plan .road { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw-road 2.4s ease-out .2s forwards; }
+}
+@keyframes draw-road { to { stroke-dashoffset: 0; } }
+@media (min-width: 720px) {
+  .climb-plan { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: var(--space-5); align-items: start; }
+  .climb-plan figcaption { margin-top: 0; }
+}
