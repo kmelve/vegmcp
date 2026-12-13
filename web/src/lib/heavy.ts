@@ -1,5 +1,6 @@
 // The heavy vehicles section on a pass page: the same heavy_vehicles call an assistant makes,
 // against this deployment's own /mcp, so the page and the assistants show the same road data.
+import type { Lang } from "../content/langs";
 import type { HeavyFacts } from "../../../agent/lib/nvdb";
 
 export interface PassHeavy {
@@ -26,7 +27,7 @@ export function parseHeavy(body: string): PassHeavy | null {
   }
 }
 
-export async function loadHeavy(origin: URL, name: string, lang: "nb" | "en", timeoutMs = TIMEOUT_MS): Promise<PassHeavy | null> {
+export async function loadHeavy(origin: URL, name: string, lang: Lang, timeoutMs = TIMEOUT_MS): Promise<PassHeavy | null> {
   try {
     const r = await fetch(new URL("/mcp", origin), {
       method: "POST",
@@ -62,6 +63,6 @@ export function fixtureHeavy(): PassHeavy {
   };
 }
 
-export async function heavyFor(origin: URL, name: string, lang: "nb" | "en"): Promise<PassHeavy | null> {
+export async function heavyFor(origin: URL, name: string, lang: Lang): Promise<PassHeavy | null> {
   return FIXTURES ? fixtureHeavy() : loadHeavy(origin, name, lang);
 }

@@ -8,8 +8,8 @@ import type { Lang } from "./copy";
 export const TRUCK_PATH: Record<HeavyLang, string> = { nb: "/lastebil/", en: "/en/trucks/", pl: "/pl/ciezarowki/", lt: "/lt/sunkvezimiai/" };
 /** Each language named in itself, for the language links. */
 export const LANG_NAME: Record<HeavyLang, string> = { nb: "Norsk", en: "English", pl: "Polski", lt: "Lietuvių" };
-/** The site around the page (header, footer, pass list) only exists in Norwegian and English. */
-export const CHROME: Record<HeavyLang, Lang> = { nb: "nb", en: "en", pl: "en", lt: "en" };
+/** The language of the site around the page (header, footer, pass list): each page's own. */
+export const CHROME: Record<HeavyLang, Lang> = { nb: "nb", en: "en", pl: "pl", lt: "lt" };
 
 export interface TruckPage {
   title: string;
@@ -86,8 +86,8 @@ export const trucks: Record<HeavyLang, TruckPage> = {
     source: "Źródło",
     guide: "Pełny tekst jest w Trucker's guide od Statens vegvesen:",
     passesH: "Masa, długość i wysokość na przełęczach",
-    passes: "Strona każdej przełęczy pokazuje klasę drogi, największą dopuszczalną długość pojazdu i najniższy tunel lub most, z NVDB, bazy danych drogowych Statens vegvesen (po angielsku). Wykazy dróg są przepisem i zawsze mają pierwszeństwo.",
-    passesLink: "Zobacz przełęcze (po angielsku)",
+    passes: "Strona każdej przełęczy pokazuje klasę drogi, największą dopuszczalną długość pojazdu i najniższy tunel lub most, z NVDB, bazy danych drogowych Statens vegvesen. Wykazy dróg są przepisem i zawsze mają pierwszeństwo.",
+    passesLink: "Zobacz przełęcze",
     askH: "Zapytaj asystenta",
     ask: "Z vegmcp w swoim asystencie możesz zapytać o to po polsku. Odpowiedź zawsze podaje źródła.",
     prompts: ["Ile łańcuchów potrzebuje mój zestaw na Haukelifjell?", "Czy na Strynefjellet jest teraz jazda w konwoju dla pojazdów ciężkich?"],
@@ -95,7 +95,7 @@ export const trucks: Record<HeavyLang, TruckPage> = {
     messages: "Komunikaty Statens vegvesen są pokazane po norwesku, tak jak je opublikowano. Ich warunki mówią, że nie wolno ich tłumaczyć. Informacja drogowa po angielsku: zadzwoń pod 175.",
     whyH: "Dlaczego te języki",
     why: "Według [SSB](https://www.ssb.no/transport-og-reiseliv/landtransport/statistikk/godstransport-med-lastebil/artikler/mer-gods-transportert-av-utenlandske-lastebiler) polskie i litewskie ciężarówki przewożą w Norwegii najwięcej towarów spośród ciężarówek zagranicznych. Trucker's guide od Statens vegvesen jest dostępny w 12 językach.",
-    back: "Strona główna (po angielsku)",
+    back: "Strona główna",
   },
   lt: {
     title: "Sunkiosios transporto priemonės žiemą Norvegijoje: grandinės, padangos ir kolonos | vegmcp",
@@ -107,8 +107,8 @@ export const trucks: Record<HeavyLang, TruckPage> = {
     source: "Šaltinis",
     guide: "Visas tekstas yra Statens vegvesen Trucker's guide:",
     passesH: "Masė, ilgis ir aukštis perėjose",
-    passes: "Kiekvienos kalnų perėjos puslapyje rodoma kelio klasė, ilgiausia leistina transporto priemonė ir žemiausias tunelis ar tiltas iš NVDB, Statens vegvesen kelių duomenų bazės (anglų kalba). Kelių sąrašai yra teisės aktas ir visada turi pirmenybę.",
-    passesLink: "Žiūrėti perėjas (anglų kalba)",
+    passes: "Kiekvienos kalnų perėjos puslapyje rodoma kelio klasė, ilgiausia leistina transporto priemonė ir žemiausias tunelis ar tiltas iš NVDB, Statens vegvesen kelių duomenų bazės. Kelių sąrašai yra teisės aktas ir visada turi pirmenybę.",
+    passesLink: "Žiūrėti perėjas",
     askH: "Paklauskite asistento",
     ask: "Su vegmcp savo asistente galite apie tai klausti lietuviškai. Atsakyme visada nurodomi šaltiniai.",
     prompts: ["Kiek grandinių reikia mano junginiui per Haukelifjell?", "Ar dabar per Strynefjellet sunkiosios transporto priemonės važiuoja kolonoje?"],
@@ -116,7 +116,7 @@ export const trucks: Record<HeavyLang, TruckPage> = {
     messages: "Statens vegvesen pranešimai rodomi norvegiškai, taip, kaip buvo paskelbti. Jų sąlygos draudžia juos versti. Eismo informacija anglų kalba: skambinkite 175.",
     whyH: "Kodėl šios kalbos",
     why: "Pasak [SSB](https://www.ssb.no/transport-og-reiseliv/landtransport/statistikk/godstransport-med-lastebil/artikler/mer-gods-transportert-av-utenlandske-lastebiler), lenkų ir lietuvių sunkvežimiai Norvegijos viduje perveža daugiausia krovinių iš visų užsienio sunkvežimių. Statens vegvesen Trucker's guide yra 12 kalbų.",
-    back: "Pradžia (anglų kalba)",
+    back: "Pradžios puslapis",
   },
 };
 
@@ -159,5 +159,31 @@ export const passHeavy: Record<Lang, {
     source: "Road data from [NVDB](https://nvdb.no/), Statens vegvesen's road database. The [road lists](https://www.vegvesen.no/en/vehicles/professional-transport/list-of-roads-and-dimensions/weights-dimensions-and-exempted-transport-on-national-roads--lists-of-roads/) are the regulation and always come first.",
     roadLists: "The road lists",
     credit: "Road data from NVDB under NLOD, made available by Statens vegvesen.",
+  },
+  pl: {
+    h: "Pojazdy ciężkie",
+    status: "Stan dla pojazdów ciężkich",
+    weight: "Największa masa całkowita",
+    length: "Najdłuższy zespół pojazdów",
+    height: "Najniższa wysokość",
+    noHeight: "Nie znaleziono ograniczenia wysokości",
+    winter: (cls, from, to) => `Klasa zimowa ${cls}${from ? ` od ${from}` : ""}${to ? ` do ${to}` : ""}.`,
+    rulesLink: "Wszystkie zasady dla pojazdów ciężkich, po polsku",
+    source: "Dane drogowe z [NVDB](https://nvdb.no/), bazy danych dróg Statens vegvesen. [Wykazy dróg](https://www.vegvesen.no/en/vehicles/professional-transport/list-of-roads-and-dimensions/weights-dimensions-and-exempted-transport-on-national-roads--lists-of-roads/) są przepisem i zawsze mają pierwszeństwo.",
+    roadLists: "Wykazy dróg",
+    credit: "Dane drogowe z NVDB na licencji NLOD, udostępnione przez Statens vegvesen.",
+  },
+  lt: {
+    h: "Sunkiosios transporto priemonės",
+    status: "Būklė sunkiosioms transporto priemonėms",
+    weight: "Didžiausia bendroji masė",
+    length: "Ilgiausias autotraukinys",
+    height: "Mažiausias aukštis",
+    noHeight: "Aukščio apribojimo nerasta",
+    winter: (cls, from, to) => `Žiemos klasė ${cls}${from ? ` nuo ${from}` : ""}${to ? ` iki ${to}` : ""}.`,
+    rulesLink: "Visos sunkiųjų transporto priemonių taisyklės, lietuviškai",
+    source: "Kelių duomenys iš [NVDB](https://nvdb.no/), Statens vegvesen kelių duomenų bazės. [Kelių sąrašai](https://www.vegvesen.no/en/vehicles/professional-transport/list-of-roads-and-dimensions/weights-dimensions-and-exempted-transport-on-national-roads--lists-of-roads/) yra teisės aktas ir visada turi pirmenybę.",
+    roadLists: "Kelių sąrašai",
+    credit: "Kelių duomenys iš NVDB pagal NLOD, pateikti Statens vegvesen.",
   },
 };

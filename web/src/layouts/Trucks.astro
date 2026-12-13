@@ -14,6 +14,8 @@ import RoadScene from "../components/RoadScene.astro";
 import { heroClass, OSLO, sceneFor } from "../lib/scene";
 import { sunElevation } from "../lib/sun";
 import { loadWeather } from "../lib/weather";
+import Translated from "../components/Translated.astro";
+import { PAGE_PATH } from "../content/langs";
 import "../styles/site.css";
 interface Props { lang: HeavyLang }
 const { lang } = Astro.props;
@@ -22,10 +24,9 @@ const t = copy[chrome];
 const p = trucks[lang];
 const rules = heavyRules(lang);
 const guide = GUIDES[lang];
-const home = chrome === "nb" ? "/" : "/en/";
-const switchHref = TRUCK_PATH[chrome === "nb" ? "en" : "nb"];
+const home = PAGE_PATH[chrome].home;
 const pageUrl = new URL(TRUCK_PATH[lang], Astro.site).toString();
-const ogImage = new URL(`/og-${chrome}.png`, Astro.site).toString();
+const ogImage = new URL(`/og-${chrome === "nb" ? "nb" : "en"}.png`, Astro.site).toString();
 const weather = await loadWeather(OSLO.lat, OSLO.lon);
 const month = Number(new Date().toLocaleString("en-GB", { month: "numeric", timeZone: "Europe/Oslo" }));
 const scene = sceneFor("pass", "open", weather, month, sunElevation(OSLO.lat, OSLO.lon, new Date()));
@@ -58,7 +59,7 @@ Astro.response.headers.set("Cache-Control", "public, s-maxage=300, stale-while-r
   <body>
     <header class={heroClass(scene)}>
       <div class="wrap">
-        <div lang={chrome}><SiteHeader lang={chrome} switchHref={switchHref} /></div>
+        <SiteHeader lang={chrome} alternates={TRUCK_PATH} />
         <div class="intro about-intro">
           <h1>{p.h1}</h1>
           <p class="lead">{p.lead}</p>
@@ -72,6 +73,7 @@ Astro.response.headers.set("Cache-Control", "public, s-maxage=300, stale-while-r
       <RoadScene scene={scene} kind="pass" />
     </header>
     <main class="wrap prose">
+      <Translated lang={lang} original={TRUCK_PATH.nb} />
       <section>
         <h2>{p.rulesH}</h2>
         <ul class="rules">

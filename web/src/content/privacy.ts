@@ -1,4 +1,5 @@
 import type { Lang } from "./copy";
+import { PAGE_PATH } from "./langs";
 import type { About } from "./about";
 
 // The privacy policy, for people and for the app directories (Claude, ChatGPT) that ask for one.
@@ -8,8 +9,8 @@ import type { About } from "./about";
 // favourites, kept in the browser). Change this page in the same pull
 // request as the code, and move UPDATED.
 
-export const PRIVACY_PATH: Record<Lang, string> = { nb: "/personvern/", en: "/en/privacy/" };
-const UPDATED = { nb: "13. desember 2026", en: "13 December 2026" };
+export const PRIVACY_PATH: Record<Lang, string> = { nb: PAGE_PATH.nb.privacy, en: PAGE_PATH.en.privacy, pl: PAGE_PATH.pl.privacy, lt: PAGE_PATH.lt.privacy };
+const UPDATED = { nb: "13. desember 2026", en: "13 December 2026", pl: "13 grudnia 2026 r.", lt: "2026 m. gruodžio 13 d." };
 const ISSUES = "https://github.com/kmelve/vegmcp/issues";
 
 export const privacy: Record<Lang, About> = {
@@ -162,5 +163,155 @@ export const privacy: Record<Lang, About> = {
       },
     ],
     back: "Back to the front page",
+  },
+  pl: {
+    title: "Prywatność w vegmcp",
+    description: "Co vegmcp otrzymuje, gdy asystent korzysta z jego narzędzi lub gdy odwiedzasz stronę, kto to dostaje i jak długo jest przechowywane.",
+    h1: "Prywatność",
+    navShort: "Prywatność",
+    lead: `vegmcp nie ma kont ani logowania, a jego narzędzia tylko odczytują publiczne dane drogowe. Nie przechowujemy tego, o co pytasz ty lub twój asystent. Ta strona mówi, co otrzymujemy, kto to dostaje i jak długo jest przechowywane. Ostatnia zmiana: ${UPDATED.pl}.`,
+    sections: [
+      {
+        h: "Kto prowadzi usługę",
+        p: [
+          `vegmcp prowadzi Knut Melvær jako prywatny, otwarty projekt. O prywatność możesz zapytać w [zgłoszeniach na GitHubie](${ISSUES}). vegmcp nie jest powiązany ze Statens vegvesen, norweskim urzędem dróg publicznych.`,
+        ],
+      },
+      {
+        h: "Gdy asystent korzysta z narzędzi",
+        p: [
+          "Twój asystent (na przykład Claude lub ChatGPT) wysyła nam wywołanie narzędzia z tym, czego chce się dowiedzieć: numer drogi, nazwę przełęczy, czas lub obszar. Używamy tego tylko do odpowiedzi. Nie widzimy twojej rozmowy. Zajmuje się nią firma stojąca za twoim asystentem, na własnych warunkach.",
+          "Odpowiedź jest trzymana w pamięci serwera do 60 sekund, żeby identyczne pytania mogły z niej skorzystać. Nie jest nigdzie zapisywana. Narzędzia pass_changes i crossing_window dają asystentowi kursor, który przechowuje asystent. My go nie przechowujemy.",
+          "Dla crossing_window serwer pobiera prognozę Norweskiego Instytutu Meteorologicznego z [api.met.no](https://api.met.no/) dla kilku punktów wzdłuż przełęczy. Instytut dostaje te punkty i adres serwera, nic o tobie ani o twoim pytaniu.",
+          "Dla heavy_vehicles, pass_profile oraz sekcji o pojazdach ciężkich i podjeździe na stronach przełęczy serwer pyta [NVDB](https://nvdbapiles.atlas.vegvesen.no/), bazę danych dróg Statens vegvesen, o numer drogi i obszar wokół przełęczy. NVDB dostaje to i adres serwera, nic o tobie.",
+        ],
+      },
+      {
+        h: "Błędy i szybkość w Sentry",
+        id: "sentry",
+        p: [
+          "Adres MCP korzysta z [Sentry](https://sentry.io/), żeby usługa działała. Sentry dostaje informację, które narzędzie wywołano, ile to trwało, czy się nie udało i komunikat błędu, a także nazwę i wersję pytającej aplikacji (pierwsze 100 znaków jej User-Agent). Sentry nie dostaje tego, o co pytał asystent, co odpowiedział serwer, adresów IP, ciasteczek ani niczego innego z zapytania.",
+          "Jeśli narzędzie zawiedzie po naszej stronie, asystent może nam to zgłosić narzędziem report_problem. Tekst, który wtedy pisze asystent, trafia do Sentry, więc zawiera to, co asystent zdecyduje się napisać.",
+          "Sentry przechowuje dane w UE (Niemcy). Błędy są przechowywane przez 30 dni. Pozostałe dane są usuwane po okresach podanych w [zestawieniu Sentry](https://docs.sentry.io/security-legal-pii/security/data-retention-periods/).",
+        ],
+      },
+      {
+        h: "Powiadomienia przez webhook",
+        p: [
+          "Aplikacja, która subskrybuje powiadomienia przez webhook (zobacz [MCP Events](https://vegmcp.no/pl/o-projekcie/)), podaje nam adres, na który mamy wysyłać, klucz podpisu i to, o których przełęczach lub tunelach chce słyszeć. Przechowujemy to, dopóki trwa subskrypcja. Dane są usuwane, gdy aplikacja kończy subskrypcję, gdy adres mówi, że już nie istnieje, lub gdy subskrypcja wygaśnie, najpóźniej po siedmiu dniach bez odnowienia.",
+          "Zanim wyślemy coś na nowy adres, sprawdzamy, czy odpowiada. Pamiętamy przez jeden dzień, że odpowiedział, żeby nie sprawdzać ponownie. Potem jest to usuwane.",
+        ],
+      },
+      {
+        h: "Mapa w rozmowie",
+        p: [
+          "Gdy asystent pokazuje mapę, twoja aplikacja wczytuje kafelki mapy bezpośrednio z [Kartverket](https://www.kartverket.no/), norweskiego urzędu kartograficznego. Kartverket widzi twój adres IP, jak każda strona internetowa. Nie dowiadujemy się, co oglądasz na mapie.",
+        ],
+      },
+      {
+        h: "Strona vegmcp.no",
+        p: [
+          "Strona korzysta z [Vercel Web Analytics](https://vercel.com/docs/analytics/privacy-policy), które liczy wyświetlenia bez ciasteczek. Otrzymuje adres strony, skąd przychodzisz, twój kraj i miasto oraz przeglądarkę, system operacyjny i rodzaj urządzenia. Jesteś rozpoznawany najwyżej przez 24 godziny, za pomocą kodu utworzonego z zapytania, a nie ciasteczek.",
+          "Czcionki wczytują się z Google Fonts, więc Google widzi twój adres IP, gdy strona się wczytuje. Strona każdej przełęczy i tunelu pobiera prognozę pogody z Norweskiego Instytutu Meteorologicznego dla tego miejsca, a pozostałe strony dla Oslo, nie dla ciebie. Strony przełęczy pokazują też, kiedy przejechać, na podstawie tej samej prognozy wzdłuż drogi.",
+          "Jeśli wybierzesz miejsce do sortowania albo oznaczysz gwiazdką przełęcze i tunele, wybór zapisuje się w twojej przeglądarce (localStorage), a nie u nas. Jeśli wybierzesz „Tam, gdzie jestem teraz”, przeglądarka najpierw cię zapyta. Położenie jest zaokrąglane do około dziesięciu kilometrów i zostaje na twoim urządzeniu, a odległości są liczone właśnie tam. Do sortowania strony głównej przeglądarka pobiera listę położeń przełęczy i tuneli, taką samą dla wszystkich, bez niczego o tobie. Wybory znikają, gdy wybierzesz „Nie sortuj według miejsca”, usuniesz gwiazdki lub wyczyścisz dane witryny vegmcp.no.",
+        ],
+      },
+      {
+        h: "Hosting",
+        p: [
+          "Usługa działa na [Vercel](https://vercel.com/). Logi Vercel pokazują adres, czas, kod stanu i User-Agent każdego zapytania, a my możemy je widzieć przez godzinę. Vercel zajmuje się nimi zgodnie z własną polityką prywatności. Historia stanu dróg jest przechowywana w [Neon](https://neon.com/) w UE i zawiera tylko dane drogowe.",
+          "Nie sprzedajemy danych, nie pokazujemy reklam i nie udostępniamy tego, co otrzymujemy, nikomu poza usługami wymienionymi na tej stronie.",
+        ],
+      },
+      {
+        h: "Skąd pochodzą dane drogowe",
+        p: [
+          "Komunikaty drogowe, stan przełęczy i tuneli oraz dane drogowe z NVDB pochodzą od Statens vegvesen, na [norweskiej licencji otwartych danych publicznych (NLOD)](https://data.norge.no/nlod/en/2.0). Pogoda na stronie pochodzi od [Norweskiego Instytutu Meteorologicznego](https://api.met.no/), a mapa z Kartverket, obie na licencji [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Żadne z nich nie zawierają informacji o tobie.",
+        ],
+      },
+      {
+        h: "Twoje prawa",
+        p: [
+          `Nie przechowujemy niczego powiązanego z tobą jako osobą, poza adresem webhooka, jeśli twoja aplikacja go ustawiła. Aby zapytać, co przechowujemy, lub poprosić o usunięcie, napisz w [zgłoszeniach na GitHubie](${ISSUES}). Możesz też złożyć skargę do [Datatilsynet](https://www.datatilsynet.no/en/), norweskiego organu ochrony danych.`,
+          "Jeśli zmienimy to, co zbieramy, zaktualizujemy tę stronę i datę na górze.",
+        ],
+      },
+    ],
+    back: "Wróć na stronę główną",
+  },
+  lt: {
+    title: "Privatumas vegmcp",
+    description: "Ką vegmcp gauna, kai asistentas naudoja jo įrankius arba kai lankotės svetainėje, kas tai gauna ir kiek laiko saugoma.",
+    h1: "Privatumas",
+    navShort: "Privatumas",
+    lead: `vegmcp neturi paskyrų ir prisijungimo, o jo įrankiai tik skaito viešus kelių duomenis. Nesaugome to, ko klausiate jūs ar jūsų asistentas. Šiame puslapyje rašoma, ką gauname, kas tai gauna ir kiek laiko saugoma. Paskutinį kartą keista ${UPDATED.lt}.`,
+    sections: [
+      {
+        h: "Kas valdo paslaugą",
+        p: [
+          `vegmcp valdo Knut Melvær kaip privatų, atvirą projektą. Apie privatumą galite paklausti [GitHub pranešimuose](${ISSUES}). vegmcp nėra susijęs su Statens vegvesen, Norvegijos viešųjų kelių administracija.`,
+        ],
+      },
+      {
+        h: "Kai asistentas naudoja įrankius",
+        p: [
+          "Jūsų asistentas (pavyzdžiui, Claude ar ChatGPT) atsiunčia mums įrankio iškvietimą su tuo, ką nori sužinoti: kelio numeriu, kalnų perėjos pavadinimu, laiku ar vietove. Tai naudojame tik atsakymui. Jūsų pokalbio nematome. Juo pagal savo sąlygas rūpinasi jūsų asistento įmonė.",
+          "Atsakymas laikomas serverio atmintyje iki 60 sekundžių, kad vienodi klausimai galėtų juo pasinaudoti. Jis niekur neįrašomas. Įrankiai pass_changes ir crossing_window duoda asistentui žymeklį, kurį saugo asistentas. Mes jo nesaugome.",
+          "Įrankiui crossing_window serveris parsisiunčia Norvegijos meteorologijos instituto prognozę iš [api.met.no](https://api.met.no/) keliems taškams palei perėją. Institutas gauna tuos taškus ir serverio adresą, nieko apie jus ar jūsų klausimą.",
+          "Įrankiams heavy_vehicles ir pass_profile bei sunkiųjų transporto priemonių ir kilimo skyriams perėjų puslapiuose serveris klausia [NVDB](https://nvdbapiles.atlas.vegvesen.no/), Statens vegvesen kelių duomenų bazės, apie kelio numerį ir vietovę aplink perėją. NVDB gauna tai ir serverio adresą, nieko apie jus.",
+        ],
+      },
+      {
+        h: "Klaidos ir greitis Sentry",
+        id: "sentry",
+        p: [
+          "MCP adresas naudoja [Sentry](https://sentry.io/), kad paslauga veiktų. Sentry gauna, kuris įrankis buvo iškviestas, kiek laiko užtruko, ar nepavyko, klaidos pranešimą bei klausiančios programėlės pavadinimą ir versiją (pirmuosius 100 jos User-Agent simbolių). Sentry negauna to, ko klausė asistentas, ką atsakė serveris, IP adresų, slapukų ar ko nors kito iš užklausos.",
+          "Jei įrankis sugenda mūsų pusėje, asistentas gali mums pranešti įrankiu report_problem. Tada asistento parašytas tekstas patenka į Sentry, todėl jame yra tai, ką asistentas nusprendžia parašyti.",
+          "Sentry saugo duomenis ES (Vokietijoje). Klaidos saugomos 30 dienų. Kiti duomenys ištrinami po laikotarpių, nurodytų [Sentry apžvalgoje](https://docs.sentry.io/security-legal-pii/security/data-retention-periods/).",
+        ],
+      },
+      {
+        h: "Pranešimai per webhook",
+        p: [
+          "Programėlė, kuri užsiprenumeruoja pranešimus per webhook (žr. [MCP Events](https://vegmcp.no/lt/apie/)), pateikia mums adresą, kuriuo siųsti, pasirašymo raktą ir kurias kalnų perėjas ar tunelius nori stebėti. Tai saugome, kol galioja prenumerata. Duomenys ištrinami, kai programėlė baigia prenumeratą, kai adresas praneša, kad nebeegzistuoja, arba kai prenumerata nustoja galioti, ne vėliau kaip po septynių dienų be atnaujinimo.",
+          "Prieš siųsdami nauju adresu, patikriname, ar jis atsako. Vieną dieną atsimename, kad atsakė, kad nereikėtų tikrinti dar kartą. Tada tai ištrinama.",
+        ],
+      },
+      {
+        h: "Žemėlapis pokalbyje",
+        p: [
+          "Kai asistentas rodo žemėlapį, jūsų programėlė žemėlapio plyteles įkelia tiesiai iš [Kartverket](https://www.kartverket.no/), Norvegijos kartografijos tarnybos. Kartverket mato jūsų IP adresą, kaip ir bet kuri svetainė. Mes nesužinome, ką žiūrite žemėlapyje.",
+        ],
+      },
+      {
+        h: "Svetainė vegmcp.no",
+        p: [
+          "Svetainė naudoja [Vercel Web Analytics](https://vercel.com/docs/analytics/privacy-policy), kuri skaičiuoja puslapių peržiūras be slapukų. Ji gauna puslapio adresą, iš kur atėjote, jūsų šalį ir miestą bei naršyklę, operacinę sistemą ir įrenginio tipą. Esate atpažįstami ne ilgiau kaip 24 valandas pagal kodą, sudarytą iš užklausos, o ne pagal slapukus.",
+          "Šriftai įkeliami iš Google Fonts, todėl Google mato jūsų IP adresą, kai puslapis įkeliamas. Kiekvienos kalnų perėjos ir tunelio puslapis parsisiunčia Norvegijos meteorologijos instituto orų prognozę tai vietai, o kiti puslapiai Oslui, ne jums. Perėjų puslapiai taip pat rodo, kada važiuoti, pagal tą pačią prognozę palei kelią.",
+          "Jei pasirenkate vietą rūšiavimui arba pažymite kalnų perėjas ir tunelius žvaigždute, pasirinkimas išsaugomas jūsų naršyklėje (localStorage), o ne pas mus. Jei pasirenkate „Ten, kur esu dabar“, naršyklė pirmiausia jūsų paklausia. Vieta suapvalinama iki maždaug dešimties kilometrų ir lieka jūsų įrenginyje, o atstumai apskaičiuojami ten. Pradžios puslapiui rūšiuoti naršyklė parsisiunčia perėjų ir tunelių vietų sąrašą, vienodą visiems, be nieko apie jus. Pasirinkimai dingsta, kai pasirenkate „Nerūšiuoti pagal vietą“, pašalinate žvaigždutes arba išvalote vegmcp.no svetainės duomenis.",
+        ],
+      },
+      {
+        h: "Talpinimas",
+        p: [
+          "Paslauga veikia [Vercel](https://vercel.com/). Vercel žurnaluose matyti kiekvienos užklausos adresas, laikas, būsenos kodas ir User-Agent, o mes juos galime matyti vieną valandą. Vercel jais rūpinasi pagal savo privatumo politiką. Kelių būklės istorija saugoma [Neon](https://neon.com/) ES ir joje yra tik kelių duomenys.",
+          "Neparduodame duomenų, nerodome reklamų ir niekam, išskyrus šiame puslapyje nurodytas paslaugas, neperduodame to, ką gauname.",
+        ],
+      },
+      {
+        h: "Iš kur gaunami kelių duomenys",
+        p: [
+          "Eismo pranešimai, kalnų perėjų ir tunelių būklė bei kelių duomenys iš NVDB gaunami iš Statens vegvesen pagal [Norvegijos atvirųjų valdžios duomenų licenciją (NLOD)](https://data.norge.no/nlod/en/2.0). Orai svetainėje gaunami iš [Norvegijos meteorologijos instituto](https://api.met.no/), o žemėlapis iš Kartverket, abu pagal [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Nė viename jų nėra informacijos apie jus.",
+        ],
+      },
+      {
+        h: "Jūsų teisės",
+        p: [
+          `Nesaugome nieko, kas susieta su jumis kaip asmeniu, išskyrus webhook adresą, jei jūsų programėlė jį nustatė. Norėdami paklausti, ką saugome, arba paprašyti ką nors ištrinti, rašykite [GitHub pranešimuose](${ISSUES}). Taip pat galite pateikti skundą [Datatilsynet](https://www.datatilsynet.no/en/), Norvegijos duomenų apsaugos institucijai.`,
+          "Jei pakeisime tai, ką renkame, atnaujinsime šį puslapį ir datą viršuje.",
+        ],
+      },
+    ],
+    back: "Grįžti į pradžios puslapį",
   },
 };

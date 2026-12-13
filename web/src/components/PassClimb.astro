@@ -31,7 +31,7 @@ const sides = p.sides.map((s) => ({ ...s, label: k.from(k.side[s.from]) }));
     </svg>
     <div class="climb-axis">
       <span>{k.top(p.elevation[0])}</span>
-      <span>{lang === "nb" ? `${String(p.lengthKm).replace(".", ",")} km` : `${p.lengthKm} km`}</span>
+      <span>{lang === "en" ? `${p.lengthKm} km` : `${String(p.lengthKm).replace(".", ",")} km`}</span>
       <span>{k.top(p.elevation[p.elevation.length - 1])}</span>
     </div>
     <figcaption>{k.stretched}</figcaption>

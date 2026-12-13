@@ -1,6 +1,7 @@
 // The "Mountain passes now" board, read on the server so the page arrives with the status in it.
 // It makes the same mountain_pass_status call an assistant makes, against this deployment's
 // own /mcp, so the page and the assistants always show the same answer from the same cache.
+import { LOCALE, type Lang } from "../content/langs";
 
 export interface BoardPass {
   name: string;
@@ -123,8 +124,8 @@ export async function loadItem(origin: URL, kind: "pass" | "tunnel", name: strin
   }
 }
 
-export function readTime(iso: string, lang: "nb" | "en"): string {
-  return new Date(iso).toLocaleTimeString(lang === "nb" ? "nb-NO" : "en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Oslo" });
+export function readTime(iso: string, lang: Lang): string {
+  return new Date(iso).toLocaleTimeString(LOCALE[lang], { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Oslo" });
 }
 
 /**

@@ -1,80 +1,137 @@
 import type { Kind } from "../lib/roads";
 import type { Weather } from "../lib/weather";
+import { LOCALE, type Lang } from "./langs";
 
 // MET's symbol codes in plain words: what falls (or doesn't), and how hard.
-const skyWords = {
+type SkyKey = "clear" | "fair" | "partlycloudy" | "cloudy" | "fog" | "rain" | "sleet" | "snow";
+type Strength = "light" | "heavy" | "";
+const skyWords: Record<Lang, Record<SkyKey, string>> = {
   nb: { clear: "klart", fair: "lettskyet", partlycloudy: "delvis skyet", cloudy: "skyet", fog: "tåke", rain: "regn", sleet: "sludd", snow: "snø" },
   en: { clear: "clear", fair: "mostly clear", partlycloudy: "partly cloudy", cloudy: "cloudy", fog: "fog", rain: "rain", sleet: "sleet", snow: "snow" },
+  pl: { clear: "bezchmurnie", fair: "przeważnie bezchmurnie", partlycloudy: "częściowe zachmurzenie", cloudy: "pochmurno", fog: "mgła", rain: "deszcz", sleet: "deszcz ze śniegiem", snow: "śnieg" },
+  lt: { clear: "giedra", fair: "beveik giedra", partlycloudy: "debesuota su pragiedruliais", cloudy: "debesuota", fog: "rūkas", rain: "lietus", sleet: "šlapdriba", snow: "sniegas" },
 };
-function skyText(lang: "nb" | "en", w: Weather): string {
-  const words = skyWords[lang];
-  const base = w.symbol.replace(/_(day|night|polartwilight)$/, "");
-  const what = base === "fair" || base === "partlycloudy" ? words[base] : base === "clearsky" ? words.clear : words[w.sky];
-  const showers = base.includes("showers");
-  const strength = base.startsWith("light") ? (lang === "nb" ? "lett " : "light ") : base.startsWith("heavy") ? (lang === "nb" ? "kraftig " : "heavy ") : "";
-  const kind = showers ? (lang === "nb" ? `${what}byger` : `${what} showers`) : what;
-  const thunder = w.thunder ? (lang === "nb" ? " og torden" : " and thunder") : "";
-  return `${strength}${kind}${thunder}`;
+// Polish says "opady" (precipitation) with the kind in the genitive, so one plural adjective fits every kind.
+const plGen: Partial<Record<SkyKey, string>> = { rain: "deszczu", sleet: "deszczu ze śniegiem", snow: "śniegu" };
+// Lithuanian adjectives follow the noun's gender: šlapdriba is feminine, the rest masculine.
+const ltAdj = { light: ["silpnas", "silpna"], heavy: ["stiprus", "stipri"], showers: ["trumpalaikis", "trumpalaikė"] };
+/** The words for one sky, with how hard it falls and whether it falls in showers. */
+function skyPhrase(lang: Lang, key: SkyKey, strength: Strength, showers: boolean): string {
+  const what = skyWords[lang][key];
+  if (lang === "nb") return `${strength === "light" ? "lett " : strength === "heavy" ? "kraftig " : ""}${showers ? `${what}byger` : what}`;
+  if (lang === "en") return `${strength === "light" ? "light " : strength === "heavy" ? "heavy " : ""}${showers ? `${what} showers` : what}`;
+  if (lang === "pl") {
+    const gen = plGen[key];
+    if (!gen || (!strength && !showers)) return what;
+    return [strength === "light" ? "słabe" : strength === "heavy" ? "intensywne" : "", showers ? "przelotne" : "", "opady", gen].filter(Boolean).join(" ");
+  }
+  const g = key === "sleet" ? 1 : 0;
+  return [strength ? ltAdj[strength][g] : "", showers ? ltAdj.showers[g] : "", what].filter(Boolean).join(" ");
 }
-const num = (n: number, lang: "nb" | "en") => n.toLocaleString(lang === "nb" ? "nb-NO" : "en-GB", { maximumFractionDigits: 0 }).replace("-", "−");
-function weatherLine(lang: "nb" | "en", name: string, w: Weather): string {
+const thunderWord: Record<Lang, string> = { nb: " og torden", en: " and thunder", pl: " i burza", lt: " ir perkūnija" };
+function skyText(lang: Lang, w: Weather): string {
+  const base = w.symbol.replace(/_(day|night|polartwilight)$/, "");
+  const key: SkyKey = base === "fair" || base === "partlycloudy" ? base : base === "clearsky" ? "clear" : w.sky;
+  const strength: Strength = base.startsWith("light") ? "light" : base.startsWith("heavy") ? "heavy" : "";
+  return `${skyPhrase(lang, key, strength, base.includes("showers"))}${w.thunder ? thunderWord[lang] : ""}`;
+}
+const loc = (lang: Lang) => LOCALE[lang];
+const num = (n: number, lang: Lang) => n.toLocaleString(loc(lang), { maximumFractionDigits: 0 }).replace("-", "−");
+
+// Small words the weather and crossing lines share.
+const words: Record<Lang, {
+  wind: string; gusts: string; snow: string; perHour: string; noSnow: string; watch: string;
+  windUpTo: string; inDaylight: string; snowDay: string; littleSnow: string; to: string;
+  weather: (name: string, list: string, that: boolean) => string;
+}> = {
+  nb: {
+    wind: "vind", gusts: "kast", snow: "snø", perHour: "t", noSnow: "ingen snø", watch: "Pass på",
+    windUpTo: "vind opptil", inDaylight: "i dagslys", snowDay: "snø i døgnet", littleSnow: "lite eller ingen snø", to: "til",
+    weather: (name, list, that) => `Været ved ${name} ${that ? "den timen" : "neste time"}: ${list}.`,
+  },
+  en: {
+    wind: "wind", gusts: "gusts", snow: "snow", perHour: "h", noSnow: "no snow", watch: "Watch for",
+    windUpTo: "wind up to", inDaylight: "in daylight", snowDay: "snow over the day", littleSnow: "little or no snow", to: "to",
+    weather: (name, list, that) => `Weather at ${name} ${that ? "for that hour" : "for the next hour"}: ${list}.`,
+  },
+  pl: {
+    wind: "wiatr", gusts: "porywy", snow: "śnieg", perHour: "h", noSnow: "bez śniegu", watch: "Uwaga na",
+    windUpTo: "wiatr do", inDaylight: "za dnia", snowDay: "śniegu w ciągu doby", littleSnow: "mało śniegu lub wcale", to: "do",
+    weather: (name, list, that) => `Pogoda: ${name}, ${that ? "w tej godzinie" : "najbliższa godzina"}: ${list}.`,
+  },
+  lt: {
+    wind: "vėjas", gusts: "gūsiai", snow: "sniegas", perHour: "h", noSnow: "be sniego", watch: "Atsargiai",
+    windUpTo: "vėjas iki", inDaylight: "šviesiuoju paros metu", snowDay: "sniego per parą", littleSnow: "mažai sniego arba visai nėra", to: "iki",
+    weather: (name, list, that) => `Orai: ${name}, ${that ? "tą valandą" : "kitą valandą"}: ${list}.`,
+  },
+};
+function weatherLine(lang: Lang, name: string, w: Weather, that = false): string {
   const parts = [skyText(lang, w)];
   if (w.tempC != null) parts.push(`${num(w.tempC, lang)} °C`);
-  if (w.windMs != null) parts.push(lang === "nb" ? `vind ${num(w.windMs, lang)} m/s` : `wind ${num(w.windMs, lang)} m/s`);
-  const list = parts.join(", ");
-  return lang === "nb"
-    ? `Været ved ${name} neste time: ${list}.`
-    : `Weather at ${name} for the next hour: ${list}.`;
+  if (w.windMs != null) parts.push(`${words[lang].wind} ${num(w.windMs, lang)} m/s`);
+  return words[lang].weather(name, parts.join(", "), that);
 }
 
 // The "when to cross" section. Level and factor words follow agent/lib/crossing.ts.
 type Lvl = 0 | 1 | 2;
-const crossWords = {
+type CrossWords = { level: Record<Lvl, string>; factor: Record<string, string>; light: Record<string, string>; sure: Record<string, string> };
+const crossWords: Record<Lang, CrossWords> = {
   nb: {
     level: ["Bra", "Tvilsomt", "Dårlig"] as Record<Lvl, string>,
-    factor: { dark: "mørkt", twilight: "skumring", wind: "sterk vind", gust: "kraftige vindkast", snow: "snø", drift: "snøfokk", risk: "risiko for stenging eller kolonne", closed: "stengt nå", convoy: "kolonnekjøring nå", periodic: "stengt i perioder nå" } as Record<string, string>,
-    light: { day: "i dagslys", twilight: "i skumringen", night: "i mørket" } as Record<string, string>,
-    sure: { high: "ganske sikkert", medium: "mindre sikkert", low: "grov pekepinn" } as Record<string, string>,
+    factor: { dark: "mørkt", twilight: "skumring", wind: "sterk vind", gust: "kraftige vindkast", snow: "snø", drift: "snøfokk", risk: "risiko for stenging eller kolonne", closed: "stengt nå", convoy: "kolonnekjøring nå", periodic: "stengt i perioder nå" },
+    light: { day: "i dagslys", twilight: "i skumringen", night: "i mørket" },
+    sure: { high: "ganske sikkert", medium: "mindre sikkert", low: "grov pekepinn" },
   },
   en: {
     level: ["Good", "Marginal", "Bad"] as Record<Lvl, string>,
-    factor: { dark: "dark", twilight: "twilight", wind: "strong wind", gust: "strong gusts", snow: "snow", drift: "drifting snow", risk: "closure or convoy risk", closed: "closed now", convoy: "convoy driving now", periodic: "closed at times now" } as Record<string, string>,
-    light: { day: "in daylight", twilight: "in twilight", night: "in the dark" } as Record<string, string>,
-    sure: { high: "fairly sure", medium: "less sure", low: "rough guide" } as Record<string, string>,
+    factor: { dark: "dark", twilight: "twilight", wind: "strong wind", gust: "strong gusts", snow: "snow", drift: "drifting snow", risk: "closure or convoy risk", closed: "closed now", convoy: "convoy driving now", periodic: "closed at times now" },
+    light: { day: "in daylight", twilight: "in twilight", night: "in the dark" },
+    sure: { high: "fairly sure", medium: "less sure", low: "rough guide" },
+  },
+  pl: {
+    level: ["Dobrze", "Niepewnie", "Źle"] as Record<Lvl, string>,
+    factor: { dark: "ciemno", twilight: "zmierzch", wind: "silny wiatr", gust: "silne porywy", snow: "śnieg", drift: "zamieć śnieżna", risk: "ryzyko zamknięcia lub konwoju", closed: "teraz zamknięta", convoy: "teraz jazda w konwoju", periodic: "teraz okresowo zamknięta" },
+    light: { day: "za dnia", twilight: "o zmierzchu", night: "po ciemku" },
+    sure: { high: "dość pewne", medium: "mniej pewne", low: "tylko orientacyjnie" },
+  },
+  lt: {
+    level: ["Gerai", "Abejotinai", "Blogai"] as Record<Lvl, string>,
+    factor: { dark: "tamsu", twilight: "prieblanda", wind: "stiprus vėjas", gust: "stiprūs gūsiai", snow: "sniegas", drift: "pustymas", risk: "uždarymo ar kolonos rizika", closed: "dabar uždaryta", convoy: "dabar važiuojama kolona", periodic: "dabar kartais uždaroma" },
+    light: { day: "šviesiuoju paros metu", twilight: "prieblandoje", night: "tamsoje" },
+    sure: { high: "gana tikra", medium: "mažiau tikra", low: "tik apytikriai" },
   },
 };
-const loc = (lang: "nb" | "en") => (lang === "nb" ? "nb-NO" : "en-GB");
 const TZ = "Europe/Oslo";
-const dayOf = (lang: "nb" | "en", iso: string) => new Date(iso).toLocaleDateString(loc(lang), { weekday: "short", day: "numeric", month: "short", timeZone: TZ });
-const clockOf = (lang: "nb" | "en", iso: string) => new Date(iso).toLocaleTimeString(loc(lang), { hour: "2-digit", minute: "2-digit", timeZone: TZ });
+const dayOf = (lang: Lang, iso: string) => new Date(iso).toLocaleDateString(loc(lang), { weekday: "short", day: "numeric", month: lang === "lt" ? "long" : "short", timeZone: TZ });
+const clockOf = (lang: Lang, iso: string) => new Date(iso).toLocaleTimeString(loc(lang), { hour: "2-digit", minute: "2-digit", timeZone: TZ });
 const osloDay = (iso: string) => new Date(iso).toLocaleDateString("sv-SE", { timeZone: TZ });
 /** "lør. 12. des. 09:15–12:45", with the second day only when the span crosses midnight. */
-function spanText(lang: "nb" | "en", from: string, to: string): string {
+function spanText(lang: Lang, from: string, to: string): string {
   if (from === to) return `${dayOf(lang, from)} ${clockOf(lang, from)}`;
   return osloDay(from) === osloDay(to)
     ? `${dayOf(lang, from)} ${clockOf(lang, from)}–${clockOf(lang, to)}`
     : `${dayOf(lang, from)} ${clockOf(lang, from)} – ${dayOf(lang, to)} ${clockOf(lang, to)}`;
 }
 interface PickLike { leaveFrom: string; leaveTo: string; level: Lvl; worst: { light: string; windMs: number | null; gustMs: number | null; snowMm: number; tempC: number | null }; factors: string[]; confidence: string }
-function pickWhy(lang: "nb" | "en", p: PickLike): string {
+function pickWhy(lang: Lang, p: PickLike): string {
   const w = crossWords[lang];
-  const nb = lang === "nb";
+  const k = words[lang];
   const parts = [w.light[p.worst.light] ?? ""];
-  if (p.worst.windMs != null) parts.push(`${nb ? "vind" : "wind"} ${num(p.worst.windMs, lang)} m/s${p.worst.gustMs != null ? ` (${nb ? "kast" : "gusts"} ${num(p.worst.gustMs, lang)})` : ""}`);
-  parts.push(p.worst.snowMm >= 0.1 ? `${nb ? "snø" : "snow"} ${p.worst.snowMm.toLocaleString(loc(lang))} mm/${nb ? "t" : "h"}` : nb ? "ingen snø" : "no snow");
+  if (p.worst.windMs != null) parts.push(`${k.wind} ${num(p.worst.windMs, lang)} m/s${p.worst.gustMs != null ? ` (${k.gusts} ${num(p.worst.gustMs, lang)})` : ""}`);
+  parts.push(p.worst.snowMm >= 0.1 ? `${k.snow} ${p.worst.snowMm.toLocaleString(loc(lang))} mm/${k.perHour}` : k.noSnow);
   if (p.worst.tempC != null) parts.push(`${num(p.worst.tempC, lang)} °C`);
   const watch = p.factors.filter((f) => f !== "dark" && f !== "twilight").map((f) => w.factor[f] ?? f);
   const first = parts.filter(Boolean).join(", ");
   const text = first.charAt(0).toUpperCase() + first.slice(1);
-  return watch.length ? `${text}. ${nb ? "Pass på" : "Watch for"}: ${watch.join(", ")}.` : `${text}.`;
+  return watch.length ? `${text}. ${k.watch}: ${watch.join(", ")}.` : `${text}.`;
 }
 interface DayLike { date: string; best: Lvl; worst: Lvl; windMaxMs: number | null; snowMm: number; tempMinC: number | null; tempMaxC: number | null; confidence: string }
-function dayDetail(lang: "nb" | "en", d: DayLike): string {
-  const nb = lang === "nb";
+function dayDetail(lang: Lang, d: DayLike): string {
+  const k = words[lang];
   const parts: string[] = [];
-  if (d.windMaxMs != null) parts.push(`${nb ? "vind opptil" : "wind up to"} ${num(d.windMaxMs, lang)} m/s ${nb ? "i dagslys" : "in daylight"}`);
-  parts.push(d.snowMm >= 0.5 ? `${d.snowMm.toLocaleString(loc(lang), { maximumFractionDigits: 0 })} mm ${nb ? "snø i døgnet" : "snow over the day"}` : nb ? "lite eller ingen snø" : "little or no snow");
-  if (d.tempMinC != null && d.tempMaxC != null) parts.push(`${num(d.tempMinC, lang)} ${nb ? "til" : "to"} ${num(d.tempMaxC, lang)} °C`);
+  if (d.windMaxMs != null) parts.push(`${k.windUpTo} ${num(d.windMaxMs, lang)} m/s ${k.inDaylight}`);
+  parts.push(d.snowMm >= 0.5 ? `${d.snowMm.toLocaleString(loc(lang), { maximumFractionDigits: 0 })} mm ${k.snowDay}` : k.littleSnow);
+  if (d.tempMinC != null && d.tempMaxC != null) parts.push(`${num(d.tempMinC, lang)} ${k.to} ${num(d.tempMaxC, lang)} °C`);
   const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
   const sure = crossWords[lang].sure[d.confidence];
   return `${cap(parts.join(", "))}.${sure ? ` ${cap(sure)}.` : ""}`;
@@ -160,7 +217,7 @@ export const roadCopy = {
       caution: "Dette rangerer tider. Det sier ikke at det er trygt å kjøre. Sjekk [vegvesen.no/trafikk](https://www.vegvesen.no/trafikk/) eller ring 175 før du drar, og ha med vinterutstyr.",
       heroAt: (iso: string) => `Bildet viser varselet for ${dayOf("nb", iso)} kl. ${clockOf("nb", iso)}, med vegstatusen nå.`,
       heroBack: "Vis nå",
-      forecastLine: (name: string, w: Weather) => weatherLine("nb", name, w).replace("neste time", "den timen"),
+      forecastLine: (name: string, w: Weather) => weatherLine("nb", name, w, true),
       credit: "Tidene bygger på varselet fra",
     },
   },
@@ -243,8 +300,174 @@ export const roadCopy = {
       caution: "This ranks times. It doesn't say a crossing is safe. Check [vegvesen.no/trafikk](https://www.vegvesen.no/trafikk/) or call 175 before you go, and carry winter gear.",
       heroAt: (iso: string) => `The picture shows the forecast for ${dayOf("en", iso)} at ${clockOf("en", iso)}, with the road status now.`,
       heroBack: "Show now",
-      forecastLine: (name: string, w: Weather) => weatherLine("en", name, w).replace("for the next hour", "for that hour"),
+      forecastLine: (name: string, w: Weather) => weatherLine("en", name, w, true),
       credit: "The times build on the forecast from",
+    },
+  },
+  pl: {
+    kindName: { pass: "przełęcz górska", tunnel: "tunel" } as Record<Kind, string>,
+    listTitle: { pass: "Przełęcze górskie: stan i historia", tunnel: "Tunele: stan i historia" } as Record<Kind, string>,
+    listLead: {
+      pass: "Każda przełęcz, którą śledzimy, z ostatnim stanem i komunikatami Statens vegvesen w czasie.",
+      tunnel: "Każdy tunel, który śledzimy, z ostatnim stanem i komunikatami Statens vegvesen w czasie.",
+    } as Record<Kind, string>,
+    title: (name: string, road: string) => `${name} (${road}): czy jest otwarte? Stan i historia`,
+    description: (name: string, road: string) => `${name}, ${road}: stan teraz i komunikaty Statens vegvesen w czasie. Aktualizowane co 15 minut.`,
+    now: "Teraz",
+    since: "Od",
+    sinceUnknown: "Od kiedy śledzimy",
+    checked: "Ostatnio sprawdzono",
+    stale: (since: string) => `Nie dostaliśmy nowych danych od Statens vegvesen od ${since}, więc to ostatni stan, jaki widzieliśmy. Najnowsze informacje znajdziesz na [vegvesen.no/trafikk](https://www.vegvesen.no/trafikk/) lub pod numerem 175.`,
+    latest: "Ostatni komunikat Statens vegvesen, opublikowany po norwesku",
+    historyH: "Historia",
+    historyLead: "Każda zmiana, jaką widzieliśmy. Godziny to chwila, w której zobaczyliśmy zmianę, do 15 minut po tym, jak nastąpiła.",
+    noHistory: "Jeszcze bez zmian. Historia zaczęła się 11 grudnia 2026 r.",
+    events: { first_seen: "Pierwszy zapis", messages_changed: "Nowy komunikat", gone: "Już nie na liście" },
+    askH: "Zapytaj asystenta",
+    ask: "Dodaj vegmcp do ChatGPT lub Claude i zapytaj na przykład:",
+    askCta: "Dodaj vegmcp do ChatGPT lub Claude",
+    prompts: (kind: Kind, name: string, road: string): string[] =>
+      kind === "pass"
+        ? [
+            `Kiedy jutro najlepiej przejechać przez przełęcz ${name}, żeby uniknąć wiatru i śniegu?`,
+            `Czy przełęcz ${name} jest teraz otwarta i czy w najbliższych godzinach może być jazda w konwoju lub zamknięcie?`,
+          ]
+        : [
+            `Czy tunel ${name} jest dziś wieczorem otwarty?`,
+            `Czy na ${road || "drodze"} przy tunelu ${name} jest coś, o czym warto wiedzieć przed wyjazdem?`,
+          ],
+    credit: "Zawiera dane na licencji NLOD udostępnione przez Statens vegvesen (norweski urząd dróg publicznych). Historię zestawia vegmcp.",
+    back: "Wszystkie przełęcze",
+    backTunnel: "Wszystkie tunele",
+    home: "Strona główna",
+    empty: "Historia jeszcze się nie zaczęła. Spróbuj ponownie za chwilę.",
+    boardMore: "Historia każdej przełęczy",
+    boardTunnels: "i każdego tunelu",
+    near: {
+      label: "Pokaż najbliższe najpierw",
+      none: "Nie sortuj według miejsca",
+      here: "Tam, gdzie jestem teraz",
+      near: "Najpierw najbliższe: {place}, w linii prostej.",
+      you: "twoje położenie",
+      finding: "Pytam przeglądarkę o twoje położenie …",
+      failed: "Nie udało się ustalić twojego położenia. Wybierz miejsce z listy.",
+      hint: { pass: "Dotknij ☆, żeby trzymać przełęcz na górze.", tunnel: "Dotknij ☆, żeby trzymać tunel na górze." } as Record<Kind, string>,
+      kept: "Miejsce i gwiazdki są zapisywane tylko w tej przeglądarce.",
+      star: "Ulubione: {name}",
+      fav: "Ulubione",
+      favOn: { pass: "Teraz na górze listy przełęczy i na stronie głównej, w tej przeglądarce.", tunnel: "Teraz na górze listy tuneli, w tej przeglądarce." } as Record<Kind, string>,
+      favOff: "Już nie w ulubionych.",
+    },
+    weather: (name: string, w: Weather) => weatherLine("pl", name, w),
+    weatherCredit: "Pogoda na obrazku to prognoza na najbliższą godzinę od",
+    cross: {
+      h: "Kiedy przejechać",
+      lead: (min: number) => `Najlepsze pory na najwyższym odcinku w ciągu najbliższych 48 godzin, przy ${min} minutach przez przełęcz. Oceniamy według najgorszej pogody na odcinku z prognozy MET wzdłuż drogi i według ryzyka zamknięcia podanego przez Statens vegvesen. Godziny są czasu norweskiego.`,
+      level: crossWords.pl.level,
+      span: (from: string, to: string) => spanText("pl", from, to),
+      why: (p: PickLike) => pickWhy("pl", p),
+      less: "Ponad dobę naprzód, więc mniej pewne.",
+      show: "Pokaż na obrazku",
+      stripH: "Godzina po godzinie",
+      stripLabel: "Pogoda na najwyższym odcinku godzina po godzinie przez najbliższe 48 godzin. Wybierz godzinę, żeby zobaczyć ją na obrazku.",
+      hourTitle: (iso: string, lvl: Lvl) => `${dayOf("pl", iso)} ${clockOf("pl", iso)}: ${crossWords.pl.level[lvl].toLowerCase()}`,
+      hourLabel: (iso: string) => clockOf("pl", iso).slice(0, 2),
+      dayLabel: (iso: string) => dayOf("pl", iso),
+      avoidH: "Unikaj",
+      avoid: (from: string, to: string, factors: string[]) => `${spanText("pl", from, to)}: ${factors.map((f) => crossWords.pl.factor[f] ?? f).join(", ")}.`,
+      weekH: "Najbliższy tydzień",
+      weekLead: "Pogoda w górach zmienia się szybko, więc dalsze dni są tylko orientacyjne.",
+      day: (date: string) => dayOf("pl", `${date}T12:00:00Z`),
+      dayLevel: (d: DayLike) => (d.best === 0 ? (d.worst === 0 ? "Dobrze przez cały dzień" : "Dobrze przez jakiś czas") : d.best === 1 ? "Niepewnie" : "Źle"),
+      dayDetail: (d: DayLike) => dayDetail("pl", d),
+      caution: "To jest ranking pór. Nie mówi, że przejazd jest bezpieczny. Przed wyjazdem sprawdź [vegvesen.no/trafikk](https://www.vegvesen.no/trafikk/) lub zadzwoń pod 175 i zabierz wyposażenie zimowe.",
+      heroAt: (iso: string) => `Obrazek pokazuje prognozę na ${dayOf("pl", iso)}, godz. ${clockOf("pl", iso)}, ze stanem drogi teraz.`,
+      heroBack: "Pokaż teraz",
+      forecastLine: (name: string, w: Weather) => weatherLine("pl", name, w, true),
+      credit: "Pory opierają się na prognozie od",
+    },
+  },
+  lt: {
+    kindName: { pass: "kalnų perėja", tunnel: "tunelis" } as Record<Kind, string>,
+    listTitle: { pass: "Kalnų perėjos: būklė ir istorija", tunnel: "Tuneliai: būklė ir istorija" } as Record<Kind, string>,
+    listLead: {
+      pass: "Kiekviena mūsų stebima kalnų perėja su paskutine būkle ir Statens vegvesen pranešimais per laiką.",
+      tunnel: "Kiekvienas mūsų stebimas tunelis su paskutine būkle ir Statens vegvesen pranešimais per laiką.",
+    } as Record<Kind, string>,
+    title: (name: string, road: string) => `${name} (${road}): ar atvira? Būklė ir istorija`,
+    description: (name: string, road: string) => `${name}, ${road}: būklė dabar ir Statens vegvesen pranešimai per laiką. Atnaujinama kas 15 minučių.`,
+    now: "Dabar",
+    since: "Nuo",
+    sinceUnknown: "Nuo tada, kai pradėjome stebėti",
+    checked: "Paskutinį kartą tikrinta",
+    stale: (since: string) => `Naujų duomenų iš Statens vegvesen negavome nuo ${since}, tad tai paskutinė mūsų matyta būklė. Naujausią informaciją rasite [vegvesen.no/trafikk](https://www.vegvesen.no/trafikk/) arba paskambinę 175.`,
+    latest: "Paskutinis Statens vegvesen pranešimas, paskelbtas norvegiškai",
+    historyH: "Istorija",
+    historyLead: "Kiekvienas mūsų matytas pokytis. Laikas rodo, kada pokytį pamatėme, iki 15 minučių po to, kai jis įvyko.",
+    noHistory: "Pokyčių dar nėra. Istorija pradėta 2026 m. gruodžio 11 d.",
+    events: { first_seen: "Pirmą kartą užfiksuota", messages_changed: "Naujas pranešimas", gone: "Nebėra sąraše" },
+    askH: "Paklauskite asistento",
+    ask: "Pridėkite vegmcp prie ChatGPT ar Claude ir paklauskite, pavyzdžiui:",
+    askCta: "Pridėkite vegmcp prie ChatGPT ar Claude",
+    prompts: (kind: Kind, name: string, road: string): string[] =>
+      kind === "pass"
+        ? [
+            `Kada rytoj geriausia važiuoti per perėją ${name}, kad išvengčiau vėjo ir sniego?`,
+            `Ar perėja ${name} dabar atvira ir ar per artimiausias valandas gali būti važiuojama kolona ar ji uždaryta?`,
+          ]
+        : [
+            `Ar tunelis ${name} šįvakar atviras?`,
+            `Ar kelyje ${road || ""} prie tunelio ${name} yra kas nors, ką verta žinoti prieš važiuojant?`.replace("  ", " "),
+          ],
+    credit: "Juose yra pagal NLOD licenciją Statens vegvesen (Norvegijos viešųjų kelių administracijos) pateiktų duomenų. Istoriją sudaro vegmcp.",
+    back: "Visos kalnų perėjos",
+    backTunnel: "Visi tuneliai",
+    home: "Pradžios puslapis",
+    empty: "Istorija dar nepradėta. Netrukus pabandykite dar kartą.",
+    boardMore: "Kiekvienos kalnų perėjos istorija",
+    boardTunnels: "ir kiekvieno tunelio",
+    near: {
+      label: "Rodyti arčiausiai esančias pirmiausia",
+      none: "Nerūšiuoti pagal vietą",
+      here: "Ten, kur esu dabar",
+      near: "Pirmiausia arčiausiai: {place}, tiesia linija.",
+      you: "jūsų vieta",
+      finding: "Klausiama naršyklės jūsų vietos …",
+      failed: "Nepavyko nustatyti jūsų vietos. Pasirinkite vietą sąraše.",
+      hint: { pass: "Bakstelėkite ☆, kad perėja liktų viršuje.", tunnel: "Bakstelėkite ☆, kad tunelis liktų viršuje." } as Record<Kind, string>,
+      kept: "Vieta ir žvaigždutės išsaugomos tik šioje naršyklėje.",
+      star: "Mėgstamas: {name}",
+      fav: "Mėgstamas",
+      favOn: { pass: "Dabar perėjų sąrašo viršuje ir pradžios puslapyje, šioje naršyklėje.", tunnel: "Dabar tunelių sąrašo viršuje, šioje naršyklėje." } as Record<Kind, string>,
+      favOff: "Nebe tarp mėgstamų.",
+    },
+    weather: (name: string, w: Weather) => weatherLine("lt", name, w),
+    weatherCredit: "Orai paveikslėlyje yra kitos valandos prognozė iš",
+    cross: {
+      h: "Kada važiuoti",
+      lead: (min: number) => `Geriausi laikai būti aukščiausioje vietoje per artimiausias 48 valandas, kai perėjai įveikti reikia ${min} minučių. Vertiname pagal blogiausius orus atkarpoje iš MET prognozės palei kelią ir pagal Statens vegvesen nurodytą uždarymo riziką. Laikas nurodytas Norvegijos laiku.`,
+      level: crossWords.lt.level,
+      span: (from: string, to: string) => spanText("lt", from, to),
+      why: (p: PickLike) => pickWhy("lt", p),
+      less: "Daugiau nei para į priekį, todėl mažiau tikra.",
+      show: "Rodyti paveikslėlyje",
+      stripH: "Valanda po valandos",
+      stripLabel: "Orai aukščiausioje vietoje valanda po valandos per artimiausias 48 valandas. Pasirinkite valandą, kad pamatytumėte ją paveikslėlyje.",
+      hourTitle: (iso: string, lvl: Lvl) => `${dayOf("lt", iso)} ${clockOf("lt", iso)}: ${crossWords.lt.level[lvl].toLowerCase()}`,
+      hourLabel: (iso: string) => clockOf("lt", iso).slice(0, 2),
+      dayLabel: (iso: string) => dayOf("lt", iso),
+      avoidH: "Venkite",
+      avoid: (from: string, to: string, factors: string[]) => `${spanText("lt", from, to)}: ${factors.map((f) => crossWords.lt.factor[f] ?? f).join(", ")}.`,
+      weekH: "Ateinanti savaitė",
+      weekLead: "Kalnuose orai keičiasi greitai, todėl tolimesnės dienos tik apytikrės.",
+      day: (date: string) => dayOf("lt", `${date}T12:00:00Z`),
+      dayLevel: (d: DayLike) => (d.best === 0 ? (d.worst === 0 ? "Gerai visą dieną" : "Gerai kurį laiką") : d.best === 1 ? "Abejotinai" : "Blogai"),
+      dayDetail: (d: DayLike) => dayDetail("lt", d),
+      caution: "Tai laikų reitingas. Jis nesako, kad važiuoti saugu. Prieš išvykdami patikrinkite [vegvesen.no/trafikk](https://www.vegvesen.no/trafikk/) arba skambinkite 175 ir pasiimkite žiemos įrangą.",
+      heroAt: (iso: string) => `Paveikslėlyje rodoma prognozė ${dayOf("lt", iso)} ${clockOf("lt", iso)} su dabartine kelio būkle.`,
+      heroBack: "Rodyti dabar",
+      forecastLine: (name: string, w: Weather) => weatherLine("lt", name, w, true),
+      credit: "Laikai pagrįsti prognoze iš",
     },
   },
 };

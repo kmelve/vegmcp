@@ -11,20 +11,24 @@ import { TERMS_PATH, terms } from "../content/terms";
 import { roadCopy } from "../content/roads";
 import { boardFromHistory, slugify, ROAD_PATH } from "../lib/roads";
 import { linkify } from "../lib/links";
+import Translated from "../components/Translated.astro";
+import { LANGS, LOCALE, OG_LOCALE, PAGE_PATH } from "../content/langs";
+import { MEASURE_ID } from "../content/about";
 import "../styles/site.css";
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const t = copy[lang];
-const other: Lang = lang === "nb" ? "en" : "nb";
 const mcpUrl = new URL("/mcp", Astro.site).toString();
-const pageUrl = new URL(lang === "nb" ? "/" : "/en/", Astro.site).toString();
-const ogImage = new URL(`/og-${lang}.png`, Astro.site).toString();
+const pageUrl = new URL(PAGE_PATH[lang].home, Astro.site).toString();
+const homes = Object.fromEntries(LANGS.map((l) => [l, PAGE_PATH[l].home])) as Record<Lang, string>;
+// Polish and Lithuanian share the English share picture until they get their own.
+const ogImage = new URL(`/og-${lang === "nb" ? "nb" : "en"}.png`, Astro.site).toString();
 const jsonLd = {
   "@context": "https://schema.org",
   "@type": "WebApplication",
   name: "vegmcp",
   url: pageUrl,
-  inLanguage: lang === "nb" ? "nb-NO" : "en",
+  inLanguage: LOCALE[lang],
   description: t.description,
   applicationCategory: "TravelApplication",
   operatingSystem: "Any",
@@ -113,8 +117,8 @@ const snowNear = flakes(55, 1.6, 2.8);
     <meta property="og:url" content={pageUrl} />
     <meta property="og:title" content={t.title} />
     <meta property="og:description" content={t.description} />
-    <meta property="og:locale" content={lang === "nb" ? "nb_NO" : "en_GB"} />
-    <meta property="og:locale:alternate" content={lang === "nb" ? "en_GB" : "nb_NO"} />
+    <meta property="og:locale" content={OG_LOCALE[lang]} />
+    {LANGS.filter((l) => l !== lang).map((l) => <meta property="og:locale:alternate" content={OG_LOCALE[l]} />)}
     <meta property="og:image" content={ogImage} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -126,8 +130,7 @@ const snowNear = flakes(55, 1.6, 2.8);
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="alternate" type="application/ai-catalog+json" href="/.well-known/ai-catalog.json" />
-    <link rel="alternate" hreflang="nb" href={new URL("/", Astro.site)} />
-    <link rel="alternate" hreflang="en" href={new URL("/en/", Astro.site)} />
+    {LANGS.map((l) => <link rel="alternate" hreflang={l} href={new URL(homes[l], Astro.site)} />)}
     <link rel="alternate" hreflang="x-default" href={new URL("/", Astro.site)} />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -141,7 +144,7 @@ const snowNear = flakes(55, 1.6, 2.8);
   <body>
     <header class="hero">
       <div class="wrap">
-        <SiteHeader lang={lang} switchHref={t.switchHref} />
+        <SiteHeader lang={lang} alternates={homes} />
         <div class="intro">
           <h1>{t.h1}</h1>
           <div>
@@ -269,6 +272,7 @@ const snowNear = flakes(55, 1.6, 2.8);
     <script>import "../scripts/near";</script>
 
     <main>
+      {lang !== "nb" && <div class="wrap"><Translated lang={lang} original={PAGE_PATH.nb.home} /></div>}
       <section class="band" id="now" aria-labelledby="now-h">
         <div class="wrap">
           <div class="board-head">
@@ -413,12 +417,12 @@ const snowNear = flakes(55, 1.6, 2.8);
       <div class="wrap">
         <p><strong>{t.creditH}.</strong> <Fragment set:html={linkify(t.credit)} /></p>
         <p>{t.built} <a href={ABOUT_PATH[lang]}>{about[lang].h1}</a> · <a href={REPO_URL}>{t.source}</a> · <a href={PRIVACY_PATH[lang]}>{privacy[lang].h1}</a> · <a href={TERMS_PATH[lang]}>{terms[lang].h1}</a></p>
-        <p>{t.measured} <a href={`${ABOUT_PATH[lang]}#${lang === "nb" ? "maling" : "measure"}`}>{t.measuredLink}</a></p>
+        <p>{t.measured} <a href={`${ABOUT_PATH[lang]}#${MEASURE_ID[lang]}`}>{t.measuredLink}</a></p>
         <p>{t.madeBy} {AUTHOR.name} · <a href={AUTHOR.x} rel="me">X</a> · <a href={AUTHOR.linkedin} rel="me">LinkedIn</a></p>
       </div>
     </footer>
 
-    <script is:inline define:vars={{ copied: t.copied, b: t.board, failedHtml: linkify(t.board.failed), lang, passPath: ROAD_PATH[lang].pass }}>
+    <script is:inline define:vars={{ copied: t.copied, b: t.board, failedHtml: linkify(t.board.failed), lang, locale: LOCALE[lang], passPath: ROAD_PATH[lang].pass }}>
       {
         // Respect reduced motion: hold the convoy still, in view.
         const scene = document.querySelector("svg.scene");
@@ -567,7 +571,7 @@ const snowNear = flakes(55, 1.6, 2.8);
             board.dataset.loaded = "browser";
             if (data.dataFetchedAt) {
               const at = new Date(data.dataFetchedAt);
-              const hm = at.toLocaleTimeString(lang === "nb" ? "nb-NO" : "en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Oslo" });
+              const hm = at.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Oslo" });
               stamp.textContent = `${b.read} ${hm}`;
             }
             checking.hidden = true;

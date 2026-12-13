@@ -3,6 +3,7 @@
 // Without DATABASE_URL (local dev, or before the log has run) every lookup comes back empty.
 
 import postgres from "postgres";
+import { LANGS, LOCALE, PAGE_PATH, type Lang } from "../content/langs";
 
 export type Kind = "pass" | "tunnel";
 
@@ -158,21 +159,20 @@ export function startUnknown(events: RoadEvent[]): boolean {
 }
 
 /** Date and time in Oslo, like "11.12.2026 09:22" or "11 Dec 2026, 09:22". */
-export function osloTime(iso: string, lang: "nb" | "en"): string {
-  return new Intl.DateTimeFormat(lang === "nb" ? "nb-NO" : "en-GB", {
+export function osloTime(iso: string, lang: Lang): string {
+  return new Intl.DateTimeFormat(LOCALE[lang], {
     timeZone: "Europe/Oslo",
-    day: lang === "nb" ? "2-digit" : "numeric",
-    month: lang === "nb" ? "2-digit" : "short",
+    day: lang === "en" ? "numeric" : "2-digit",
+    month: lang === "en" ? "short" : "2-digit",
     year: "numeric",
     hour: "2-digit",
     minute: "2-digit",
   }).format(new Date(iso));
 }
 
-export const ROAD_PATH: Record<"nb" | "en", Record<Kind, string>> = {
-  nb: { pass: "/fjell/", tunnel: "/tunnel/" },
-  en: { pass: "/en/pass/", tunnel: "/en/tunnel/" },
-};
+export const ROAD_PATH: Record<Lang, Record<Kind, string>> = Object.fromEntries(
+  LANGS.map((l) => [l, { pass: PAGE_PATH[l].pass, tunnel: PAGE_PATH[l].tunnel }]),
+) as Record<Lang, Record<Kind, string>>;
 
 /**
  * The front-page board from the history log: each pass's newest status and message as of the
