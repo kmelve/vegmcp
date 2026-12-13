@@ -7,6 +7,8 @@ import { activeAt, activeDuring, effectRank, type Effect, type RoadMessage } fro
 import { joinNotes, WEB_ATTRIBUTION, WEB_PILOT_NOTE, type WebPass, type WebTunnel } from "./web-source";
 import { decodeCursor, diffPasses, encodeCursor, type PassView } from "./changes";
 import { loadPointForecast, MET_CREDIT, type PointForecast } from "./met";
+import { loadHeavyFacts, NVDB_CREDIT, ROAD_LISTS_EN_URL, ROAD_LISTS_URL, type HeavyFacts } from "./nvdb";
+import { GUIDE_INDEX, GUIDES, heavyRules, NORTHERN_COUNTIES, TRANSLATED_NOTE, type HeavyLang, type HeavyRule, type Source } from "./heavy-rules";
 import {
   avoidWindows,
   changesSince,
@@ -574,4 +576,104 @@ export async function crossingWindow(
     ...meta(snap),
   };
   return { ...result, text: crossingText(result) };
+}
+
+// ---- heavy_vehicles ----
+
+/** Winter rules for vehicles over 3,500 kg in the reader's language, and for one pass its road class and height limits. */
+export async function heavyVehicles(
+  input: { pass?: string; language?: HeavyLang },
+  signal?: AbortSignal,
+  fetcher: typeof fetch = fetch,
+) {
+  const lang: HeavyLang = input.language ?? "en";
+  const general = {
+    language: lang,
+    rules: heavyRules(lang),
+    guide: GUIDES[lang],
+    guides: GUIDE_INDEX,
+    translationNote: TRANSLATED_NOTE[lang],
+    roadLists: { url: ROAD_LISTS_EN_URL, norwegian: ROAD_LISTS_URL, note: "The road lists (veglister) are the regulation for weight and length, in Norwegian only. They always come before map data." },
+  };
+  if (!input.pass?.trim()) {
+    const result = { ...general, checkedAt: new Date().toISOString() };
+    return { ...result, text: heavyText(result) };
+  }
+
+  const snap = await getMessages(signal);
+  const views = passViews(snap, new Date());
+  const q = input.pass.trim().toLowerCase();
+  const curated = findPass(q);
+  const view =
+    views.find((v) => v.id === (curated?.id ?? q)) ??
+    views.find((v) => v.name.toLowerCase() === q) ??
+    views.find((v) => v.name.toLowerCase().includes(q));
+  if (!view) throw new InputError(`Unknown pass "${input.pass}". Call list_mountain_passes to see the names.`);
+  const row = snap.web?.passes.find((w) => webPassId(w) === view.id);
+  const points: LatLon[] = row?.points?.length
+    ? row.points
+    : view.lat != null && view.lon != null
+      ? [{ lat: view.lat, lon: view.lon }]
+      : curated
+        ? [curated.point]
+        : [];
+  const road = await loadHeavyFacts(view.road, points, fetcher);
+  const result = {
+    ...general,
+    pass: {
+      id: view.id,
+      name: view.name,
+      road: view.road,
+      state: view.state,
+      summary: view.summary,
+      ...(view.heavyVehicles ? { heavyVehicles: view.heavyVehicles } : {}),
+      ...(view.page ? { page: view.page } : {}),
+    },
+    ...(road
+      ? {
+          roadData: road,
+          ...(road.counties.some((c) => NORTHERN_COUNTIES.includes(c)) ? { northernTreadPeriod: "This pass is in Nordland, Troms or Finnmark: 5 mm tread from 16 October to 30 April." } : {}),
+          roadDataSource: { title: "NVDB, Statens vegvesen's road database", url: "https://nvdb.no/", credit: NVDB_CREDIT },
+        }
+      : { roadDataUnavailable: "NVDB, Statens vegvesen's road database, didn't answer just now, so road class and height limits are missing. Check the road lists." }),
+    checkedAt: new Date().toISOString(),
+    ...meta(snap),
+  };
+  return { ...result, text: heavyText(result) };
+}
+
+function fmtNum(n: number) {
+  return String(n).replace(".", ",");
+}
+
+function heavyText(r: {
+  rules: HeavyRule[];
+  guide: Source;
+  translationNote: string;
+  roadLists: { url: string };
+  pass?: { name: string; road: string; summary: string; heavyVehicles?: string; page?: string };
+  roadData?: HeavyFacts;
+  northernTreadPeriod?: string;
+  roadDataUnavailable?: string;
+}): string {
+  const lines: string[] = [];
+  if (r.pass) {
+    lines.push(`${r.pass.name} (${r.pass.road}): ${r.pass.summary}.${r.pass.heavyVehicles ? ` Heavy vehicles: ${r.pass.heavyVehicles}.` : ""}`);
+    const d = r.roadData;
+    if (d) {
+      const parts = [
+        d.maxTonnes != null ? `up to ${fmtNum(d.maxTonnes)} t total weight` : "",
+        d.maxLengthM != null ? `vehicles up to ${fmtNum(d.maxLengthM)} m long` : "",
+        d.lowestHeightM != null ? `lowest height ${fmtNum(d.lowestHeightM)} m${d.heights[0]?.name ? ` (${d.heights[0].name})` : ""}` : "no height limits found",
+      ].filter(Boolean);
+      lines.push(`Road data (NVDB): ${parts.join(", ")}. Check the road lists before you drive: ${r.roadLists.url}`);
+      for (const c of d.classes.filter((c) => c.winterClass)) lines.push(`Winter class ${c.winterClass}${c.winterFrom ? ` from ${c.winterFrom}` : ""}${c.winterTo ? ` to ${c.winterTo}` : ""}${c.stretch ? ` (${c.stretch})` : ""}.`);
+      if (r.northernTreadPeriod) lines.push(r.northernTreadPeriod);
+    } else if (r.roadDataUnavailable) lines.push(r.roadDataUnavailable);
+    if (r.pass.page) lines.push(`Statens vegvesen's page: ${r.pass.page}`);
+    lines.push("");
+  }
+  for (const rule of r.rules) lines.push(`- ${rule.text} Source: ${rule.source.url}`);
+  lines.push("", `${r.translationNote} ${r.guide.title}: ${r.guide.url}`);
+  return lines.join("\n");
 }

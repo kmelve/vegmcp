@@ -15,6 +15,9 @@ import { getItem, latestText, listItems, osloTime, startUnknown, ROAD_PATH, type
 import { PRIVACY_PATH, privacy } from "../content/privacy";
 import { TERMS_PATH, terms } from "../content/terms";
 import { linkify } from "../lib/links";
+import { heavyFor, type PassHeavy } from "../lib/heavy";
+import { passHeavy, TRUCK_PATH } from "../content/trucks";
+import { heavyRules } from "../../../agent/lib/heavy-rules";
 import "../styles/site.css";
 interface Props { lang: Lang; kind: Kind; slug?: string }
 const { lang, kind, slug } = Astro.props;
@@ -39,11 +42,17 @@ const stored = item?.lat != null && item.lon != null ? { lat: item.lat, lon: ite
 // The list of all passes or tunnels shows an open road under the sky over Oslo.
 const weatherPlace = stored ?? (slug ? null : OSLO);
 // Pass pages also ask for the crossing windows (MET along the road plus Vegvesen's risk), in parallel.
-const [live, storedWeather, crossing] = await Promise.all([
+const [live, storedWeather, crossing, heavy] = await Promise.all([
   item ? loadItem(origin, kind, item.name, item.road) : Promise.resolve(null),
   weatherPlace ? loadWeather(weatherPlace.lat, weatherPlace.lon) : Promise.resolve(null),
   item && kind === "pass" ? crossingFor(origin, item.name) : Promise.resolve(null as Crossing | null),
+  item && kind === "pass" ? heavyFor(origin, item.name, lang) : Promise.resolve(null as PassHeavy | null),
 ]);
+const h = passHeavy[lang];
+const chainRule = heavyRules(lang).find((x) => x.id === "chains-carry")!;
+const treadRule = heavyRules(lang).find((x) => x.id === "tread")!;
+const fmtNum = (n: number) => (lang === "nb" ? String(n).replace(".", ",") : String(n));
+const winterClasses = heavy?.road?.classes.filter((x) => x.winterClass) ?? [];
 // ?ved= (nb) or ?at= (en) picks an hour of the crossing forecast for the hero.
 const atHour = hourAt(crossing, Astro.url.searchParams.get(AT_PARAM[lang]));
 const weather: Weather | null = storedWeather ?? (!stored && live?.lat != null && live.lon != null ? await loadWeather(live.lat, live.lon) : null);
@@ -213,6 +222,24 @@ const jsonLd = item && {
           )}
           <p class="sub">{r.checked} {osloTime(item.seenAt, lang)}</p>
           {stale && <p class="sub stale" role="status" set:html={linkify(r.stale(osloTime(item.seenAt, lang)))} />}
+          {heavy && (
+            <section class="heavy">
+              <h2>{h.h}</h2>
+              {heavy.status && <p><strong>{h.status}:</strong> <span lang="nb">{heavy.status}</span></p>}
+              {heavy.road && (
+                <dl class="heavy-facts">
+                  {heavy.road.maxTonnes != null && <div><dt>{h.weight}</dt><dd>{fmtNum(heavy.road.maxTonnes)} t</dd></div>}
+                  {heavy.road.maxLengthM != null && <div><dt>{h.length}</dt><dd>{fmtNum(heavy.road.maxLengthM)} m</dd></div>}
+                  <div><dt>{h.height}</dt>{heavy.road.lowestHeightM != null ? <dd>{fmtNum(heavy.road.lowestHeightM)} m{heavy.road.heights[0]?.name && <span class="where">{heavy.road.heights[0].name}</span>}</dd> : <dd class="none">{h.noHeight}</dd>}</div>
+                </dl>
+              )}
+              {winterClasses.map((w) => <p>{h.winter(w.winterClass!, w.winterFrom, w.winterTo)}</p>)}
+              <p>{chainRule.text} <a href={chainRule.source.url}>{chainRule.source.title}</a></p>
+              {heavy.northern && <p>{treadRule.text} <a href={treadRule.source.url}>{treadRule.source.title}</a></p>}
+              {heavy.road && <p class="sub" set:html={linkify(h.source)} />}
+              <p><a class="more" href={TRUCK_PATH[lang]}>{h.rulesLink}</a></p>
+            </section>
+          )}
           <section class="ask-road">
             <h2>{r.askH}</h2>
             <p class="sub">{r.ask}</p>
@@ -259,7 +286,7 @@ const jsonLd = item && {
     </main>
     <footer>
       <div class="wrap">
-        <p><strong>{t.creditH}.</strong> {r.credit}{weather && <>{" "}{r.weatherCredit}{" "}<a href="https://www.met.no/">MET Norway</a> (CC BY 4.0).</>}{crossing && <>{" "}{c.credit}{" "}<a href="https://www.met.no/">MET Norway</a> (CC BY 4.0).</>}</p>
+        <p><strong>{t.creditH}.</strong> {r.credit}{weather && <>{" "}{r.weatherCredit}{" "}<a href="https://www.met.no/">MET Norway</a> (CC BY 4.0).</>}{crossing && <>{" "}{c.credit}{" "}<a href="https://www.met.no/">MET Norway</a> (CC BY 4.0).</>}{heavy?.road && <>{" "}{h.credit}</>}</p>
         <p>{t.built} <a href={REPO_URL}>{t.source}</a> · <a href={PRIVACY_PATH[lang]}>{privacy[lang].h1}</a> · <a href={TERMS_PATH[lang]}>{terms[lang].h1}</a></p>
         <p>{t.madeBy} {AUTHOR.name} · <a href={AUTHOR.x} rel="me">X</a> · <a href={AUTHOR.linkedin} rel="me">LinkedIn</a></p>
       </div>

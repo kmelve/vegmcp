@@ -273,3 +273,20 @@ footer p:last-child { margin-bottom: 0; }
 .btn.fav[aria-pressed=true] [data-icon] { color: #ffd43b; }
 .fav-note { font-size: 15px; text-wrap: pretty; }
 .sub.stale { color: var(--ink); }
+
+/* heavy vehicles on pass pages: the road's limits as three figures, then the rules with their sources */
+.heavy-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: var(--space-3); margin: var(--space-4) 0; padding: 0; }
+.heavy-facts > div { border: 1px solid var(--line); border-radius: 10px; padding: var(--space-3) var(--space-4); background: var(--tint); }
+.heavy-facts dt { color: var(--muted); font-size: var(--text-sm); font-weight: 600; }
+.heavy-facts dd { margin: 0; font-size: 26px; font-weight: 800; line-height: 1.2; }
+.heavy-facts dd.none { font-size: var(--text-base); font-weight: 600; }
+.heavy-facts .where { display: block; font-size: var(--text-sm); font-weight: 600; color: var(--muted); overflow-wrap: anywhere; }
+.heavy a.more { display: inline-flex; align-items: center; min-height: var(--tap); font-weight: 600; }
+/* truck pages: the language links under the title, and each rule with its source under it */
+.langs { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-4); margin: var(--space-4) 0 0; }
+.langs a { display: inline-flex; align-items: center; min-height: var(--tap); font-weight: 600; color: inherit; }
+.langs [aria-current=page] { text-decoration: none; font-weight: 800; }
+.rules { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--space-4); }
+.rules li { border-bottom: 1px solid var(--line); padding-bottom: var(--space-4); }
+.rules p { margin: 0; }
+.rules .src { margin-top: var(--space-1); font-size: var(--text-sm); color: var(--muted); overflow-wrap: anywhere; }
