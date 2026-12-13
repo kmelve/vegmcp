@@ -60,4 +60,32 @@
     <xhtml:link rel="alternate" hreflang="nb" href="https://vegmcp.no/tunnel/" />
     <xhtml:link rel="alternate" hreflang="en" href="https://vegmcp.no/en/tunnel/" />
   </url>
+  <url>
+    <loc>https://vegmcp.no/lastebil/</loc>
+    <xhtml:link rel="alternate" hreflang="nb" href="https://vegmcp.no/lastebil/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://vegmcp.no/en/trucks/" />
+    <xhtml:link rel="alternate" hreflang="pl" href="https://vegmcp.no/pl/ciezarowki/" />
+    <xhtml:link rel="alternate" hreflang="lt" href="https://vegmcp.no/lt/sunkvezimiai/" />
+  </url>
+  <url>
+    <loc>https://vegmcp.no/en/trucks/</loc>
+    <xhtml:link rel="alternate" hreflang="nb" href="https://vegmcp.no/lastebil/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://vegmcp.no/en/trucks/" />
+    <xhtml:link rel="alternate" hreflang="pl" href="https://vegmcp.no/pl/ciezarowki/" />
+    <xhtml:link rel="alternate" hreflang="lt" href="https://vegmcp.no/lt/sunkvezimiai/" />
+  </url>
+  <url>
+    <loc>https://vegmcp.no/pl/ciezarowki/</loc>
+    <xhtml:link rel="alternate" hreflang="nb" href="https://vegmcp.no/lastebil/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://vegmcp.no/en/trucks/" />
+    <xhtml:link rel="alternate" hreflang="pl" href="https://vegmcp.no/pl/ciezarowki/" />
+    <xhtml:link rel="alternate" hreflang="lt" href="https://vegmcp.no/lt/sunkvezimiai/" />
+  </url>
+  <url>
+    <loc>https://vegmcp.no/lt/sunkvezimiai/</loc>
+    <xhtml:link rel="alternate" hreflang="nb" href="https://vegmcp.no/lastebil/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://vegmcp.no/en/trucks/" />
+    <xhtml:link rel="alternate" hreflang="pl" href="https://vegmcp.no/pl/ciezarowki/" />
+    <xhtml:link rel="alternate" hreflang="lt" href="https://vegmcp.no/lt/sunkvezimiai/" />
+  </url>
 </urlset>

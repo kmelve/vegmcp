@@ -78,13 +78,21 @@ export const TOOLS = {
       since: z.string().max(2_000).optional().describe("The cursor from your last crossing_window call for this pass, to get what changed since."),
     }),
   },
+  heavy_vehicles: {
+    description:
+      "Winter rules in Norway for trucks, buses and other vehicles over 3,500 kg: snow chains (when to carry them and how many), tread depth and winter tyre dates, fines for missing chains, driving in a convoy (kolonnekjøring), the road lists, and the traffic phone. Each rule links the Statens vegvesen page it comes from, and the answer links Statens vegvesen's Trucker's guide in the reader's language. Give a pass to also get its status for heavy vehicles and, from NVDB (Statens vegvesen's road database), the road's weight class, longest vehicle allowed and the lowest tunnel or bridge height. Rules come in English, Norwegian, Polish or Lithuanian. Always give the user the source links; the road lists, not this answer, are the regulation. The `text` field is written for chat." + NB,
+    inputSchema: z.object({
+      pass: name.optional().describe("Pass name or id, e.g. 'Strynefjellet', 'haukelifjell'. Leave empty for the rules only."),
+      language: z.enum(["en", "nb", "pl", "lt"]).optional().describe("Language for the rules: en (default), nb (Norwegian), pl (Polish), lt (Lithuanian). For other languages, use en and translate, keeping the source links."),
+    }),
+  },
 } as const;
 
 // What MCP clients and app directories show for each tool: a human title and the MCP tool
 // annotations. Every tool only reads public road data from Statens vegvesen and changes
 // nothing, so all are read-only, not destructive and safe to repeat. openWorldHint is false:
 // the tools only reach fixed sources (Statens vegvesen's road status and, for
-// crossing_window, MET Norway's forecast), not the open web or arbitrary addresses. report_problem gets its own in agent/lib/monitoring.ts.
+// crossing_window, MET Norway's forecast; for heavy_vehicles, NVDB), not the open web or arbitrary addresses. report_problem gets its own in agent/lib/monitoring.ts.
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
 export const TOOL_META: Record<keyof typeof TOOLS, { title: string; annotations: typeof READ_ONLY & { title: string } }> = {
   list_mountain_passes: { title: "List mountain passes", annotations: { ...READ_ONLY, title: "List mountain passes" } },
@@ -94,4 +102,5 @@ export const TOOL_META: Record<keyof typeof TOOLS, { title: string; annotations:
   tunnel_status: { title: "Tunnel status", annotations: { ...READ_ONLY, title: "Tunnel status" } },
   pass_changes: { title: "Mountain pass changes", annotations: { ...READ_ONLY, title: "Mountain pass changes" } },
   crossing_window: { title: "When to cross a pass", annotations: { ...READ_ONLY, title: "When to cross a pass" } },
+  heavy_vehicles: { title: "Rules for heavy vehicles", annotations: { ...READ_ONLY, title: "Rules for heavy vehicles" } },
 };

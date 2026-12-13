@@ -1,0 +1,375 @@
+{
+ "objekter": [
+  {
+   "id": 265811433,
+   "href": "https://nvdbapiles.atlas.vegvesen.no/vegobjekter/591/265811433",
+   "egenskaper": [
+    {
+     "id": 5277,
+     "navn": "Skilta høyde",
+     "verdi": 4.2,
+     "enhet": {
+      "id": 1,
+      "navn": "Meter",
+      "kortnavn": "m"
+     },
+     "egenskapstype": "Flyttall"
+    },
+    {
+     "id": 10247,
+     "navn": "Beregnet høyde",
+     "verdi": 4.2,
+     "enhet": {
+      "id": 1,
+      "navn": "Meter",
+      "kortnavn": "m"
+     },
+     "egenskapstype": "Flyttall"
+    },
+    {
+     "id": 5778,
+     "navn": "Navn",
+     "verdi": "Vågslid",
+     "egenskapstype": "Tekst"
+    },
+    {
+     "id": 5270,
+     "navn": "Type hinder",
+     "verdi": "Tunnel",
+     "enum_id": 8150,
+     "egenskapstype": "Tekstenum"
+    }
+   ],
+   "lokasjon": {
+    "fylker": [
+     40
+    ],
+    "kommuner": [
+     4036
+    ],
+    "vegsystemreferanser": [
+     {
+      "kortform": "EV134 S17D1 m707-2352"
+     }
+    ]
+   }
+  },
+  {
+   "id": 82308218,
+   "href": "https://nvdbapiles.atlas.vegvesen.no/vegobjekter/591/82308218",
+   "egenskaper": [
+    {
+     "id": 3868,
+     "navn": "H-min, høyre kant",
+     "verdi": 4.1,
+     "enhet": {
+      "id": 1,
+      "navn": "Meter",
+      "kortnavn": "m"
+     },
+     "egenskapstype": "Flyttall"
+    },
+    {
+     "id": 3869,
+     "navn": "H-min, midt",
+     "verdi": 4.45,
+     "enhet": {
+      "id": 1,
+      "navn": "Meter",
+      "kortnavn": "m"
+     },
+     "egenskapstype": "Flyttall"
+    },
+    {
+     "id": 3870,
+     "navn": "H-min, venstre kant",
+     "verdi": 4.1,
+     "enhet": {
+      "id": 1,
+      "navn": "Meter",
+      "kortnavn": "m"
+     },
+     "egenskapstype": "Flyttall"
+    },
+    {
+     "id": 5277,
+     "navn": "Skilta høyde",
+     "verdi": 4.2,
+     "enhet": {
+      "id": 1,
+      "navn": "Meter",
+      "kortnavn": "m"
+     },
+     "egenskapstype": "Flyttall"
+    },
+    {
+     "id": 10247,
+     "navn": "Beregnet høyde",
+     "verdi": 4.2,
+     "enhet": {
+      "id": 1,
+      "navn": "Meter",
+      "kortnavn": "m"
+     },
+     "egenskapstype": "Flyttall"
+    },
+    {
+     "id": 5778,
+     "navn": "Navn",
+     "verdi": "Haukeli",
+     "egenskapstype": "Tekst"
+    },
+    {
+     "id": 5270,
+     "navn": "Type hinder",
+     "verdi": "Tunnel",
+     "enum_id": 8150,
+     "egenskapstype": "Tekstenum"
+    }
+   ],
+   "lokasjon": {
+    "fylker": [
+     46
+    ],
+    "kommuner": [
+     4618
+    ],
+    "vegsystemreferanser": [
+     {
+      "kortform": "EV134 S15D1 m0-1372"
+     },
+     {
+      "kortform": "EV134 S14D1 m5407-9748"
+     }
+    ]
+   }
+  },
+  {
+   "id": 1007847785,
+   "href": "https://nvdbapiles.atlas.vegvesen.no/vegobjekter/591/1007847785",
+   "egenskaper": [
+    {
+     "id": 5277,
+     "navn": "Skilta høyde",
+     "verdi": 4.2,
+     "enhet": {
+      "id": 1,
+      "navn": "Meter",
+      "kortnavn": "m"
+     },
+     "egenskapstype": "Flyttall"
+    },
+    {
+     "id": 10247,
+     "navn": "Beregnet høyde",
+     "verdi": 4.2,
+     "enhet": {
+      "id": 1,
+      "navn": "Meter",
+      "kortnavn": "m"
+     },
+     "egenskapstype": "Flyttall"
+    },
+    {
+     "id": 5778,
+     "navn": "Navn",
+     "verdi": "Svandalsflona vegoverbygg",
+     "egenskapstype": "Tekst"
+    },
+    {
+     "id": 9490,
+     "navn": "Målemetode",
+     "verdi": "Teoretisk grunnlag",
+     "enum_id": 17875,
+     "egenskapstype": "Tekstenum"
+    },
+    {
+     "id": 5270,
+     "navn": "Type hinder",
+     "verdi": "Tunnel",
+     "enum_id": 8150,
+     "egenskapstype": "Tekstenum"
+    }
+   ],
+   "lokasjon": {
+    "fylker": [
+     46
+    ],
+    "kommuner": [
+     4618
+    ],
+    "vegsystemreferanser": [
+     {
+      "kortform": "EV134 S14D1 m3395-3920"
+     }
+    ]
+   }
+  },
+  {
+   "id": 82307284,
+   "href": "https://nvdbapiles.atlas.vegvesen.no/vegobjekter/591/82307284",
+   "egenskaper": [
+    {
+     "id": 3868,
+     "navn": "H-min, høyre kant",
+     "verdi": 4.2,
+     "enhet": {
+      "id": 1,
+      "navn": "Meter",
+      "kortnavn": "m"
+     },
+     "egenskapstype": "Flyttall"
+    },
+    {
+     "id": 3869,
+     "navn": "H-min, midt",
+     "verdi": 4.56,
+     "enhet": {
+      "id": 1,
+      "navn": "Meter",
+      "kortnavn": "m"
+     },
+     "egenskapstype": "Flyttall"
+    },
+    {
+     "id": 3870,
+     "navn": "H-min, venstre kant",
+     "verdi": 4.2,
+     "enhet": {
+      "id": 1,
+      "navn": "Meter",
+      "kortnavn": "m"
+     },
+     "egenskapstype": "Flyttall"
+    },
+    {
+     "id": 5277,
+     "navn": "Skilta høyde",
+     "verdi": 4.2,
+     "enhet": {
+      "id": 1,
+      "navn": "Meter",
+      "kortnavn": "m"
+     },
+     "egenskapstype": "Flyttall"
+    },
+    {
+     "id": 10247,
+     "navn": "Beregnet høyde",
+     "verdi": 4.2,
+     "enhet": {
+      "id": 1,
+      "navn": "Meter",
+      "kortnavn": "m"
+     },
+     "egenskapstype": "Flyttall"
+    },
+    {
+     "id": 5778,
+     "navn": "Navn",
+     "verdi": "Svandalsflona",
+     "egenskapstype": "Tekst"
+    },
+    {
+     "id": 5270,
+     "navn": "Type hinder",
+     "verdi": "Tunnel",
+     "enum_id": 8150,
+     "egenskapstype": "Tekstenum"
+    }
+   ],
+   "lokasjon": {
+    "fylker": [
+     46
+    ],
+    "kommuner": [
+     4618
+    ],
+    "vegsystemreferanser": [
+     {
+      "kortform": "EV134 S14D1 m1608-2666"
+     }
+    ]
+   }
+  },
+  {
+   "id": 82307079,
+   "href": "https://nvdbapiles.atlas.vegvesen.no/vegobjekter/591/82307079",
+   "egenskaper": [
+    {
+     "id": 3868,
+     "navn": "H-min, høyre kant",
+     "verdi": 4.62,
+     "enhet": {
+      "id": 1,
+      "navn": "Meter",
+      "kortnavn": "m"
+     },
+     "egenskapstype": "Flyttall"
+    },
+    {
+     "id": 3869,
+     "navn": "H-min, midt",
+     "verdi": 5.83,
+     "enhet": {
+      "id": 1,
+      "navn": "Meter",
+      "kortnavn": "m"
+     },
+     "egenskapstype": "Flyttall"
+    },
+    {
+     "id": 3870,
+     "navn": "H-min, venstre kant",
+     "verdi": 4.62,
+     "enhet": {
+      "id": 1,
+      "navn": "Meter",
+      "kortnavn": "m"
+     },
+     "egenskapstype": "Flyttall"
+    },
+    {
+     "id": 10247,
+     "navn": "Beregnet høyde",
+     "verdi": 4.5,
+     "enhet": {
+      "id": 1,
+      "navn": "Meter",
+      "kortnavn": "m"
+     },
+     "egenskapstype": "Flyttall"
+    },
+    {
+     "id": 5778,
+     "navn": "Navn",
+     "verdi": "Austmannalitunnelen",
+     "egenskapstype": "Tekst"
+    },
+    {
+     "id": 5270,
+     "navn": "Type hinder",
+     "verdi": "Tunnel",
+     "enum_id": 8150,
+     "egenskapstype": "Tekstenum"
+    }
+   ],
+   "lokasjon": {
+    "fylker": [
+     46
+    ],
+    "kommuner": [
+     4618
+    ],
+    "vegsystemreferanser": [
+     {
+      "kortform": "EV134 S13D1 m4298-5204"
+     }
+    ]
+   }
+  }
+ ],
+ "metadata": {
+  "returnert": 5
+ }
+}

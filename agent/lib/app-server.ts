@@ -14,7 +14,7 @@ import { TOOLS, TOOL_META } from "./schemas";
 import { cachedAnswer } from "./answer-cache";
 import { toolContent } from "./tool-content";
 import { getMonitor, type Monitor } from "./monitoring";
-import { crossingWindow, listPasses, passChanges, passStatus, roadMessages, tripCheck, tunnelStatus } from "./queries";
+import { crossingWindow, heavyVehicles, listPasses, passChanges, passStatus, roadMessages, tripCheck, tunnelStatus } from "./queries";
 
 export const PASS_MAP_URI = "ui://vegmcp/pass-map.html";
 export const MCP_APP_MIME = "text/html;profile=mcp-app";
@@ -30,6 +30,7 @@ const RUN: Record<keyof typeof TOOLS, Run> = {
   pass_changes: (i) => passChanges(i),
   tunnel_status: (i) => tunnelStatus(i),
   crossing_window: (i) => crossingWindow(i),
+  heavy_vehicles: (i) => heavyVehicles(i),
 };
 const WITH_MAP = new Set<keyof typeof TOOLS>(["mountain_pass_status", "trip_check", "tunnel_status"]);
 

@@ -24,6 +24,7 @@ const PAGES = [
   "/fjell/hemsedalsfjellet", "/en/pass/hemsedalsfjellet", "/en/pass/sognefjellet", "/fjell/haukelifjell", "/fjell/valdresflye",
   "/tunnel/", "/en/tunnel/",
   "/tunnel/oslofjordtunnelen", "/en/tunnel/laerdalstunnelen",
+  "/lastebil/", "/en/trucks/", "/pl/ciezarowki/", "/lt/sunkvezimiai/",
 ];
 const TAP = 44;
 

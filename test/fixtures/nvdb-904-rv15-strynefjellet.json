@@ -1,0 +1,490 @@
+{
+ "objekter": [
+  {
+   "id": 1019100652,
+   "href": "https://nvdbapiles.atlas.vegvesen.no/vegobjekter/904/1019100652",
+   "egenskaper": [
+    {
+     "id": 10913,
+     "navn": "Maks vogntoglengde",
+     "verdi": "19,50",
+     "enum_id": 18253,
+     "egenskapstype": "Tekstenum"
+    },
+    {
+     "id": 10919,
+     "navn": "Strekningsbeskrivelse",
+     "verdi": "Otta x E6 - Vestland gr.",
+     "egenskapstype": "Tekst"
+    },
+    {
+     "id": 11210,
+     "navn": "Vegliste gjelder alltid",
+     "verdi": "Se www.vegvesen.no/veglister",
+     "egenskapstype": "Tekst"
+    },
+    {
+     "id": 10901,
+     "navn": "Bruksklasse",
+     "verdi": "Bk10 - 50 tonn",
+     "enum_id": 18184,
+     "egenskapstype": "Tekstenum"
+    }
+   ],
+   "lokasjon": {
+    "fylker": [
+     34
+    ],
+    "kommuner": [
+     3433,
+     3434,
+     3435,
+     3437
+    ],
+    "vegsystemreferanser": [
+     {
+      "kortform": "RV15 S13D1 m0-1719"
+     },
+     {
+      "kortform": "RV15 S12D1 m555 SD1 m27-74"
+     },
+     {
+      "kortform": "RV15 S12D1 m555 SD1 m74-136"
+     },
+     {
+      "kortform": "RV15 S12D1 m5021 SD1 m0-210"
+     },
+     {
+      "kortform": "RV15 S12D1 m8797 SD1 m0-23"
+     },
+     {
+      "kortform": "RV15 S12D1 m8797 SD1 m103-114"
+     },
+     {
+      "kortform": "RV15 S12D1 m4192 SD1 m224-246"
+     },
+     {
+      "kortform": "RV15 S12D1 m555 SD1 m0-27"
+     },
+     {
+      "kortform": "RV15 S12D1 m8797 SD1 m23-103"
+     },
+     {
+      "kortform": "RV15 S11D1 m4923 SD1 m0-136"
+     },
+     {
+      "kortform": "RV15 S12D1 m4192 SD1 m0-224"
+     },
+     {
+      "kortform": "RV15 S10D1 m372 SD1 m0-146"
+     },
+     {
+      "kortform": "RV15 S9D1 m7321 SD1 m0-71"
+     },
+     {
+      "kortform": "RV15 S1D1 m11871 SD1 m0-60"
+     },
+     {
+      "kortform": "RV15 S4D1 m969 SD1 m0-141"
+     },
+     {
+      "kortform": "RV15 S2D1 m8670 SD1 m0-131"
+     },
+     {
+      "kortform": "RV15 S4D1 m3039 SD1 m0-91"
+     },
+     {
+      "kortform": "RV15 S3D1 m4813 SD1 m0-134"
+     },
+     {
+      "kortform": "RV15 S2D1 m1462 SD1 m0-153"
+     },
+     {
+      "kortform": "RV15 S2D1 m1582 SD1 m0-78"
+     },
+     {
+      "kortform": "RV15 S2D1 m5434 SD1 m0-81"
+     },
+     {
+      "kortform": "RV15 S2D1 m2888 SD1 m0-207"
+     },
+     {
+      "kortform": "RV15 S1D1 m0-16961"
+     },
+     {
+      "kortform": "RV15 S2D1 m0-12749"
+     },
+     {
+      "kortform": "RV15 S4D1 m0-11165"
+     },
+     {
+      "kortform": "RV15 S5D1 m0-13212"
+     },
+     {
+      "kortform": "RV15 S6D1 m0-10662"
+     },
+     {
+      "kortform": "RV15 S7D1 m0-7978"
+     },
+     {
+      "kortform": "RV15 S8D1 m0-9192"
+     },
+     {
+      "kortform": "RV15 S9D1 m0-12499"
+     },
+     {
+      "kortform": "RV15 S10D1 m0-7973"
+     },
+     {
+      "kortform": "RV15 S11D1 m0-11111"
+     },
+     {
+      "kortform": "RV15 S1D1 m100 KD1 m0-70"
+     },
+     {
+      "kortform": "RV15 S5D1 m13086 KD1 m0-53"
+     },
+     {
+      "kortform": "RV15 S3D1 m0-6666"
+     },
+     {
+      "kortform": "RV15 S12D1 m0-13233"
+     },
+     {
+      "kortform": "RV15 S2D1 m12110 KD1 m0-102"
+     },
+     {
+      "kortform": "RV15 S3D1 m964 KD1 m0-102"
+     },
+     {
+      "kortform": "RV15 S9D1 m5177 SD1 m0-140"
+     },
+     {
+      "kortform": "RV15 S2D1 m8670 SD2 m88-114"
+     },
+     {
+      "kortform": "RV15 S2D1 m8670 SD2 m0-58"
+     },
+     {
+      "kortform": "RV15 S2D1 m8670 SD2 m58-88"
+     },
+     {
+      "kortform": "RV15 S8D1 m8808 SD1 m0-59"
+     },
+     {
+      "kortform": "RV15 S6D1 m5310 SD1 m0-73"
+     },
+     {
+      "kortform": "RV15 S5D1 m326 SD1 m0-64"
+     },
+     {
+      "kortform": "RV15 S7D1 m6783 SD1 m0-91"
+     },
+     {
+      "kortform": "RV15 S9D1 m5177 SD2 m0-80"
+     },
+     {
+      "kortform": "RV15 S4D1 m2656 SD1 m0-52"
+     },
+     {
+      "kortform": "RV15 S9D1 m147 SD1 m0-88"
+     }
+    ]
+   }
+  },
+  {
+   "id": 1018168674,
+   "href": "https://nvdbapiles.atlas.vegvesen.no/vegobjekter/904/1018168674",
+   "egenskaper": [
+    {
+     "id": 11210,
+     "navn": "Vegliste gjelder alltid",
+     "verdi": "Se www.vegvesen.no/veglister",
+     "egenskapstype": "Tekst"
+    },
+    {
+     "id": 10919,
+     "navn": "Strekningsbeskrivelse",
+     "verdi": "Innlandet gr. Oppljostunnelen - Stryn - Møre og Romsdal gr. Jutedalsfossen",
+     "egenskapstype": "Tekst"
+    },
+    {
+     "id": 10901,
+     "navn": "Bruksklasse",
+     "verdi": "Bk10 - 50 tonn",
+     "enum_id": 18184,
+     "egenskapstype": "Tekstenum"
+    },
+    {
+     "id": 10913,
+     "navn": "Maks vogntoglengde",
+     "verdi": "19,50",
+     "enum_id": 18253,
+     "egenskapstype": "Tekstenum"
+    }
+   ],
+   "lokasjon": {
+    "fylker": [
+     46
+    ],
+    "kommuner": [
+     4651
+    ],
+    "vegsystemreferanser": [
+     {
+      "kortform": "RV15 S14D1 m0-9840"
+     },
+     {
+      "kortform": "RV15 S15D1 m0-10713"
+     },
+     {
+      "kortform": "RV15 S16D1 m0-10020"
+     },
+     {
+      "kortform": "RV15 S17D1 m0-10012"
+     },
+     {
+      "kortform": "RV15 S18D1 m0-9453"
+     },
+     {
+      "kortform": "RV15 S19D1 m0-9970"
+     },
+     {
+      "kortform": "RV15 S20D1 m0-4144"
+     }
+    ]
+   }
+  },
+  {
+   "id": 1018168412,
+   "href": "https://nvdbapiles.atlas.vegvesen.no/vegobjekter/904/1018168412",
+   "egenskaper": [
+    {
+     "id": 11210,
+     "navn": "Vegliste gjelder alltid",
+     "verdi": "Se www.vegvesen.no/veglister",
+     "egenskapstype": "Tekst"
+    },
+    {
+     "id": 10919,
+     "navn": "Strekningsbeskrivelse",
+     "verdi": "Innlandet gr. Oppljostunnelen - Stryn - Møre og Romsdal gr. Jutedalsfossen",
+     "egenskapstype": "Tekst"
+    },
+    {
+     "id": 10901,
+     "navn": "Bruksklasse",
+     "verdi": "Bk10 - 50 tonn",
+     "enum_id": 18184,
+     "egenskapstype": "Tekstenum"
+    },
+    {
+     "id": 10913,
+     "navn": "Maks vogntoglengde",
+     "verdi": "19,50",
+     "enum_id": 18253,
+     "egenskapstype": "Tekstenum"
+    }
+   ],
+   "lokasjon": {
+    "fylker": [
+     46
+    ],
+    "kommuner": [
+     4651
+    ],
+    "vegsystemreferanser": [
+     {
+      "kortform": "RV15 S15D1 m4941 SD1 m0-73"
+     }
+    ]
+   }
+  },
+  {
+   "id": 1018167296,
+   "href": "https://nvdbapiles.atlas.vegvesen.no/vegobjekter/904/1018167296",
+   "egenskaper": [
+    {
+     "id": 11210,
+     "navn": "Vegliste gjelder alltid",
+     "verdi": "Se www.vegvesen.no/veglister",
+     "egenskapstype": "Tekst"
+    },
+    {
+     "id": 10919,
+     "navn": "Strekningsbeskrivelse",
+     "verdi": "Innlandet gr. Oppljostunnelen - Stryn - Møre og Romsdal gr. Jutedalsfossen",
+     "egenskapstype": "Tekst"
+    },
+    {
+     "id": 10901,
+     "navn": "Bruksklasse",
+     "verdi": "Bk10 - 50 tonn",
+     "enum_id": 18184,
+     "egenskapstype": "Tekstenum"
+    },
+    {
+     "id": 10913,
+     "navn": "Maks vogntoglengde",
+     "verdi": "19,50",
+     "enum_id": 18253,
+     "egenskapstype": "Tekstenum"
+    }
+   ],
+   "lokasjon": {
+    "fylker": [
+     46
+    ],
+    "kommuner": [
+     4651
+    ],
+    "vegsystemreferanser": [
+     {
+      "kortform": "RV15 S15D1 m5054 SD1 m0-101"
+     }
+    ]
+   }
+  },
+  {
+   "id": 1018168070,
+   "href": "https://nvdbapiles.atlas.vegvesen.no/vegobjekter/904/1018168070",
+   "egenskaper": [
+    {
+     "id": 11210,
+     "navn": "Vegliste gjelder alltid",
+     "verdi": "Se www.vegvesen.no/veglister",
+     "egenskapstype": "Tekst"
+    },
+    {
+     "id": 10919,
+     "navn": "Strekningsbeskrivelse",
+     "verdi": "Innlandet gr. Oppljostunnelen - Stryn - Møre og Romsdal gr. Jutedalsfossen",
+     "egenskapstype": "Tekst"
+    },
+    {
+     "id": 10901,
+     "navn": "Bruksklasse",
+     "verdi": "Bk10 - 50 tonn",
+     "enum_id": 18184,
+     "egenskapstype": "Tekstenum"
+    },
+    {
+     "id": 10913,
+     "navn": "Maks vogntoglengde",
+     "verdi": "19,50",
+     "enum_id": 18253,
+     "egenskapstype": "Tekstenum"
+    }
+   ],
+   "lokasjon": {
+    "fylker": [
+     46
+    ],
+    "kommuner": [
+     4651
+    ],
+    "vegsystemreferanser": [
+     {
+      "kortform": "RV15 S15D1 m4206 SD1 m0-87"
+     }
+    ]
+   }
+  },
+  {
+   "id": 1018167299,
+   "href": "https://nvdbapiles.atlas.vegvesen.no/vegobjekter/904/1018167299",
+   "egenskaper": [
+    {
+     "id": 11210,
+     "navn": "Vegliste gjelder alltid",
+     "verdi": "Se www.vegvesen.no/veglister",
+     "egenskapstype": "Tekst"
+    },
+    {
+     "id": 10919,
+     "navn": "Strekningsbeskrivelse",
+     "verdi": "Innlandet gr. Oppljostunnelen - Stryn - Møre og Romsdal gr. Jutedalsfossen",
+     "egenskapstype": "Tekst"
+    },
+    {
+     "id": 10901,
+     "navn": "Bruksklasse",
+     "verdi": "Bk10 - 50 tonn",
+     "enum_id": 18184,
+     "egenskapstype": "Tekstenum"
+    },
+    {
+     "id": 10913,
+     "navn": "Maks vogntoglengde",
+     "verdi": "19,50",
+     "enum_id": 18253,
+     "egenskapstype": "Tekstenum"
+    }
+   ],
+   "lokasjon": {
+    "fylker": [
+     46
+    ],
+    "kommuner": [
+     4651
+    ],
+    "vegsystemreferanser": [
+     {
+      "kortform": "RV15 S15D1 m5919 SD1 m0-50"
+     }
+    ]
+   }
+  },
+  {
+   "id": 1022505962,
+   "href": "https://nvdbapiles.atlas.vegvesen.no/vegobjekter/904/1022505962",
+   "egenskaper": [
+    {
+     "id": 11210,
+     "navn": "Vegliste gjelder alltid",
+     "verdi": "Se www.vegvesen.no/veglister",
+     "egenskapstype": "Tekst"
+    },
+    {
+     "id": 10919,
+     "navn": "Strekningsbeskrivelse",
+     "verdi": "Innlandet gr. Oppljostunnelen - Stryn - Møre og Romsdal gr. Jutedalsfossen",
+     "egenskapstype": "Tekst"
+    },
+    {
+     "id": 10901,
+     "navn": "Bruksklasse",
+     "verdi": "Bk10 - 50 tonn",
+     "enum_id": 18184,
+     "egenskapstype": "Tekstenum"
+    },
+    {
+     "id": 10913,
+     "navn": "Maks vogntoglengde",
+     "verdi": "19,50",
+     "enum_id": 18253,
+     "egenskapstype": "Tekstenum"
+    }
+   ],
+   "lokasjon": {
+    "fylker": [
+     46
+    ],
+    "kommuner": [
+     4651
+    ],
+    "vegsystemreferanser": [
+     {
+      "kortform": "RV15 S14D1 m9254 SD1 m0-191"
+     },
+     {
+      "kortform": "RV15 S14D1 m9346 SD1 m0-103"
+     }
+    ]
+   }
+  }
+ ],
+ "metadata": {
+  "returnert": 7
+ }
+}
