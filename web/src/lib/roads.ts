@@ -29,17 +29,17 @@ export interface RoadEvent {
 }
 
 // Test fixtures for the layout check (scripts/check-layout.mjs), used only when
-// VEGMCP_WEB_FIXTURES=1 and there is no DATABASE_URL. They are made up, cover each kind of
+// VEGMCP_WEB_FIXTURES=1 and there is no DATABASE_URL. They are made up (places near the real ones), cover each kind of
 // status and include a long name, so the check sees the pages as they look with real data.
 const FIXTURES = process.env.VEGMCP_WEB_FIXTURES === "1" && !process.env.DATABASE_URL;
 const fixtureItems: Omit<RoadItem, "slug" | "since" | "seenAt">[] = [
-  { kind: "pass", itemId: "fx-1", name: "Kvalsund bru - Hammerfest", road: "Rv94", state: "caution", lat: null, lon: null },
-  { kind: "pass", itemId: "fx-2", name: "Haukelifjell", road: "E134", state: "closed", lat: null, lon: null },
-  { kind: "pass", itemId: "fx-3", name: "Hemsedalsfjellet", road: "Rv52", state: "intermittent_closures", lat: null, lon: null },
-  { kind: "pass", itemId: "fx-7", name: "Valdresflye", road: "Fv51", state: "convoy", lat: null, lon: null },
-  { kind: "pass", itemId: "fx-4", name: "Sognefjellet", road: "Fv55", state: "winter_closed", lat: null, lon: null },
-  { kind: "tunnel", itemId: "fx-5", name: "Oslofjordtunnelen", road: "Rv23", state: "closed", lat: null, lon: null },
-  { kind: "tunnel", itemId: "fx-6", name: "Lærdalstunnelen", road: "E16", state: "open", lat: null, lon: null },
+  { kind: "pass", itemId: "fx-1", name: "Kvalsund bru - Hammerfest", road: "Rv94", state: "caution", lat: 70.52, lon: 23.98 },
+  { kind: "pass", itemId: "fx-2", name: "Haukelifjell", road: "E134", state: "closed", lat: 59.82, lon: 7.2 },
+  { kind: "pass", itemId: "fx-3", name: "Hemsedalsfjellet", road: "Rv52", state: "intermittent_closures", lat: 61.04, lon: 8.3 },
+  { kind: "pass", itemId: "fx-7", name: "Valdresflye", road: "Fv51", state: "convoy", lat: 61.38, lon: 8.83 },
+  { kind: "pass", itemId: "fx-4", name: "Sognefjellet", road: "Fv55", state: "winter_closed", lat: 61.55, lon: 7.99 },
+  { kind: "tunnel", itemId: "fx-5", name: "Oslofjordtunnelen", road: "Rv23", state: "closed", lat: 59.66, lon: 10.6 },
+  { kind: "tunnel", itemId: "fx-6", name: "Lærdalstunnelen", road: "E16", state: "open", lat: 61.07, lon: 7.45 },
 ];
 const FIXTURE_TEXT = "Testdata for layoutsjekken. En lang melding som må brytes over flere linjer på en smal skjerm uten å skyve siden til siden.";
 // Real messages hold long unbroken strings: a bare address on vegvesen.no (Hemsedalsfjellet's

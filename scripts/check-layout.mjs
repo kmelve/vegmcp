@@ -118,6 +118,12 @@ let failures = 0;
 try {
   for (const width of WIDTHS) {
     const page = await browser.newPage({ viewport: { width, height: 800 }, reducedMotion: "reduce" });
+    // Check the board and the lists as a visitor with an area and favourites sees them: stars
+    // filled and a distance on each row (web/src/scripts/near.ts).
+    await page.addInitScript(() => {
+      localStorage.setItem("vegmcp.area", JSON.stringify({ id: "bergen" }));
+      localStorage.setItem("vegmcp.stars", JSON.stringify(["pass:kvalsund-bru-hammerfest", "tunnel:oslofjordtunnelen"]));
+    });
     for (const path of PAGES) {
       const res = await page.goto(BASE + path, { waitUntil: "load", timeout: 60_000 });
       const status = res?.status() ?? 0;
@@ -127,6 +133,8 @@ try {
         continue;
       }
       await page.evaluate(() => document.fonts.ready);
+      // The rows are sorted and get their distances once the browser has the places.
+      await page.waitForFunction(() => [...document.querySelectorAll("ul[data-near-list]")].every((l) => l.dataset.near === "ready"), null, { timeout: 5000 }).catch(() => {});
       const problems = await page.evaluate(inspect, TAP);
       if (problems.length) {
         failures += problems.length;
