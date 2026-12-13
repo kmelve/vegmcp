@@ -59,6 +59,21 @@ section.band { padding-block: clamp(40px, 6vw, 80px); }
   .nav .long { display: inline; }
   .nav .short { display: none; }
 }
+/* the AI translation note (components/Translated.astro): small, muted, no box */
+.translated { display: flex; gap: var(--space-2); align-items: flex-start; margin: var(--space-4) 0; font-size: var(--text-sm); color: var(--muted); text-wrap: pretty; }
+.translated svg { flex: none; margin-top: 3px; }
+.translated a { color: inherit; font-weight: 600; }
+/* the language menu in the header: a button that opens a short list of the four languages */
+.lang-menu { position: relative; }
+.lang-menu summary { display: inline-flex; align-items: center; gap: 4px; min-height: var(--tap); min-width: var(--tap); justify-content: center; padding: 0 var(--space-1); font-weight: 600; cursor: pointer; list-style: none; white-space: nowrap; }
+.lang-menu summary::-webkit-details-marker { display: none; }
+.lang-menu summary svg { transition: transform .15s; }
+.lang-menu[open] summary svg { transform: rotate(180deg); }
+.lang-menu ul { position: absolute; right: 0; top: 100%; z-index: 10; list-style: none; margin: 4px 0 0; padding: var(--space-1) 0; min-width: 160px; background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.18); }
+.nav .lang-menu a { display: flex; min-height: var(--tap); padding: 0 var(--space-3); color: inherit; }
+.lang-menu a[aria-current=page] { font-weight: 800; }
+.lang-menu a:hover, .lang-menu a:focus-visible { background: rgba(0,87,168,.08); }
+@media (prefers-reduced-motion: reduce) { .lang-menu summary svg { transition: none; } }
 .intro { display: grid; gap: 24px; padding-block: 28px 8px; }
 @media (min-width: 900px) { .intro { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: end; } }
 .lead { font-size: 19px; margin: 0; max-width: 46ch; color: #dbe8f6; }

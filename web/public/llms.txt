@@ -37,6 +37,7 @@
 
 - [Norsk](https://vegmcp.no/)
 - [English](https://vegmcp.no/en/)
+- [Polski](https://vegmcp.no/pl/) and [Lietuvių](https://vegmcp.no/lt/): the whole site in Polish and Lithuanian. The English, Polish and Lithuanian pages are translated from Norwegian with AI; the Norwegian pages are the original.
 - [Om vegmcp](https://vegmcp.no/om/)
 - [About vegmcp](https://vegmcp.no/en/about/)
 - [Personvern](https://vegmcp.no/personvern/)

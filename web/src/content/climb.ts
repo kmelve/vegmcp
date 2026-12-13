@@ -1,8 +1,11 @@
-// The climb and bends section on pass pages (layouts/Road.astro), in Norwegian and English.
+// The climb and bends section on pass pages (layouts/Road.astro), in Norwegian, English, Polish and Lithuanian.
 import type { Side } from "../../../agent/lib/profile";
 
 const nbNum = (n: number) => String(n).replace(".", ",");
 const enNum = (n: number) => String(n);
+// Polish and Lithuanian write a decimal comma too.
+const plNum = nbNum;
+const ltNum = nbNum;
 
 export const passClimb = {
   nb: {
@@ -58,5 +61,59 @@ export const passClimb = {
     source:
       "Source: the road network in [NVDB](https://nvdb.no/), Statens vegvesen's road database (NLOD). See the road in [Vegkart](https://vegkart.atlas.vegvesen.no/). Grades are averaged over 500 m, so short hills can be steeper. A hairpin is a bend of 150 degrees or more within 160 m.",
     credit: "Climb and bends: NVDB, Statens vegvesen (NLOD).",
+  },
+  pl: {
+    h: "Podjazd i zakręty",
+    lead: "Zmierzone na linii samej drogi z wysokościami z NVDB, między końcami odcinka, który Statens vegvesen wyznacza dla przełęczy.",
+    side: { north: "północ", south: "południe", east: "wschód", west: "zachód" } as Record<Side, string>,
+    from: (s: string) => `Od ${({ "północ": "północy", "południe": "południa", "wschód": "wschodu", "zachód": "zachodu" } as Record<string, string>)[s] ?? s}`,
+    profileLabel: (name: string) => `Profil wysokości: ${name}`,
+    stretched: "Wysokości są rozciągnięte, żeby było je widać. Pomarańczowy fragment to najbardziej stromy pół kilometra z każdej strony.",
+    top: (m: number) => `${m} m n.p.m.`,
+    climb: (m: number, km: number) => (m < 20 ? "Prawie płasko aż na szczyt." : `${m} m w górę na ${plNum(km)} km`),
+    average: (pct: number) => `średnio ${plNum(pct)} %`,
+    steepest: (pct: number, km: number) => `najbardziej stromo ${plNum(pct)} % na 500 m, ${plNum(km)} km od początku`,
+    highest: "Najwyższy punkt",
+    lowest: "Najniższy punkt",
+    planLabel: (name: string) => `Droga przez przełęcz ${name} widziana z góry, z zaznaczonymi zakrętami o 180 stopni`,
+    planCaption: (len: number, straight: number, ratio: number) =>
+      `Droga ma ${plNum(len)} km. W linii prostej końce dzieli ${plNum(straight)} km, więc droga jest ${plNum(ratio)} razy dłuższa.`,
+    bends: (n: number, circles: number) =>
+      `Zakręty o 180 stopni: ${n}. Łącznie droga skręca o ${plNum(circles)} × 360°.`,
+    straightBar: (km: number) => `Linia prosta: ${plNum(km)} km`,
+    roadBar: (km: number) => `Droga: ${plNum(km)} km`,
+    north: "N",
+    gentler: (name: string, road: string, pct: number, pins: number) =>
+      `Łagodniej na tę samą trasę: ${name} (${road}), najbardziej stromo ${plNum(pct)} % na 500 m, zakręty o 180 stopni: ${pins}.`,
+    source:
+      "Źródło: sieć dróg w [NVDB](https://nvdb.no/), bazie danych dróg Statens vegvesen (NLOD). Zobacz drogę w [Vegkart](https://vegkart.atlas.vegvesen.no/). Nachylenie to średnia na 500 m, więc krótkie podjazdy mogą być bardziej strome. Zakręt o 180 stopni (serpentyna) to zakręt o 150 stopni lub więcej na odcinku 160 m.",
+    credit: "Podjazd i zakręty: NVDB, Statens vegvesen (NLOD).",
+  },
+  lt: {
+    h: "Kilimas ir posūkiai",
+    lead: "Išmatuota pagal paties kelio liniją su NVDB aukščiais, tarp Statens vegvesen nustatytos perėjos atkarpos galų.",
+    side: { north: "šiaurė", south: "pietūs", east: "rytai", west: "vakarai" } as Record<Side, string>,
+    from: (s: string) => `Iš ${({ "šiaurė": "šiaurės", "pietūs": "pietų", "rytai": "rytų", "vakarai": "vakarų" } as Record<string, string>)[s] ?? s}`,
+    profileLabel: (name: string) => `Aukščio profilis: ${name}`,
+    stretched: "Aukščiai ištempti, kad būtų matyti. Oranžinė dalis yra stačiausias pusė kilometro iš kiekvienos pusės.",
+    top: (m: number) => `${m} m virš jūros lygio`,
+    climb: (m: number, km: number) => (m < 20 ? "Beveik lygu iki pat viršaus." : `${m} m aukštyn per ${ltNum(km)} km`),
+    average: (pct: number) => `vidutiniškai ${ltNum(pct)} %`,
+    steepest: (pct: number, km: number) => `stačiausia ${ltNum(pct)} % per 500 m, ${ltNum(km)} km nuo pradžios`,
+    highest: "Aukščiausias taškas",
+    lowest: "Žemiausias taškas",
+    planLabel: (name: string) => `Kelias per perėją ${name} iš viršaus, su pažymėtais serpantinais`,
+    planCaption: (len: number, straight: number, ratio: number) =>
+      `Kelio ilgis ${ltNum(len)} km. Tiesia linija galai nutolę ${ltNum(straight)} km, tad kelias ${ltNum(ratio)} karto ilgesnis.`,
+    bends: (n: number, circles: number) =>
+      `Serpantinų: ${n}. Iš viso kelias pasisuka ${ltNum(circles)} × 360°.`,
+    straightBar: (km: number) => `Tiesia linija: ${ltNum(km)} km`,
+    roadBar: (km: number) => `Kelias: ${ltNum(km)} km`,
+    north: "Š",
+    gentler: (name: string, road: string, pct: number, pins: number) =>
+      `Švelnesnis kelias tai pačiai kelionei: ${name} (${road}), stačiausia ${ltNum(pct)} % per 500 m, serpantinų: ${pins}.`,
+    source:
+      "Šaltinis: kelių tinklas [NVDB](https://nvdb.no/), Statens vegvesen kelių duomenų bazėje (NLOD). Kelią galite pamatyti [Vegkart](https://vegkart.atlas.vegvesen.no/). Nuolydis yra 500 m vidurkis, todėl trumpi įkalnės ruožai gali būti statesni. Serpantinas yra 150 laipsnių ar didesnis posūkis 160 m atkarpoje.",
+    credit: "Kilimas ir posūkiai: NVDB, Statens vegvesen (NLOD).",
   },
 };

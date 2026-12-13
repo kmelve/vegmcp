@@ -2,6 +2,7 @@
 // the visitor's browser: the chosen place and the starred roads live in localStorage, and the
 // distances are worked out on the device. Nothing is sent to the server. The privacy page
 // (web/src/content/privacy.ts) says so; change it if that changes.
+import { LOCALE, type Lang } from "../content/langs";
 
 export interface Spot { lat: number; lon: number }
 export interface Area extends Spot { id: string }
@@ -70,9 +71,9 @@ export function toggleStar(stars: string[], key: string): string[] {
 }
 
 /** Rounds a distance for display: "8 km", "120 km", "1 240 km". */
-export function kmLabel(d: number, lang: "nb" | "en"): string {
+export function kmLabel(d: number, lang: Lang): string {
   const n = d < 10 ? Math.max(1, Math.round(d)) : Math.round(d / 10) * 10;
-  return `${n.toLocaleString(lang === "nb" ? "nb-NO" : "en-GB")} km`;
+  return `${n.toLocaleString(LOCALE[lang])} km`;
 }
 
 export interface Row { starred: boolean; spot: Spot | null; first: number }

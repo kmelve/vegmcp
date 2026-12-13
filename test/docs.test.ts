@@ -55,21 +55,21 @@ test("server.json for the MCP Registry points at the live endpoint and fits its 
   assert.equal(card.version, server.version);
 });
 
-test("the privacy page exists in both languages with the same sections", async () => {
+test("the privacy page exists in all four languages with the same sections", async () => {
   const { privacy, PRIVACY_PATH } = await import("../web/src/content/privacy");
-  assert.deepEqual(PRIVACY_PATH, { nb: "/personvern/", en: "/en/privacy/" });
-  assert.equal(privacy.nb.sections.length, privacy.en.sections.length);
-  for (const lang of ["nb", "en"] as const) {
+  assert.deepEqual(PRIVACY_PATH, { nb: "/personvern/", en: "/en/privacy/", pl: "/pl/prywatnosc/", lt: "/lt/privatumas/" });
+  for (const lang of ["nb", "en", "pl", "lt"] as const) {
+    assert.equal(privacy[lang].sections.length, privacy.nb.sections.length, `${lang} has every section`);
     const text = JSON.stringify(privacy[lang]);
     for (const must of ["Sentry", "60", "Vercel Web Analytics", "Kartverket", "NLOD", "CC BY 4.0", "report_problem"]) assert.ok(text.includes(must), `${lang} mentions ${must}`);
   }
 });
 
-test("the terms page exists in both languages with the same sections", async () => {
+test("the terms page exists in all four languages with the same sections", async () => {
   const { terms, TERMS_PATH } = await import("../web/src/content/terms");
-  assert.deepEqual(TERMS_PATH, { nb: "/vilkar/", en: "/en/terms/" });
-  assert.equal(terms.nb.sections.length, terms.en.sections.length);
-  for (const lang of ["nb", "en"] as const) {
+  assert.deepEqual(TERMS_PATH, { nb: "/vilkar/", en: "/en/terms/", pl: "/pl/warunki/", lt: "/lt/salygos/" });
+  for (const lang of ["nb", "en", "pl", "lt"] as const) {
+    assert.equal(terms[lang].sections.length, terms.nb.sections.length, `${lang} has every section`);
     const text = JSON.stringify(terms[lang]);
     for (const must of ["Statens vegvesen", "175", "NLOD", "CC BY 4.0", "MIT", "github.com/kmelve/vegmcp/issues"]) assert.ok(text.includes(must), `${lang} mentions ${must}`);
   }

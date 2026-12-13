@@ -2,13 +2,14 @@
 // and keeps both in localStorage. Nothing leaves the browser: distances are worked out here,
 // and the only request is for /places.json, the same list of road locations for everyone.
 // Markup: AreaPicker.astro, ul[data-near-list] in Road.astro and Page.astro, button[data-fav].
+import { LANGS, type Lang } from "../content/langs";
 import { AREAS, AREA_KEY, HERE, STARS_KEY, kmLabel, km, order, readArea, readStars, roughly, toggleStar, type Area, type Spot } from "../lib/near";
 
 const store = {
   get: (k: string) => { try { return localStorage.getItem(k); } catch { return null; } },
   set: (k: string, v: string | null) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* private mode: works for this page only */ } },
 };
-const lang = document.documentElement.lang === "nb" ? "nb" : "en";
+const lang: Lang = (LANGS as string[]).includes(document.documentElement.lang) ? (document.documentElement.lang as Lang) : "en";
 let area: Area | null = readArea(store.get(AREA_KEY));
 let stars = readStars(store.get(STARS_KEY));
 type Places = Record<string, Record<string, [number, number]>>;

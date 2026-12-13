@@ -1,21 +1,37 @@
 ---
 // The header on every page: the brand with its pilot badge, a link to the about page and the
-// language switch. One component so the pages can't drift apart. On phones the about link
-// shortens to "Om" / "About" so the row never wraps; site.css has the rules, and
-// scripts/check-layout.mjs fails CI if any header link breaks onto a second line.
-import { copy, type Lang } from "../content/copy";
+// language menu. One component so the pages can't drift apart. On phones the about link
+// shortens to its short label and the menu shows only the language code, so the row never
+// wraps; site.css has the rules, and scripts/check-layout.mjs fails CI if any header link breaks
+// onto a second line.
+import { copy } from "../content/copy";
 import { about, ABOUT_PATH } from "../content/about";
-interface Props { lang: Lang; switchHref: string; showAbout?: boolean }
-const { lang, switchHref, showAbout = true } = Astro.props;
+import { LANGS, LANG_CODE, LANG_LABEL, LANG_NAME, PAGE_PATH, type Lang } from "../content/langs";
+interface Props { lang: Lang; alternates?: Partial<Record<Lang, string>>; showAbout?: boolean }
+const { lang, alternates = {}, showAbout = true } = Astro.props;
 const t = copy[lang];
-const other: Lang = lang === "nb" ? "en" : "nb";
+const hrefOf = (l: Lang) => alternates[l] ?? PAGE_PATH[l].home;
 ---
 <div class="top">
-  <a class="brand" href={lang === "nb" ? "/" : "/en/"}><img src="/favicon.svg" width="30" height="30" alt="" /> vegmcp <span class="pill">{t.badge}</span></a>
+  <a class="brand" href={PAGE_PATH[lang].home}><img src="/favicon.svg" width="30" height="30" alt="" /> vegmcp <span class="pill">{t.badge}</span></a>
   <nav class="nav">
     {showAbout && (
       <a href={ABOUT_PATH[lang]} aria-label={about[lang].h1}><span class="long">{about[lang].h1}</span><span class="short" aria-hidden="true">{about[lang].navShort}</span></a>
     )}
-    <a class="lang" href={switchHref} hreflang={other} lang={other}>{t.switchLabel}</a>
+    <details class="lang-menu" data-lang-menu>
+      <summary aria-label={`${LANG_LABEL[lang]}: ${LANG_NAME[lang]}`}><span aria-hidden="true">{LANG_CODE[lang]}</span><svg aria-hidden="true" width="10" height="10" viewBox="0 0 10 10"><path d="M1.5 3.5 5 7l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg></summary>
+      <ul>
+        {LANGS.map((l) => (
+          <li><a href={hrefOf(l)} hreflang={l} lang={l} aria-current={l === lang ? "page" : undefined}>{LANG_NAME[l]}</a></li>
+        ))}
+      </ul>
+    </details>
   </nav>
 </div>
+<script>
+  // Close the language menu on Escape or a tap outside it.
+  for (const menu of document.querySelectorAll<HTMLDetailsElement>("[data-lang-menu]")) {
+    document.addEventListener("click", (e) => { if (menu.open && !menu.contains(e.target as Node)) menu.open = false; });
+    menu.addEventListener("keydown", (e) => { if (e.key === "Escape" && menu.open) { menu.open = false; menu.querySelector("summary")?.focus(); } });
+  }
+</script>

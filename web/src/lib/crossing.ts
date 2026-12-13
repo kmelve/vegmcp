@@ -108,7 +108,7 @@ export function weatherOfHour(h: CrossHour): Weather {
 }
 
 /** The query parameter that picks the hero's hour, per language. */
-export const AT_PARAM = { nb: "ved", en: "at" } as const;
+export const AT_PARAM = { nb: "ved", en: "at", pl: "godz", lt: "val" } as const;
 
 /** The start of the hour, as the link to it carries it: short, and one cached page per hour. */
 export const hourKey = (iso: string) => new Date(Math.floor(Date.parse(iso) / 3_600_000) * 3_600_000).toISOString().replace(":00.000Z", "Z");
