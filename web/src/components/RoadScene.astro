@@ -10,7 +10,10 @@
 // place now: day, twilight or night, with headlights and reflectors on the marker posts after
 // dark. With reduced motion the page pauses the SVG at 9 s and the canvas draws one still frame.
 // Without JavaScript the SVG still moves and the snow is a still field.
+// A lorry drives with the cars (with snow chains on a snowy pass), waits at the end of the queue at
+// a lowered barrier, or stands in a lay-by with hazard lights when heavy vehicles may not cross.
 import type { Scene } from "../lib/scene";
+import Lorry from "./Lorry.astro";
 interface Props { scene: Scene; kind: "pass" | "tunnel" }
 const { scene: s, kind } = Astro.props;
 
@@ -49,24 +52,32 @@ const bank = s.snowyGround ? "#ffffff" : "#b8c4b0";
 const bankIn = s.snowyGround ? "#dbe6f0" : "#a3ae9c";
 
 const cars = ["#c92a2a", "#f1f3f5", "#1c7ed6", "#343a40", "#2b8a3e", "#f08c00"];
-type Mover = { fill: string; dur: number; begin: number; back: boolean; plow?: boolean };
+type Mover = { fill: string; dur: number; begin: number; back: boolean; plow?: boolean; lorry?: boolean };
+// The lorry drives in a gap between the cars going its way, at their speed, so none drives through it.
+const lorry = (dur: number, begin: number): Mover[] => (s.truck === "drive" ? [{ fill: "", dur, begin, back: false, lorry: true }] : []);
 const movers: Mover[] =
   s.traffic === "flowing"
     ? [
         ...[0, 1, 2].map((i) => ({ fill: cars[i], dur: 18, begin: -i * 6.2, back: false })),
         ...[3, 4].map((i) => ({ fill: cars[i], dur: 20, begin: -(i - 3) * 9 - 3, back: true })),
+        ...lorry(18, -3.1),
       ]
     : s.traffic === "slow"
       ? [
           { fill: cars[0], dur: 34, begin: -4, back: false },
           { fill: cars[2], dur: 34, begin: -21, back: false },
           { fill: cars[3], dur: 38, begin: -12, back: true },
+          ...lorry(34, -12.5),
         ]
       : s.traffic === "convoy"
-        ? [{ fill: "", dur: 30, begin: -7, back: false, plow: true }, ...[0, 1, 2, 3, 4].map((i) => ({ fill: cars[i], dur: 30, begin: -6 + i, back: false }))]
+        ? [{ fill: "", dur: 30, begin: -7, back: false, plow: true }, ...[0, 1, 2, 3, 4].map((i) => ({ fill: cars[i], dur: 30, begin: -6 + i, back: false })), ...lorry(30, -0.5)]
         : [];
 // Cars waiting at the barrier, nose to tail.
 const queue = s.traffic === "stopped" ? [0, 1, 2, 3].map((i) => ({ x: barrierX - 34 - i * 30, fill: cars[i] })) : [];
+// The lorry at the end of that queue, and the lay-by where it waits when only lorries are stopped.
+// Both stay inside what a 360 px phone shows of the scene.
+const queueLorryX = barrierX - 163;
+const layByX = tunnel ? 760 : 360;
 
 // A pass that closes in periods: one cycle of CYCLE seconds. The light is red and the arm down
 // while four cars drive up and queue; at GO the light turns green and the arm lifts; the cars
@@ -215,11 +226,16 @@ const poles = tunnel ? [] : Array.from({ length: 12 }, (_, i) => 60 + i * 108).f
       </g>
     </g>
   ))}
+  {s.truck === "queue" && (
+    <g transform={`translate(${queueLorryX} ${roadY(queueLorryX)}) rotate(${angleAt(queueLorryX)})`}>
+      <g transform="translate(0 5) scale(1.35)"><Lorry chains={s.chains} lit={lit} /></g>
+    </g>
+  )}
   <g class="traffic">
     {movers.map((m) => (
       <g>
         <g transform={m.back ? "translate(0 -1) scale(-1.35 1.35)" : "translate(0 5) scale(1.35)"}>
-          {m.plow ? (
+          {m.lorry ? <Lorry chains={s.chains} lit={lit} /> : m.plow ? (
             <>
               <rect x="-15" y="-13" width="23" height="10" rx="1.5" fill="#f59f00" />
               <rect x="7" y="-16" width="10" height="13" rx="2" fill="#e8590c" />
@@ -260,6 +276,13 @@ const poles = tunnel ? [] : Array.from({ length: 12 }, (_, i) => 60 + i * 108).f
           <animateMotion dur={`${CYCLE}s`} repeatCount="indefinite" rotate="auto" calcMode="linear" keyPoints={c.keyPoints} keyTimes={c.keyTimes}><mpath href="#rs-road" /></animateMotion>
         </g>
       ))}
+    </g>
+  )}
+  {/* In front of the road, so drawn after the traffic. */}
+  {s.truck === "wait" && (
+    <g transform={`translate(${layByX} ${roadY(layByX) + 17})`}>
+      <ellipse cx="-22" cy="4" rx="46" ry="6" fill={bankIn} />
+      <g transform="scale(1.35)"><Lorry chains={s.chains} lit={lit} hazard /></g>
     </g>
   )}
   {tunnel && (
