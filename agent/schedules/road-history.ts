@@ -23,6 +23,13 @@ export default defineSchedule({
         } catch (err) {
           await report(err, "road-history");
         }
+        // Keep the DATEX messages we just read as the last good copy, for when DATEX doesn't answer (agent/lib/datex.ts).
+        try {
+          const { getMessages, saveLastGoodMessages } = await import("../lib/datex");
+          if (await saveLastGoodMessages(await getMessages())) console.log("datex: saved the last good copy");
+        } catch (err) {
+          await report(err, "datex-last-good");
+        }
         // Spot checks on the same read: does vegmcp agree with Vegvesen? See agent/lib/spot-check.ts.
         const { runSpotChecks, reportFindings, reportRun } = await import("../lib/spot-check");
         const started = Date.now();

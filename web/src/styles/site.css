@@ -272,3 +272,4 @@ footer p:last-child { margin-bottom: 0; }
 .btn.fav [data-icon] { font-size: 20px; line-height: 1; }
 .btn.fav[aria-pressed=true] [data-icon] { color: #ffd43b; }
 .fav-note { font-size: 15px; text-wrap: pretty; }
+.sub.stale { color: var(--ink); }

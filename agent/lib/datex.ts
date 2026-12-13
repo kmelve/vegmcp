@@ -28,7 +28,7 @@ export interface Snapshot {
   /** Set when the temporary vegvesen.no pilot source is used. */
   web?: { passes: WebPass[]; tunnels?: WebTunnel[]; tunnelsFetchedAt?: number };
   /** Set when messages come from DATEX while passes and tunnels still come from the pilot. */
-  datex?: { fetchedAt: number } | { error: string };
+  datex?: { fetchedAt: number } | { error: string; lastGoodAt?: number };
   /**
    * Set when pass status comes from the DATEX 3.6 mountain pass feed: when it was read,
    * how many passes it gave and how many still came from the pilot. An error means the
@@ -162,6 +162,73 @@ export async function loadSitePasses(): Promise<{ passes: NonNullable<Snapshot["
 }
 
 let datexCache: { at: number; messages: RoadMessage[] } | undefined;
+/** When datexCache's messages were really read; datexCache.at is when they were stored. */
+let datexReadAt = 0;
+
+/** Where the last good DATEX messages are kept, so a fresh instance can fall back to them. */
+export const LAST_GOOD_PATH = "datex/messages.json";
+/** The oldest copy we answer from when DATEX doesn't answer. Older than this, we say we have none. */
+export const LAST_GOOD_MAX_MS = 6 * 3_600_000;
+/** How long a fallback read from Blob may take before we give up on it. */
+const LAST_GOOD_READ_MS = 3_000;
+
+interface LastGood {
+  fetchedAt: number;
+  messages: RoadMessage[];
+}
+
+/**
+ * The newest DATEX messages we read without error and under LAST_GOOD_MAX_MS old: this
+ * instance's own copy, or else the copy the 15-minute schedule keeps in Blob. Null when
+ * neither is fresh enough or Blob doesn't answer in time.
+ */
+export async function lastGoodMessages(now = Date.now()): Promise<LastGood | null> {
+  if (datexCache && now - datexReadAt < LAST_GOOD_MAX_MS) return { fetchedAt: datexReadAt, messages: datexCache.messages };
+  if (!process.env.BLOB_READ_WRITE_TOKEN) return null;
+  try {
+    const { get } = await import("@vercel/blob");
+    const read = (async () => {
+      const res = await get(LAST_GOOD_PATH, { access: "private", useCache: false });
+      return res ? (JSON.parse(await new Response(res.stream).text()) as LastGood) : null;
+    })();
+    const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), LAST_GOOD_READ_MS).unref?.());
+    const copy = await Promise.race([read, timeout]);
+    if (!copy || !Array.isArray(copy.messages) || now - copy.fetchedAt >= LAST_GOOD_MAX_MS) return null;
+    return copy;
+  } catch (e) {
+    console.error(`Last good DATEX copy unavailable: ${failureReason(e)}`);
+    return null;
+  }
+}
+
+/**
+ * Keeps the snapshot's DATEX messages in Blob as the last good copy, when they were read just
+ * now without error. Run by the 15-minute schedule (agent/schedules/road-history.ts).
+ */
+export async function saveLastGoodMessages(snap: Snapshot): Promise<boolean> {
+  if (!process.env.BLOB_READ_WRITE_TOKEN || snap.demo || !snap.datex || !("fetchedAt" in snap.datex)) return false;
+  const { put } = await import("@vercel/blob");
+  const copy: LastGood = { fetchedAt: snap.datex.fetchedAt, messages: snap.messages };
+  await put(LAST_GOOD_PATH, JSON.stringify(copy), {
+    access: "private",
+    allowOverwrite: true,
+    addRandomSuffix: false,
+    contentType: "application/json",
+    cacheControlMaxAge: 60,
+  });
+  return true;
+}
+
+/**
+ * When DATEX fails: the last good messages and when they were read, or the bare error.
+ * The error stays in the snapshot either way, so callers can say the feed didn't answer.
+ */
+async function datexFallback(error: string): Promise<{ datex: { error: string; lastGoodAt?: number }; messages?: RoadMessage[] }> {
+  const copy = await lastGoodMessages();
+  if (!copy) return { datex: { error } };
+  console.error(`Answering from the DATEX copy read at ${new Date(copy.fetchedAt).toISOString()}`);
+  return { datex: { error, lastGoodAt: copy.fetchedAt }, messages: copy.messages };
+}
 let datexInflight: Promise<RoadMessage[]> | undefined;
 
 /** DATEX 3.1 traffic messages, cached for TTL_MS. */
@@ -171,8 +238,9 @@ async function datexMessages(signal?: AbortSignal): Promise<{ at: number; messag
       .then((s) => s.messages)
       .finally(() => (datexInflight = undefined));
     datexCache = { messages: await datexInflight, at: Date.now() };
+    datexReadAt = datexCache.at;
   }
-  return datexCache;
+  return { at: datexReadAt, messages: datexCache.messages };
 }
 
 /** Our own error text (HTTP status, timeout or parse error), never the credentials. */
@@ -190,7 +258,8 @@ async function loadHybrid(signal?: AbortSignal): Promise<Snapshot> {
     // Keep answering from the pilot when DATEX is down or refuses the credentials.
     const reason = failureReason(e);
     console.error(`DATEX read failed: ${reason}`);
-    return { ...pilot, datex: { error: reason } };
+    const fb = await datexFallback(reason);
+    return { ...pilot, ...(fb.messages ? { messages: fb.messages } : {}), datex: fb.datex };
   }
 }
 
@@ -221,16 +290,18 @@ async function loadDatexPasses(signal?: AbortSignal): Promise<Snapshot> {
       console.error(`Pilot snapshot unavailable: ${failureReason(e)}`);
       return undefined;
     }),
-    datexMessages(signal).catch((e: unknown) => ({ error: failureReason(e) })),
+    datexMessages(signal).catch((e: unknown) => datexFallback(failureReason(e))),
   ]);
-  const datex = "error" in messages ? { error: messages.error } : { fetchedAt: messages.at };
-  const msgs = "error" in messages ? (pilot?.messages ?? []) : messages.messages;
+  const datex = "datex" in messages ? messages.datex : { fetchedAt: messages.at };
+  // DATEX's own messages, fresh or the last good copy; the pilot's pass list only when we have neither.
+  const datexMsgs: RoadMessage[] | undefined = messages.messages;
+  const msgs = datexMsgs ?? pilot?.messages ?? [];
   try {
     const { toDatexPassRows } = await import("./mountain-pass-datex");
     const { toWebPasses } = await import("./web-source");
     const feed = await datexPassFeed(signal);
     // The 3.1 messages give each closed pass its Norwegian explanation and tell winter closures apart.
-    const rows = toDatexPassRows(feed.data, feed.locations, "error" in messages ? [] : messages.messages);
+    const rows = toDatexPassRows(feed.data, feed.locations, datexMsgs ?? []);
     const fromFeed = new Set(rows.map((r) => r.id));
     const pilotOnly = (pilot?.web?.passes ?? []).filter((p) => !fromFeed.has(p.id));
     const passes = [...toWebPasses(rows).map(withForecastEffect), ...pilotOnly];
@@ -301,6 +372,7 @@ export async function getMessages(signal?: AbortSignal): Promise<Snapshot> {
 export function resetCache() {
   cache = undefined;
   datexCache = undefined;
+  datexReadAt = 0;
   passLocations = undefined;
   passData = undefined;
   pilotLoadedAt = 0;
@@ -315,5 +387,6 @@ export function setCacheForTests(snap: Snapshot) {
 export function ageCacheForTests(ms: number) {
   pilotLoadedAt -= ms;
   if (datexCache) datexCache.at -= ms;
+  datexReadAt -= ms;
   if (passData) passData.at -= ms;
 }

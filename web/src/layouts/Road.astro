@@ -66,6 +66,9 @@ const description = item ? r.description(item.name, item.road) : r.listLead[kind
 const pageUrl = new URL(path, Astro.site).toString();
 const ogImage = new URL(`/og-${lang}.png`, Astro.site).toString();
 const text = latestText(events);
+// The history job runs every 15 minutes; past 35 minutes without a new read, Vegvesen (or our read of it) is down.
+const STALE_MS = 35 * 60_000;
+const stale = !!item && Date.now() - Date.parse(item.seenAt) > STALE_MS;
 const eventLabel = (e: RoadEvent) =>
   e.event === "status_changed" ? `${label(e.fromState ?? "unknown")} → ${label(e.toState)}` : `${r.events[e.event]}: ${label(e.toState)}`;
 const jsonLd = item && {
@@ -209,6 +212,7 @@ const jsonLd = item && {
             </section>
           )}
           <p class="sub">{r.checked} {osloTime(item.seenAt, lang)}</p>
+          {stale && <p class="sub stale" role="status" set:html={linkify(r.stale(osloTime(item.seenAt, lang)))} />}
           <section class="ask-road">
             <h2>{r.askH}</h2>
             <p class="sub">{r.ask}</p>
