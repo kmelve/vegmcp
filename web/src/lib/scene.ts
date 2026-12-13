@@ -39,7 +39,15 @@ export interface Scene {
   sunAlt: number;
   /** A sun (sun up) or a moon (night) when the sky is mostly clear. */
   lamp: "sun" | "moon" | null;
+  /** A lorry: drives with the traffic, waits at the end of the queue at a barrier, or stands in a
+   *  lay-by with its hazard lights on when the pass is closed to heavy vehicles but open to cars. */
+  truck: "drive" | "queue" | "wait" | "none";
+  /** Snow chains on the lorry's wheels: a pass with snow on the ground. */
+  chains: boolean;
 }
+
+/** Vegvesen's status for heavy vehicles that keeps lorries off a pass open to cars. */
+const HEAVY_CLOSED = "Stengt";
 
 const TRAFFIC: Record<string, Traffic> = {
   open: "flowing",
@@ -51,8 +59,9 @@ const TRAFFIC: Record<string, Traffic> = {
 };
 
 /** The scene for a pass or tunnel in a given state and weather. month is 1 to 12, in Oslo.
- *  sunAlt is the sun's height over the place now (lib/sun.ts); without it MET's night symbol decides. */
-export function sceneFor(kind: "pass" | "tunnel", state: string, w: Weather | null, month: number, sunAlt: number | null = null): Scene {
+ *  sunAlt is the sun's height over the place now (lib/sun.ts); without it MET's night symbol decides.
+ *  heavy is Vegvesen's status for heavy vehicles when it differs from the pass's own, in Norwegian. */
+export function sceneFor(kind: "pass" | "tunnel", state: string, w: Weather | null, month: number, sunAlt: number | null = null, heavy: string | null = null): Scene {
   const traffic = TRAFFIC[state] ?? "none";
   const precip: Precip = w && (w.sky === "snow" || w.sky === "rain" || w.sky === "sleet") ? w.sky : "none";
   const mm = w?.precipMm ?? 0;
@@ -68,12 +77,15 @@ export function sceneFor(kind: "pass" | "tunnel", state: string, w: Weather | nu
         : 2;
   const alt = sunAlt ?? (w?.dark ? -12 : 20);
   const light = lightOf(alt);
+  const moving = traffic === "flowing" || traffic === "slow" || traffic === "convoy";
+  const truck: Scene["truck"] = moving ? (heavy === HEAVY_CLOSED ? "wait" : "drive") : traffic === "stopped" ? "queue" : "none";
+  const snowyGround = state === "winter_closed" || precip === "snow" || precip === "sleet" || (kind === "pass" ? cold || winter : cold);
   return {
     traffic,
     barrier: state === "closed" || state === "winter_closed" || state === "intermittent_closures",
     warning: state === "caution",
     roadBuried: state === "winter_closed" && kind === "pass",
-    snowyGround: state === "winter_closed" || precip === "snow" || precip === "sleet" || (kind === "pass" ? cold || winter : cold),
+    snowyGround,
     precip,
     intensity,
     wind: Math.min(25, Math.max(0, w?.windMs ?? 3)),
@@ -84,6 +96,8 @@ export function sceneFor(kind: "pass" | "tunnel", state: string, w: Weather | nu
     dark: light === "night",
     sunAlt: alt,
     lamp: clouds < 2 && w ? (light === "day" ? "sun" : light === "night" ? "moon" : null) : null,
+    truck,
+    chains: kind === "pass" && snowyGround && truck !== "none",
   };
 }
 

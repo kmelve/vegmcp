@@ -68,7 +68,8 @@ const heroTime = atHour ? new Date(Date.parse(atHour.time) + 30 * 60_000) : new 
 const heroWeather = atHour ? weatherOfHour(atHour) : weather;
 const heroMonth = atHour ? Number(heroTime.toLocaleString("en-GB", { month: "numeric", timeZone: "Europe/Oslo" })) : month;
 const sunAlt = sunElevation(place.lat, place.lon, heroTime);
-const scene = sceneFor(kind, item ? nowState : "open", heroWeather, heroMonth, sunAlt);
+// Vegvesen's status for heavy vehicles is for now, so an hour picked from the forecast leaves it out.
+const scene = sceneFor(kind, item ? nowState : "open", heroWeather, heroMonth, sunAlt, atHour ? null : heavy?.status ?? null);
 const hourHref = (iso: string) => `${path}?${AT_PARAM[lang]}=${hourKey(iso)}#top`;
 const c = r.cross;
 const events: RoadEvent[] = found?.events ?? [];

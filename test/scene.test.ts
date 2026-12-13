@@ -73,6 +73,25 @@ test("sceneFor: status drives the road, weather the sky", () => {
   assert.equal(sc.sceneFor("pass", "mystery", null, 3).traffic, "none");
 });
 
+test("sceneFor: a lorry drives, queues or waits in a lay-by, with chains on a snowy pass", () => {
+  const clear = { sky: "clear", dark: false, thunder: false, tempC: 12, windMs: 2, precipMm: 0, symbol: "clearsky_day", at: "" } as const;
+  const winter = sc.sceneFor("pass", "open", null, 1);
+  assert.deepEqual([winter.truck, winter.chains], ["drive", true]);
+  const summer = sc.sceneFor("pass", "open", clear, 7);
+  assert.deepEqual([summer.truck, summer.chains], ["drive", false]);
+  assert.equal(sc.sceneFor("pass", "convoy", null, 2).truck, "drive");
+  assert.equal(sc.sceneFor("pass", "closed", null, 2).truck, "queue");
+  // Closed to heavy vehicles while open to cars: the lorry waits by the road.
+  const heavyClosed = sc.sceneFor("pass", "open", null, 2, null, "Stengt");
+  assert.deepEqual([heavyClosed.traffic, heavyClosed.truck, heavyClosed.chains], ["flowing", "wait", true]);
+  assert.equal(sc.sceneFor("pass", "open", null, 2, null, "Kolonnekjøring").truck, "drive");
+  // No lorry on a road nobody drives, or at a light that lets cars through in turns.
+  assert.deepEqual([sc.sceneFor("pass", "winter_closed", null, 1).truck, sc.sceneFor("pass", "winter_closed", null, 1).chains], ["none", false]);
+  assert.equal(sc.sceneFor("pass", "intermittent_closures", null, 12).truck, "none");
+  // Chains are for passes: a tunnel's lorry drives without them.
+  assert.deepEqual([sc.sceneFor("tunnel", "open", null, 1).truck, sc.sceneFor("tunnel", "open", null, 1).chains], ["drive", false]);
+});
+
 test("parseItem finds the pass or tunnel and its coordinates", () => {
   const body = JSON.stringify({ jsonrpc: "2.0", id: 1, result: { structuredContent: { passes: [
     { name: "Sognefjellet (Fv55)", road: "Fv55", state: "winter_closed", lat: 61.56, lon: 7.99 },

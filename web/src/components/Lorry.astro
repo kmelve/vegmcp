@@ -1,0 +1,31 @@
+---
+// A lorry for the road scene (components/RoadScene.astro): a cab and a box trailer, nose to the
+// right, wheels on y = -3 like the cars, drawn at 1:1 and scaled by the scene. On a snowy pass the
+// wheels wear snow chains; after dark it has headlights; parked in a lay-by its hazard lights blink.
+interface Props { chains: boolean; lit: boolean; hazard?: boolean }
+const { chains, lit, hazard = false } = Astro.props;
+const wheels = [-31, -24.5, -1.5, 8];
+---
+<g class="lorry">
+  {lit && !hazard && <ellipse cx="27" cy="-8" rx="15" ry="4.2" fill="url(#rs-beam)" />}
+  <rect x="-36" y="-6.2" width="48" height="2.6" fill="#343a40" />
+  <rect x="-36" y="-21" width="32" height="15" rx="1" fill="#e9ecef" stroke="#adb5bd" stroke-width=".5" />
+  <rect x="-36" y="-12" width="32" height="2.2" fill="#1c7ed6" />
+  <path d="M-2.5 -5 L-2.5 -19.5 L7 -19.5 L12.5 -12 L12.5 -5 Z" fill="#c92a2a" />
+  <path d="M1.5 -18.3 L6.4 -18.3 L10.8 -12.6 L1.5 -12.6 Z" fill="#d0ebff" opacity=".9" />
+  <rect x="11" y="-9" width="1.8" height="1.8" fill="#fff3bf" />
+  {(lit || hazard) && <rect x="-36.6" y="-8.6" width="1.6" height="1.8" fill="#ff6b6b" />}
+  {hazard && (
+    <g fill="#ff922b">
+      <rect x="11.2" y="-11.6" width="1.6" height="1.6" />
+      <rect x="-36.6" y="-11.2" width="1.6" height="1.6" />
+      <animate attributeName="opacity" values="1;1;.1;.1" keyTimes="0;.5;.5;1" dur="1.2s" repeatCount="indefinite" />
+    </g>
+  )}
+  {wheels.map((x) => (
+    <g>
+      <circle cx={x} cy="-3" r="2.9" fill="#212529" />
+      {chains && <circle cx={x} cy="-3" r="2.75" fill="none" stroke="#ced4da" stroke-width=".9" stroke-dasharray="1.1 .9" />}
+    </g>
+  ))}
+</g>
