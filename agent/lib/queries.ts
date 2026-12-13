@@ -48,6 +48,33 @@ const out = (m: RoadMessage): MessageOut => ({
 });
 
 const datexOk = (snap: Snapshot) => !!snap.datex && "fetchedAt" in snap.datex;
+/** When DATEX didn't answer but we answer from its last good copy: when that copy was read. */
+const lastGoodAt = (snap: Snapshot) => (snap.datex && "error" in snap.datex ? snap.datex.lastGoodAt : undefined);
+
+/** DATEX's failure in plain words: a timeout, a refusal, or the HTTP status it answered with. */
+export function datexFailure(reason: string): string {
+  if (/timeout|timed out|aborted/i.test(reason)) return "didn't answer in time";
+  if (/refused the credentials/i.test(reason)) return "refused our login";
+  const http = /HTTP (\d{3})/.exec(reason);
+  if (http) return `answered with an error (HTTP ${http[1]})`;
+  return "couldn't be read";
+}
+
+/**
+ * What the answer covers when DATEX's traffic message feed fails, for the assistant to pass on:
+ * how old the copy is, or that only the pass list was read, and what may be missing either way.
+ */
+export function datexUnavailableNote(reason: string, lastGood: number | undefined, now = Date.now()): string {
+  const failed = `Statens vegvesen's full traffic message feed (DATEX) ${datexFailure(reason)} just now.`;
+  const missing = "accidents, vehicle recovery, obstacles, road works and other traffic messages";
+  const check = "For the newest, check https://www.vegvesen.no/trafikk/ or call 175.";
+  if (lastGood !== undefined) {
+    const minutes = Math.max(1, Math.round((now - lastGood) / 60_000));
+    const age = minutes < 90 ? `${minutes} minutes old` : `about ${Math.round(minutes / 60)} hours old`;
+    return `${failed} The messages here are the last copy we read from it, at ${fmtOsloTime(new Date(lastGood).toISOString())} Norwegian time (${age}). Messages about ${missing} published since then are missing, and some here may have ended. ${check}`;
+  }
+  return `${failed} We have no copy from the last 6 hours, so only the mountain pass list was read: it gives each pass's status and closures, but no messages about ${missing}. An empty answer here does not mean there are none. ${check}`;
+}
 const feedOk = (snap: Snapshot) => !!snap.passFeed && "fetchedAt" in snap.passFeed;
 
 function pilotNote(snap: Snapshot): string | undefined {
@@ -67,7 +94,7 @@ function sourceLine(snap: Snapshot): string {
     const pilotPart = snap.passFeed && "pilotPasses" in snap.passFeed && snap.passFeed.pilotPasses ? "Tunnels and some passes" : "Tunnels";
     return snap.web?.tunnels || pilotPart !== "Tunnels" ? `${ATTRIBUTION} ${pilotPart}: ${WEB_ATTRIBUTION}` : ATTRIBUTION;
   }
-  if (datexOk(snap)) return `${ATTRIBUTION} Passes and tunnels: ${WEB_ATTRIBUTION}`;
+  if (datexOk(snap) || lastGoodAt(snap) !== undefined) return `${ATTRIBUTION} Passes and tunnels: ${WEB_ATTRIBUTION}`;
   return snap.web ? WEB_ATTRIBUTION : ATTRIBUTION;
 }
 
@@ -82,7 +109,10 @@ const meta = (snap: Snapshot) => ({
   ...(snap.datex && "fetchedAt" in snap.datex ? { messagesFetchedAt: new Date(snap.datex.fetchedAt).toISOString() } : {}),
   ...(snap.datex && "error" in snap.datex
     ? {
-        datexUnavailable: "DATEX could not be read just now, so messages come from vegvesen.no's pass list.",
+        ...(snap.datex.lastGoodAt !== undefined
+          ? { messagesFetchedAt: new Date(snap.datex.lastGoodAt).toISOString(), messagesFromLastGoodCopy: true }
+          : {}),
+        datexUnavailable: datexUnavailableNote(snap.datex.error, snap.datex.lastGoodAt),
         datexReason: snap.datex.error,
       }
     : {}),

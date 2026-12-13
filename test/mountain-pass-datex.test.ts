@@ -225,3 +225,67 @@ test("answers from the last read while a new read of the feed runs", async (t) =
   const third = await datex.getMessages();
   assert.notEqual(third, first);
 });
+
+test("answers from the last good DATEX copy when the message feed fails, and says how old it is", async (t) => {
+  const env = { ...process.env };
+  t.after(() => {
+    process.env = env;
+    datex.resetCache();
+  });
+  process.env.DATEX_USERNAME = "test-user";
+  process.env.DATEX_PASSWORD = "test-password";
+  process.env.VEGMCP_PASS_SOURCE = "datex";
+  delete process.env.BLOB_READ_WRITE_TOKEN;
+  delete process.env.VEGMCP_SOURCE;
+  delete process.env.VEGMCP_DEMO;
+  datex.resetCache();
+  let down = false;
+  t.mock.method(globalThis, "fetch", async (url: string) => {
+    if (down && /GetSituation/.test(url)) return new Response("busy", { status: 503 });
+    const body = /GetMountainPassData/.test(url) ? DATA : /GetMountainPassLocations/.test(url) ? LOCATIONS : SITUATIONS;
+    return new Response(body, { status: 200, headers: { "content-type": "application/xml" } });
+  });
+  const good = await datex.getMessages();
+  assert.ok(good.messages.length > 0);
+  // 20 minutes later DATEX's message feed answers 503; the pass feed still works.
+  datex.ageCacheForTests(20 * 60_000);
+  down = true;
+  const snap = await datex.getMessages();
+  assert.deepEqual(snap.messages, good.messages, "the last good messages, not the pass list's");
+  assert.ok(snap.datex && "error" in snap.datex && snap.datex.lastGoodAt, "error kept, with the copy's time");
+  const r: any = await q.passStatus({});
+  assert.equal(r.messagesFromLastGoodCopy, true);
+  assert.match(r.datexUnavailable, /answered with an error \(HTTP 503\)/);
+  assert.match(r.datexUnavailable, /last copy we read from it, at .+ Norwegian time \(20 minutes old\)/);
+  assert.match(r.datexUnavailable, /vehicle recovery/);
+  assert.match(r.datexUnavailable, /https:\/\/www\.vegvesen\.no\/trafikk\//);
+  assert.match(r.source, /DATEX/);
+  // Seven hours on, the copy is too old to answer from: say only the pass list was read.
+  datex.ageCacheForTests(7 * 3_600_000);
+  const old: any = await q.passStatus({});
+  assert.equal(old.messagesFromLastGoodCopy, undefined);
+  assert.match(old.datexUnavailable, /no copy from the last 6 hours, so only the mountain pass list was read/);
+  assert.match(old.datexUnavailable, /An empty answer here does not mean there are none/);
+});
+
+test("names DATEX failures in plain words", () => {
+  assert.equal(q.datexFailure("TimeoutError: The operation was aborted due to timeout"), "didn't answer in time");
+  assert.equal(q.datexFailure("Error: DATEX refused the credentials (HTTP 401)."), "refused our login");
+  assert.equal(q.datexFailure("Error: DATEX request failed: HTTP 502 (text/html)"), "answered with an error (HTTP 502)");
+  assert.equal(q.datexFailure("TypeError: fetch failed (ECONNRESET)"), "couldn't be read");
+  const at = Date.parse("2026-12-13T11:00:00Z");
+  assert.match(q.datexUnavailableNote("TimeoutError: x", at, at + 150 * 60_000), /about 3 hours old/);
+});
+
+test("keeps no last good copy without Blob, or when DATEX failed", async () => {
+  const env = { ...process.env };
+  delete process.env.BLOB_READ_WRITE_TOKEN;
+  try {
+    assert.equal(await datex.saveLastGoodMessages({ fetchedAt: 1, messages: [], demo: false, datex: { fetchedAt: 1 } }), false);
+    process.env.BLOB_READ_WRITE_TOKEN = "test";
+    assert.equal(await datex.saveLastGoodMessages({ fetchedAt: 1, messages: [], demo: false, datex: { error: "x" } }), false);
+    assert.equal(await datex.saveLastGoodMessages({ fetchedAt: 1, messages: [], demo: true, datex: { fetchedAt: 1 } }), false);
+  } finally {
+    process.env = env;
+  }
+});
