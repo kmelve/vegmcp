@@ -9,6 +9,7 @@ import { loadWeather, type Weather } from "../lib/weather";
 import { sunElevation } from "../lib/sun";
 import { AT_PARAM, crossingFor, hourAt, hourKey, weatherOfHour, type Crossing } from "../lib/crossing";
 import RoadScene from "../components/RoadScene.astro";
+import AreaPicker from "../components/AreaPicker.astro";
 import SiteHeader from "../components/SiteHeader.astro";
 import { getItem, latestText, listItems, osloTime, startUnknown, ROAD_PATH, type Kind, type RoadEvent } from "../lib/roads";
 import { PRIVACY_PATH, privacy } from "../content/privacy";
@@ -118,6 +119,10 @@ const jsonLd = item && {
                   <p class="weather-now">{c.heroAt(atHour.time)} <a class="hero-back" href={path}>{c.heroBack}</a></p>
                 </>
               ) : weather && <p class="weather-now">{r.weather(item.name, weather)}</p>}
+              <p class="fav-row">
+                <button type="button" class="btn ghost fav" data-fav={`${kind}:${item.slug}`} data-on={r.near.favOn[kind]} data-off={r.near.favOff} aria-pressed="false"><span data-icon aria-hidden="true">☆</span> {r.near.fav}</button>
+                <span class="fav-note" data-fav-note aria-live="polite"></span>
+              </p>
             </>
           ) : (
             <>
@@ -232,14 +237,18 @@ const jsonLd = item && {
       )}
       {!slug && (
         list.length ? (
-          <ul class="board">
+          <>
+          <AreaPicker lang={lang} kind={kind} />
+          <ul class="board" data-near-list={kind} data-star-label={r.near.star}>
             {list.map((i) => (
-              <li>
+              <li data-lat={i.lat ?? undefined} data-lon={i.lon ?? undefined}>
+                <button type="button" class="star" aria-pressed="false" aria-label={r.near.star.replace("{name}", i.name)}><span aria-hidden="true">☆</span></button>
                 <span><a class="name" href={`${ROAD_PATH[lang][kind]}${i.slug}`}>{i.name}</a><span class={roadClass("road", i.road)}>{i.road}</span></span>
                 <span class={`state s-${stateOf(i.state)}`}>{label(i.state)}</span>
               </li>
             ))}
           </ul>
+          </>
         ) : <p>{r.empty}</p>
       )}
       <p><a class="btn primary back" href={home}>{r.home}</a></p>
@@ -251,6 +260,7 @@ const jsonLd = item && {
         <p>{t.madeBy} {AUTHOR.name} · <a href={AUTHOR.x} rel="me">X</a> · <a href={AUTHOR.linkedin} rel="me">LinkedIn</a></p>
       </div>
     </footer>
+    <script>import "../scripts/near";</script>
     <script is:inline define:vars={{ copied: t.copied }}>
       for (const btn of document.querySelectorAll("button.copy")) {
         const label = btn.textContent;

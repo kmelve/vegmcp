@@ -4,11 +4,12 @@ import type { About } from "./about";
 // The privacy policy, for people and for the app directories (Claude, ChatGPT) that ask for one.
 // Every claim here has to match the code: agent/lib/monitoring.ts (Sentry), agent/lib/webhooks.ts
 // (what a webhook subscription stores and when it's deleted), agent/lib/answer-cache.ts (60 s in
-// memory) and the analytics and font tags in web/src/layouts. Change this page in the same pull
+// memory), the analytics and font tags in web/src/layouts and web/src/scripts/near.ts (area and
+// favourites, kept in the browser). Change this page in the same pull
 // request as the code, and move UPDATED.
 
 export const PRIVACY_PATH: Record<Lang, string> = { nb: "/personvern/", en: "/en/privacy/" };
-const UPDATED = { nb: "11. desember 2026", en: "11 December 2026" };
+const UPDATED = { nb: "13. desember 2026", en: "13 December 2026" };
 const ISSUES = "https://github.com/kmelve/vegmcp/issues";
 
 export const privacy: Record<Lang, About> = {
@@ -60,6 +61,7 @@ export const privacy: Record<Lang, About> = {
         p: [
           "Nettsiden bruker [Vercel Web Analytics](https://vercel.com/docs/analytics/privacy-policy), som teller sidevisninger uten informasjonskapsler. Den får adressen til siden, hvor du kom fra, land og by, og hvilken nettleser, hvilket operativsystem og hvilken type enhet du bruker. Du kjennes igjen i høyst 24 timer, med en kode laget av forespørselen, ikke med informasjonskapsler.",
           "Skriften lastes fra Google Fonts, så Google ser IP-adressen din når siden lastes. Siden til hver fjellovergang og tunnel henter værvarsel fra Meteorologisk institutt for stedet, og de andre sidene for Oslo, ikke for deg. Sidene for fjelloverganger viser også når det passer å kjøre over, fra det samme varselet langs vegen.",
+          "Velger du et sted å sortere etter, eller stjernemerker fjelloverganger og tunneler, lagres valget i nettleseren din (localStorage), ikke hos oss. Velger du «Der jeg er nå», spør nettleseren deg først. Posisjonen rundes av til omtrent ti kilometer og blir værende på enheten din, og avstandene regnes ut der. For å sortere forsiden henter nettleseren en liste over hvor fjelloverganger og tunneler ligger, den samme for alle, uten noe om deg. Valgene forsvinner når du velger «Ikke sorter etter sted», fjerner stjernene eller sletter nettstedsdata for vegmcp.no.",
         ],
       },
       {
@@ -133,6 +135,7 @@ export const privacy: Record<Lang, About> = {
         p: [
           "The website uses [Vercel Web Analytics](https://vercel.com/docs/analytics/privacy-policy), which counts page views without cookies. It gets the page address, where you came from, your country and city, and your browser, operating system and kind of device. You're recognised for at most 24 hours, by a code made from the request, not by cookies.",
           "The fonts load from Google Fonts, so Google sees your IP address when the page loads. The page for each mountain pass and tunnel fetches a weather forecast from MET Norway for that place, and the other pages for Oslo, not for you. The mountain pass pages also show when to cross, from the same forecast along the road.",
+          "If you pick a place to sort by, or star mountain passes and tunnels, the choice is saved in your browser (localStorage), not with us. If you pick “Where I am now”, your browser asks you first. The location is rounded to about ten kilometres and stays on your device, and the distances are worked out there. To sort the front page, the browser fetches a list of where the passes and tunnels are, the same for everyone, with nothing about you. The choices go away when you pick “Don't sort by place”, remove the stars or clear the site data for vegmcp.no.",
         ],
       },
       {

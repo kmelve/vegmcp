@@ -250,3 +250,23 @@ footer p:last-child { margin-bottom: 0; }
 /* example prompts on pass and tunnel pages */
 .ask-road .prompts q { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; text-wrap: pretty; }
 .ask-road .add { margin-top: 16px; background: var(--sign); color: #fff; }
+
+/* your area and favourites (web/src/scripts/near.ts): a picker above the board and the lists,
+   a star at the start of each row, and a favourite button on pass and tunnel pages */
+:root { --star: light-dark(#a86f00, #ffd43b); }
+.area { display: grid; gap: var(--space-2); margin: var(--space-4) 0 0; max-width: 60ch; }
+.area label { font-weight: 800; font-size: 15px; }
+.area select { min-height: var(--tap); width: 100%; max-width: 22rem; padding: 0 var(--space-3); border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); font: inherit; font-size: 16px; }
+.area-note { margin: 0; color: var(--muted); font-size: 15px; text-wrap: pretty; }
+.board[data-near-list] li { grid-template-columns: var(--tap) minmax(0, 1fr) auto; column-gap: var(--space-2); }
+.board[data-near-list] li.empty { display: block; }
+.board[data-near-list] .text { grid-column: 2 / -1; }
+.board .star { align-self: center; width: var(--tap); height: var(--tap); margin: -8px 0 -8px -10px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--muted); font-size: 22px; line-height: 1; cursor: pointer; }
+.board .star[aria-pressed=true] { color: var(--star); }
+.board .star:focus-visible { outline: 2px solid var(--sign); outline-offset: -4px; }
+.board .km { margin-left: var(--space-2); color: var(--muted); font-weight: 600; font-size: 14px; white-space: nowrap; }
+.fav-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin: var(--space-4) 0 0; }
+.btn.fav { gap: var(--space-2); border: 0; font: inherit; font-weight: 800; cursor: pointer; }
+.btn.fav [data-icon] { font-size: 20px; line-height: 1; }
+.btn.fav[aria-pressed=true] [data-icon] { color: #ffd43b; }
+.fav-note { font-size: 15px; text-wrap: pretty; }

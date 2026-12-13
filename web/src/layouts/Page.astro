@@ -3,6 +3,7 @@ import Message from "../components/Message.astro";
 import { copy, REPO_URL, AUTHOR, PASS_NAMES, type Lang } from "../content/copy";
 import WebMcp from "../components/WebMcp.astro";
 import SiteHeader from "../components/SiteHeader.astro";
+import AreaPicker from "../components/AreaPicker.astro";
 import { loadBoard, publicOrigin, readTime, roadClass } from "../lib/board";
 import { about, ABOUT_PATH } from "../content/about";
 import { PRIVACY_PATH, privacy } from "../content/privacy";
@@ -265,6 +266,7 @@ const snowNear = flakes(55, 1.6, 2.8);
       if ("requestIdleCallback" in window) requestIdleCallback(go, { timeout: 1500 });
       else setTimeout(go, 300);
     </script>
+    <script>import "../scripts/near";</script>
 
     <main>
       <section class="band" id="now" aria-labelledby="now-h">
@@ -274,10 +276,12 @@ const snowNear = flakes(55, 1.6, 2.8);
             <p class="stamp" aria-live="polite"><span id="stamp">{board?.fetchedAt ? `${live ? t.board.read : t.board.saved} ${readTime(board.fetchedAt, lang)}` : ""}</span><span id="checking" hidden={live ? true : undefined}>{board?.fetchedAt ? " · " : ""}{t.board.checking}</span></p>
           </div>
           <p class="sub" style="margin-top:4px" set:html={linkify(t.board.lead)} />
-          <ul class="board" id="board" data-loaded={boardFrom}>
+          <AreaPicker lang={lang} kind="pass" />
+          <ul class="board" id="board" data-loaded={boardFrom} data-near-list="pass" data-places="/places.json" data-star-label={roadCopy[lang].near.star}>
             {board
               ? board.passes.map((p) => (
                   <li data-key={p.name}>
+                    <button type="button" class="star" aria-pressed="false" aria-label={roadCopy[lang].near.star.replace("{name}", p.name)}><span aria-hidden="true">☆</span></button>
                     <span><a class="name" href={`${ROAD_PATH[lang].pass}${slugify(p.name)}`}>{p.name}</a><span class={roadClass("road", p.road)}>{p.road}</span></span>
                     <span class={`state s-${stateOf(p.state)}`}>{t.board.states[stateOf(p.state)]}</span>
                     {p.text && stateOf(p.state) !== "open" && <Message class="text msg" text={p.text} />}
