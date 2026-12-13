@@ -20,7 +20,7 @@ import { NVDB_CLIENT, NVDB_CREDIT, roadRef } from "./nvdb";
 
 const BASE = process.env.NVDB_API_URL ?? "https://nvdbapiles.atlas.vegvesen.no";
 /** Bump when the way we measure changes, so stored copies are measured again. */
-export const PROFILE_VERSION = 1;
+export const PROFILE_VERSION = 2;
 const STORE_PREFIX = `profiles/v${PROFILE_VERSION}/`;
 /** Stored copies are measured again after this long; roads rarely change. */
 export const PROFILE_MAX_AGE_MS = 30 * 24 * 3_600_000;
@@ -30,6 +30,8 @@ const STEP_M = 20;
 const STEEP_WINDOW_M = 500;
 /** A pass's end must be this close to NVDB's road line, or we don't trust the match. */
 const MAX_END_GAP_KM = 2;
+/** Steeper than this over 500 m is a broken line, not a road. */
+const MAX_PLAUSIBLE_PCT = 15;
 const MEMORY_TTL_MS = 6 * 3_600_000;
 
 export const PROFILE_SOURCE = {
@@ -121,9 +123,9 @@ export function parseLine(wkt: string): Pt3[] {
   return out;
 }
 
-/** The road's main line in road order: one carriageway, no ramps or paths, as built. */
-export function roadLine(segments: Segment[]): Pt3[] {
-  const keep = segments.filter((s) => {
+/** The pieces NVDB returns that belong to the road itself: one carriageway, no ramps or paths, as built. */
+function mainRoad(segments: Segment[]): Segment[] {
+  return segments.filter((s) => {
     const ref = s.vegsystemreferanse;
     if (!s.geometri?.wkt || !ref?.strekning) return false;
     if (s.type && s.type !== "HOVED") return false;
@@ -133,33 +135,105 @@ export function roadLine(segments: Segment[]): Pt3[] {
     if (ref.strekning.trafikantgruppe && ref.strekning.trafikantgruppe !== "K") return false;
     return true;
   });
-  const key = (s: Segment) => {
-    const k = s.vegsystemreferanse!.strekning!;
-    return [k.strekning ?? 0, k.delstrekning ?? 0, k.fra_meter ?? 0];
+}
+
+/** Road ends closer than this are taken as joined, so a small gap in NVDB doesn't break the road. */
+const JOIN_M = 25;
+
+/**
+ * The road from the point nearest `start` to the point nearest `end`, following how NVDB's pieces
+ * actually join. NVDB numbers a road's stretches per county, so sorting by those numbers mixes up
+ * a pass that crosses a county line (Strynefjellet, Haukelifjell). Following the joins also leaves
+ * out side spurs and loops that carry the same road number. Empty when the two ends don't connect.
+ */
+export function roadLine(segments: Segment[], start: LatLon, end: LatLon): Pt3[] {
+  const edges = mainRoad(segments)
+    .map((s) => parseLine(s.geometri!.wkt!))
+    .filter((pts) => pts.length > 1);
+  if (!edges.length) return [];
+
+  // Nodes are the pieces' end points; ends within JOIN_M of each other become one node.
+  const nodePts: Pt3[] = [];
+  // A grid of cells a little larger than JOIN_M, so finding a nearby end looks at 9 cells, not every end.
+  const cells = new Map<string, number[]>();
+  const cellOf = (p: Pt3) => [Math.floor(p.lat / 0.0003), Math.floor(p.lon / 0.0006)];
+  const nodeOf = (p: Pt3): number => {
+    const [cy, cx] = cellOf(p);
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        for (const i of cells.get(`${cy + dy}:${cx + dx}`) ?? []) if (distanceKm(nodePts[i], p) * 1000 < JOIN_M) return i;
+      }
+    }
+    nodePts.push(p);
+    const key = `${cy}:${cx}`;
+    cells.set(key, [...(cells.get(key) ?? []), nodePts.length - 1]);
+    return nodePts.length - 1;
   };
-  keep.sort((a, b) => {
-    const [x, y] = [key(a), key(b)];
-    return x[0] - y[0] || x[1] - y[1] || x[2] - y[2];
+  const lengthM = (pts: Pt3[]) => pts.slice(1).reduce((sum, p, i) => sum + distanceKm(pts[i], p) * 1000, 0);
+  const graph = edges.map((pts) => ({ pts, a: nodeOf(pts[0]), b: nodeOf(pts[pts.length - 1]), len: lengthM(pts) }));
+  const touching: number[][] = nodePts.map(() => []);
+  graph.forEach((e, i) => {
+    touching[e.a].push(i);
+    touching[e.b].push(i);
   });
-  const parts = keep.map((s) => {
-    const pts = parseLine(s.geometri!.wkt!);
-    return s.vegsystemreferanse!.strekning!.retning === "MOT" ? pts.reverse() : pts;
-  }).filter((pts) => pts.length > 0);
-  // Face each part the way the road runs: its start should be nearest the line so far. That holds
-  // even where NVDB's direction field and the geometry disagree.
-  const gap = (a: Pt3, b: Pt3) => Math.hypot(a.lat - b.lat, (a.lon - b.lon) * 0.5);
-  if (parts.length > 1) {
-    const [p0, p1] = parts;
-    const end1 = [p1[0], p1[p1.length - 1]];
-    if (Math.min(...end1.map((q) => gap(p0[0], q))) < Math.min(...end1.map((q) => gap(p0[p0.length - 1], q)))) p0.reverse();
+
+  // The piece and point nearest each end of the pass.
+  const snap = (p: LatLon) => {
+    let best = { e: -1, i: 0, km: Infinity };
+    graph.forEach((e, ei) => e.pts.forEach((q, i) => {
+      const km = distanceKm(q, p);
+      if (km < best.km) best = { e: ei, i, km };
+    }));
+    return best;
+  };
+  const s = snap(start);
+  const t = snap(end);
+  if (s.e < 0 || t.e < 0) return [];
+  if (s.e === t.e) return graph[s.e].pts;
+
+  // Shortest way through the joins (Dijkstra; a few thousand pieces at most).
+  const dist = new Array<number>(nodePts.length).fill(Infinity);
+  const via = new Array<number>(nodePts.length).fill(-1);
+  const done = new Uint8Array(nodePts.length);
+  const se = graph[s.e];
+  const along = (pts: Pt3[], from: number, to: number) => lengthM(pts.slice(Math.min(from, to), Math.max(from, to) + 1));
+  dist[se.a] = along(se.pts, s.i, 0);
+  dist[se.b] = along(se.pts, s.i, se.pts.length - 1);
+  for (;;) {
+    let u = -1;
+    for (let i = 0; i < dist.length; i++) if (!done[i] && dist[i] < Infinity && (u < 0 || dist[i] < dist[u])) u = i;
+    if (u < 0) break;
+    done[u] = 1;
+    for (const ei of touching[u]) {
+      if (ei === s.e) continue;
+      const e = graph[ei];
+      const v = e.a === u ? e.b : e.a;
+      if (dist[u] + e.len < dist[v]) {
+        dist[v] = dist[u] + e.len;
+        via[v] = ei;
+      }
+    }
   }
+  const te = graph[t.e];
+  const endCost = (node: number, idx: number) => dist[node] + along(te.pts, idx, t.i);
+  const toNode = endCost(te.a, 0) <= endCost(te.b, te.pts.length - 1) ? te.a : te.b;
+  if (dist[toNode] === Infinity) return [];
+
+  // Walk back from the end piece to the start piece, then lay the pieces out start to end.
+  const chain: Pt3[][] = [toNode === te.a ? te.pts : [...te.pts].reverse()];
+  let node = toNode;
+  while (via[node] >= 0) {
+    const e = graph[via[node]];
+    chain.push(e.b === node ? e.pts : [...e.pts].reverse());
+    node = e.a === node ? e.b : e.a;
+  }
+  chain.push(node === se.b ? se.pts : [...se.pts].reverse());
+  chain.reverse();
   const line: Pt3[] = [];
-  for (let pts of parts) {
-    const last = line[line.length - 1];
-    if (last && gap(last, pts[pts.length - 1]) < gap(last, pts[0])) pts = [...pts].reverse();
+  for (const pts of chain) {
     for (const p of pts) {
       const last = line[line.length - 1];
-      if (last && last.lat === p.lat && last.lon === p.lon) continue;
+      if (last && distanceKm(last, p) * 1000 < 0.5) continue;
       line.push(p);
     }
   }
@@ -322,6 +396,8 @@ export function measureProfile(passId: string, road: string, line: Pt3[], start:
   };
   const up = steepest(0, hi, 1);
   const down = steepest(n - 1, hi, -1);
+  // No public road in Norway climbs this steeply over 500 m; a figure like this means the line is wrong.
+  if (Math.max(up.pct, down.pct) > MAX_PLAUSIBLE_PCT) return null;
   const startSide = sideOf(steps[0], steps[n - 1]);
   const endSide = sideOf(steps[n - 1], steps[0]);
   const side = (from: Side, climb: number, overM: number, st: { pct: number; at: number }, atFromEndM: number): ClimbSide => ({
@@ -440,8 +516,10 @@ export async function measurePass(passId: string, road: string, points: LatLon[]
   const ref = roadRef(road);
   const bbox = profileBbox(points);
   if (!ref || !bbox) return null;
-  const line = roadLine(await fetchSegments(ref, bbox, fetcher, timeoutMs));
-  return measureProfile(passId, road, line, points[0], points[points.length - 1], now);
+  const start = points[0];
+  const end = points[points.length - 1];
+  const line = roadLine(await fetchSegments(ref, bbox, fetcher, timeoutMs), start, end);
+  return measureProfile(passId, road, line, start, end, now);
 }
 
 /**

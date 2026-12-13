@@ -59,3 +59,40 @@ export function segments(scale = 1) {
   segs.push({ ...stray, type: "HOVED", topologinivå: "Kjørebane", vegsystemreferanse: { strekning: { strekning: 1, delstrekning: 1, fra_meter: 10 } } } as never);
   return segs.reverse();
 }
+
+/**
+ * The same road split across two counties, the way NVDB numbers it: each county counts its own
+ * stretches from 1, so sorting by number puts the east half first. Also a dead-end spur and a
+ * rest-area loop off the road that carry the same road number.
+ */
+export function countySegments(scale = 1) {
+  const pts = madeUpRoad(scale);
+  const segs = [];
+  const half = Math.floor(pts.length / 2);
+  for (let i = 0, m = 0; i < pts.length - 1; i += 40, m++) {
+    const part = pts.slice(i, Math.min(pts.length, i + 41));
+    const west = i < half;
+    segs.push({
+      type: "HOVED",
+      topologinivå: "Vegtrase",
+      geometri: { wkt: wkt(part) },
+      vegsystemreferanse: { vegsystem: { fase: "V" }, strekning: { strekning: west ? 15 : 1, delstrekning: 1, arm: false, trafikantgruppe: "K", retning: "MED", fra_meter: (west ? m : m - 100) * 1000 } },
+    });
+  }
+  const road = (geo: { x: number; y: number; z: number }[], fra: number) => ({
+    type: "HOVED",
+    topologinivå: "Vegtrase",
+    geometri: { wkt: wkt(geo) },
+    vegsystemreferanse: { vegsystem: { fase: "V" }, strekning: { strekning: 15, delstrekning: 1, arm: false, trafikantgruppe: "K", retning: "MED", fra_meter: fra } },
+  });
+  // A 2 km dead end north from 1.5 km in, down to 200 m.
+  const at = pts.find((p) => p.x === 1500 && p.y === 0)!;
+  const spur = Array.from({ length: 81 }, (_, k) => ({ x: 1500, y: k * 25, z: at.z - (at.z - 200) * (k / 80) }));
+  segs.push(road(spur, 1500));
+  // A rest-area loop that leaves the road at 2.0 km and joins it again at 2.5 km.
+  const a = pts.find((p) => p.x === 2000 && p.y === 0)!;
+  const b = pts.find((p) => p.x === 2500 && p.y === 0)!;
+  const loop = [a, { x: 2000, y: -60, z: a.z }, { x: 2500, y: -60, z: b.z }, b];
+  segs.push(road(loop, 2000));
+  return segs;
+}

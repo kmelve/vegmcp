@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { madeUpRoad, segments, toLatLon } from "./profile-fixture";
+import { countySegments, madeUpRoad, segments, toLatLon } from "./profile-fixture";
 
 const { parseLine, roadLine, measureProfile, measurePass, profileBbox, vegnettUrl, loadProfile, resetProfileCache } = await import("../agent/lib/profile");
 
@@ -12,8 +12,14 @@ test("parseLine reads NVDB's latitude-first points", () => {
   assert.equal(parseLine("POINT EMPTY").length, 0);
 });
 
-test("roadLine keeps the main road in road order and turns segments stored against the metering", () => {
-  const line = roadLine(segments());
+const ends = () => {
+  const all = madeUpRoad();
+  return { start: toLatLon(all[0]), end: toLatLon(all[all.length - 1]) };
+};
+
+test("roadLine follows how the pieces join and turns segments stored against the metering", () => {
+  const { start, end } = ends();
+  const line = roadLine(segments(), start, end);
   const all = madeUpRoad();
   assert.ok(Math.abs(line.length - all.length) <= 1, `${line.length} vs ${all.length}`);
   assert.ok(line.every((p) => p.z < 800), "the ramp, path and other level are left out");
@@ -25,7 +31,7 @@ test("measureProfile finds the top, the climbs from each end, the steepest stret
   const all = madeUpRoad();
   const start = toLatLon(all[0]);
   const end = toLatLon(all[all.length - 1]);
-  const p = measureProfile("madeup", "Rv15", roadLine(segments()), start, end, new Date("2026-12-13T12:00:00Z"))!;
+  const p = measureProfile("madeup", "Rv15", roadLine(segments(), start, end), start, end, new Date("2026-12-13T12:00:00Z"))!;
   assert.ok(p);
   assert.equal(p.hairpins, 3);
   assert.equal(p.startSide, "west");
@@ -54,7 +60,7 @@ test("measureProfile follows the pass's direction and refuses ends far from the 
   const all = madeUpRoad();
   const start = toLatLon(all[0]);
   const end = toLatLon(all[all.length - 1]);
-  const line = roadLine(segments());
+  const line = roadLine(segments(), start, end);
   const back = measureProfile("madeup", "Rv15", line, end, start)!;
   assert.equal(back.startSide, "east");
   assert.equal(back.sides[0].from, "east");
@@ -101,4 +107,23 @@ test("measurePass asks NVDB with an X-Client header, follows pages, and loadProf
   resetProfileCache();
   assert.equal(await loadProfile("madeup", "Rv15", points, { live: true, fetcher: down }), null);
   assert.equal(await loadProfile("madeup", "Rv15", [points[0]], { live: true, fetcher }), null, "one point is not a stretch");
+});
+
+test("roadLine keeps a pass that crosses a county line in order and leaves out spurs and loops", () => {
+  const { start, end } = ends();
+  const line = roadLine(countySegments(), start, end);
+  const all = madeUpRoad();
+  assert.ok(Math.abs(line.length - all.length) <= 1, `${line.length} vs ${all.length}`);
+  for (let i = 1; i < line.length; i++) assert.ok(Math.abs(line[i].z - line[i - 1].z) < 15, `no jump at ${i}`);
+  const p = measureProfile("madeup", "Rv15", line, start, end)!;
+  assert.ok(Math.abs(p.lengthKm - 10.8) < 0.3, `length ${p.lengthKm}`);
+  assert.ok(Math.abs(p.lowestM - 300) <= 2, `lowest ${p.lowestM}`);
+  assert.equal(p.hairpins, 3);
+  assert.ok(p.windingRatio < 1.2);
+});
+
+test("roadLine gives nothing when the two ends don't connect", () => {
+  const { start, end } = ends();
+  const segs = segments().filter((_, i, all) => i !== Math.floor(all.length / 2));
+  assert.equal(roadLine(segs, start, end).length, 0);
 });
