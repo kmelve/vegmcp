@@ -1,0 +1,23 @@
+---
+// The wheels under every vehicle in the hero scenes (components/Vehicle.astro): a dark tyre on the
+// road line (y = 0), a light rim and a dark hub, so even small on a wide screen they read as
+// wheels and not as a row of rings. Three spokes on the rim show that a wheel turns: spin is the
+// seconds one turn takes (components/RoadScene.astro works it out from the speed); without it the
+// wheel holds still. With reduced motion the page pauses the whole scene, wheels included.
+// chained: the x of the wheels that wear snow chains, drawn as a light dashed ring on the tyre.
+// axle: the height of the wheel centres, -r (standing on y = 0) unless the vehicle says otherwise.
+interface Props { xs: number[]; r?: number; axle?: number; spin?: number; chained?: number[] }
+const { xs, r = 3.2, axle = -r, spin, chained = [] } = Astro.props;
+const rim = r * 0.56;
+const SPOKES = [90, 210, 330].map((a) => [Math.cos((a * Math.PI) / 180) * rim, Math.sin((a * Math.PI) / 180) * rim]);
+---
+{xs.map((x) => (
+  <g class="wheel">
+    <circle cx={x} cy={axle} r={r} fill="#16191c" />
+    <circle cx={x} cy={axle} r={rim} fill="#ced4da" />
+    {SPOKES.map(([dx, dy]) => <line x1={x} y1={axle} x2={x + dx} y2={axle + dy} stroke="#495057" stroke-width=".5" />)}
+    <circle cx={x} cy={axle} r={r * 0.2} fill="#343a40" />
+    {chained.includes(x) && <circle cx={x} cy={axle} r={r - 0.2} fill="none" stroke="#e9ecef" stroke-width=".9" stroke-dasharray="1.1 .9" />}
+    {spin && <animateTransform attributeName="transform" type="rotate" from={`0 ${x} ${axle}`} to={`360 ${x} ${axle}`} dur={`${spin}s`} repeatCount="indefinite" />}
+  </g>
+))}

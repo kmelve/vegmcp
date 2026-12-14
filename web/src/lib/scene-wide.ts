@@ -28,16 +28,4 @@ export function tiledLine(points: readonly (readonly [number, number])[]): [numb
   return out;
 }
 
-/** A snow bank in front of where the road starts at the bottom left, so the cars drive out from
- *  behind it instead of appearing out of nothing on a wide screen. */
-export const START_BANK = "M-230 260 C -190 228, -110 212, -50 214 C 0 216, 40 234, 72 260 Z";
-/** A shoulder of hillside in front of where the road ends on the right; the road bends away behind it. */
-export const END_SHOULDER = `M1214 260 C 1232 226, 1262 196, 1322 186 C 1480 168, 1900 182, ${2 * W} 192 V${H} Z`;
-
-/** The road as drawn: the scene's road (which the traffic drives, from -20 to 1340) carried on at
- *  both ends, down out of the scene behind the snow bank and on behind the hillside, so a wide
- *  screen never shows where it stops. */
-export function drawnRoad(road: string): string {
-  if (!road.startsWith("M-20 252 ")) throw new Error("drawnRoad: the road must start at -20 252");
-  return `M-300 298 C -230 287, -160 271, -20 252 ${road.slice("M-20 252 ".length)} S 1520 236, 1660 224`;
-}
+// The road runs across all of it, not just the drawn canvas: lib/scene-road.ts.

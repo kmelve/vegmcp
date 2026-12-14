@@ -9,16 +9,17 @@
 //   lane-near  everything driving or standing in the near lane (queues at a barrier included)
 //   verge      a lorry parked in the lay-by on the near side
 //   near-side  the posts on the near side of the road
-//   foreground the barrier, the snow bank, the hillside and the tunnel mouth
+//   foreground the barrier and the tunnel mouth
 //
 // Every vehicle in a scene is a group with data-vehicle (what it is) and data-lane (far, near or
 // verge), inside the group with the matching data-layer. scripts/check-layout.mjs renders every
 // kind of scene (web/src/pages/dev/scenes.astro) and fails if a vehicle sits in another layer or
-// the layers come in another order; test/scene-layers.test.ts checks this file.
+// the layers come in another order, or a vehicle shows fewer wheels than lib/vehicles.ts gives it;
+// test/scene-layers.test.ts checks this file.
 export const LAYERS = ["far-side", "lane-far", "lane-near", "verge", "near-side", "foreground"] as const;
 export type Layer = (typeof LAYERS)[number];
 export type Lane = "far" | "near" | "verge";
-export const VEHICLES = ["car", "plow", "lorry", "road-train", "road-train-rear"] as const;
+export const VEHICLES = ["car", "plow", "lorry", "semi-trailer", "road-train", "road-train-rear"] as const;
 export type Vehicle = (typeof VEHICLES)[number];
 
 /** The layer a vehicle in this lane belongs in. */
