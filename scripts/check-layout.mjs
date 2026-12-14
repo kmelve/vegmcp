@@ -73,10 +73,11 @@ const SIGN_SLACK = 1.5; // device pixels, about the overshoot of a round figure 
 const NO_TEXT_BOX = ".sign { text-box: normal !important; padding-top: .25em !important; padding-bottom: .05em !important; }";
 
 // Runs in the page with a picture of one sign (a data URL of its border box, at the page's device
-// pixel ratio), its colours and how many device pixels to cut off each side to leave only the field
-// inside the band. Returns the space above and below the number in device pixels, and a row-by-row
-// sketch of the whole picture (b band, . field, # number) for the log.
-async function measureSign([url, { field, ink, band, cut }]) {
+// pixel ratio), its field and number colours, and how far in from each side (device pixels) the
+// straight part of the band starts. Finds the field's top and bottom edge in that column, then the
+// first and last rows with the number in them, and returns the space above and below the number in
+// device pixels, with the edges it found for the log.
+async function measureSign([url, { field, ink, side }]) {
   const img = new Image();
   img.src = url;
   await img.decode();
@@ -87,21 +88,17 @@ async function measureSign([url, { field, ink, band, cut }]) {
   g.drawImage(img, 0, 0);
   const px = g.getImageData(0, 0, w, h).data;
   const d = (i, k) => (px[i] - k[0]) ** 2 + (px[i + 1] - k[1]) ** 2 + (px[i + 2] - k[2]) ** 2;
-  const rows = [];
-  for (let y = 0; y < h; y++) {
-    let mark = ".";
-    for (let x = cut.left; x < w - cut.right; x++) {
-      const i = (y * w + x) * 4;
-      const near = [d(i, field), d(i, ink), d(i, band)];
-      const k = near.indexOf(Math.min(...near));
-      if (k === 1 && !(y < cut.top || y >= h - cut.bottom)) { mark = "#"; break; }
-      if (k === 2 && (y < cut.top || y >= h - cut.bottom)) mark = "b";
+  const isField = (x, y) => { const i = (y * w + x) * 4; return d(i, field) < d(i, ink); };
+  let top = 0, bottom = h - 1;
+  while (top < h && !isField(side, top)) top++;
+  while (bottom > top && !isField(side, bottom)) bottom--;
+  let first = -1, last = -1;
+  for (let y = top; y <= bottom; y++) {
+    for (let x = side + 1; x < w - side - 1; x++) {
+      if (!isField(x, y)) { if (first < 0) first = y; last = y; break; }
     }
-    rows.push(mark);
   }
-  const inside = rows.slice(cut.top, h - cut.bottom);
-  const first = inside.indexOf("#"), last = inside.lastIndexOf("#");
-  return { above: first, below: inside.length - 1 - last, found: first >= 0, sketch: rows.join("") };
+  return { above: first - top, below: bottom - last, found: first >= 0, sketch: `field ${top}-${bottom} of ${h}, number ${first}-${last}` };
 }
 
 // Runs in the page. Lists every visible h1 and h2 whose left edge is off the header's by more than 2 px.
@@ -421,13 +418,11 @@ try {
             problems.push(`${where}: its band is ${info.band.join("/")} px (top/right/bottom/left), not the same whole pixels all round`);
           if (info.trim && Math.abs(info.pad[0] - info.pad[1]) > 0.01)
             problems.push(`${where}: ${info.pad[0]} px padding above and ${info.pad[1]} px below`);
-          // Cut the band and one device pixel more off the top and bottom, and keep clear of the
-          // rounded corners at the sides, so only the field and the number are measured.
+          // Look for the field's edges in a column just past the rounded corners, where the band is straight.
           const dpr = 2;
           const side = Math.ceil((Math.max(info.radius, bl) + 1) * dpr);
-          const cut = { top: Math.round(bt * dpr) + 1, bottom: Math.round(bb * dpr) + 1, left: side, right: side };
           const shot = await el.screenshot({ animations: "disabled" });
-          const m = await page.evaluate(measureSign, ["data:image/png;base64," + shot.toString("base64"), { field: info.field, ink: info.ink, band: info.bandColour, cut }]);
+          const m = await page.evaluate(measureSign, ["data:image/png;base64," + shot.toString("base64"), { field: info.field, ink: info.ink, side }]);
           if (!m.found) { problems.push(`${where}: no number found inside it`); continue; }
           if (Math.abs(m.above - m.below) > SIGN_SLACK)
             problems.push(`${where}: ${m.above} device px above the number and ${m.below} below, so it is not in the middle (${m.sketch})`);
