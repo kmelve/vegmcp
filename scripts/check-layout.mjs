@@ -129,6 +129,11 @@ function inspectLayers([layers, layerOf, wheels]) {
       const whole = v.querySelector(".lorry") && !v.querySelector("animateMotion");
       const expect = (wheels[kind] ?? 0) + (whole ? wheels["semi-trailer"] : 0);
       if (n !== expect) problems.push(`${where}: a ${kind} shows ${n} wheels, not ${expect}`);
+      // A vehicle that drives turns its wheels; one that stands still holds them still.
+      const moving = !!v.querySelector(":scope > animateMotion");
+      const turning = [...v.querySelectorAll(".wheel")].filter((w) => w.querySelector("animateTransform")).length;
+      if (moving && turning !== n) problems.push(`${where}: a driving ${kind} turns ${turning} of its ${n} wheels`);
+      if (!moving && turning) problems.push(`${where}: a ${kind} that stands still turns its wheels`);
       if (!want) problems.push(`${where}: a ${kind} has no lane (data-lane="${lane}")`);
       else if (got !== want) problems.push(`${where}: a ${kind} in the ${lane} lane is drawn in ${got ?? "no layer"}, not ${want}`);
     }

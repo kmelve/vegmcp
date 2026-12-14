@@ -9,9 +9,11 @@
 // vehicle with one trailer, and it doesn't say how many a dolly or a second trailer needs, so this
 // half wears none; the front half wears the ones the rule names. After dark the last trailer has
 // the rear lights. Its wheels turn as the Lorry's do (spin), and hold still when it waits.
-interface Props { lit: boolean; spin?: number }
-const { lit, spin } = Astro.props;
+// box: the second trailer's colours (lib/vehicles.ts, trailerColour).
+interface Props { lit: boolean; spin?: number; box?: TrailerColour }
 import Wheels from "./Wheels.astro";
+import { trailerColour, type TrailerColour } from "../lib/vehicles";
+const { lit, spin, box = trailerColour(1) } = Astro.props;
 const dolly = [-8.6, -14.8];
 const trailer = [-53.8, -47.6, -41.4];
 const wheels = [...dolly, ...trailer];
@@ -26,8 +28,8 @@ const wheels = [...dolly, ...trailer];
   <rect x="-24.2" y="-8.4" width="1" height="3.4" fill="#495057" />
   <rect x="-38.2" y="-7.4" width="13" height="1" fill="#adb5bd" />
   <rect x="-57" y="-8.4" width="18.8" height="2.6" fill="#343a40" />
-  <rect x="-58.6" y="-25.6" width="52.6" height="15.6" rx=".8" fill="#e9ecef" stroke="#adb5bd" stroke-width=".5" />
-  <rect x="-58.6" y="-15.4" width="52.6" height="2.2" fill="#1c7ed6" />
+  <rect x="-58.6" y="-25.6" width="52.6" height="15.6" rx=".8" fill={box.box} stroke={box.edge} stroke-width=".5" />
+  <rect x="-58.6" y="-15.4" width="52.6" height="2.2" fill={box.stripe} />
   {lit && <rect x="-59.2" y="-12.2" width="1.6" height="1.8" fill="#ff6b6b" />}
   <Wheels xs={wheels} spin={spin} />
 </g>

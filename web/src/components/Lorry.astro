@@ -15,10 +15,11 @@
 // road on its own (the trailer from its kingpin, KINGPIN behind the tractor's nose point), so the
 // lorry bends where the road bends instead of the trailer sticking out flat. Standing still it is
 // drawn whole. The wheels are the shared ones in components/Wheels.astro.
-interface Props { chains: boolean; lit: boolean; hazard?: boolean; spin?: number; coupled?: boolean; part?: "whole" | "tractor" | "trailer" }
-const { chains, lit, hazard = false, spin, coupled = false, part = "whole" } = Astro.props;
+// box: the trailer's colours (lib/vehicles.ts, trailerColour).
+interface Props { chains: boolean; lit: boolean; hazard?: boolean; spin?: number; box?: TrailerColour; coupled?: boolean; part?: "whole" | "tractor" | "trailer" }
+const { chains, lit, hazard = false, spin, box = trailerColour(0), coupled = false, part = "whole" } = Astro.props;
 import Wheels from "./Wheels.astro";
-import { KINGPIN } from "../lib/vehicles";
+import { KINGPIN, trailerColour, type TrailerColour } from "../lib/vehicles";
 const steer = 8.2;
 const drive = [-5.6, -11.8];
 const trailer = [-49.2, -43, -36.8];
@@ -43,8 +44,8 @@ const semi = part !== "tractor";
       <rect x="-20.4" y="-4.6" width="2.6" height=".8" fill="#495057" />
       <rect x="-33.6" y="-7.4" width="13" height="1" fill="#adb5bd" />
       <rect x="-52.4" y="-8.4" width="18.8" height="2.6" fill="#343a40" />
-      <rect x="-54" y="-25.6" width="52.6" height="15.6" rx=".8" fill="#e9ecef" stroke="#adb5bd" stroke-width=".5" />
-      <rect x="-54" y="-15.4" width="52.6" height="2.2" fill="#1c7ed6" />
+      <rect x="-54" y="-25.6" width="52.6" height="15.6" rx=".8" fill={box.box} stroke={box.edge} stroke-width=".5" />
+      <rect x="-54" y="-15.4" width="52.6" height="2.2" fill={box.stripe} />
       {coupled && <rect x="-56.2" y="-6.6" width="2.6" height="1.4" fill="#343a40" />}
       {(lit || hazard) && !coupled && <rect x="-54.6" y="-12.2" width="1.6" height="1.8" fill="#ff6b6b" />}
       {hazard && (

@@ -2,6 +2,9 @@
 // One vehicle in a hero scene, the same drawing wherever it drives: the pass and tunnel pages
 // (components/RoadScene.astro) and the front page (layouts/Page.astro). Nose to the right, wheels
 // near y = 0 (the lorries' exactly on it), at 1:1; the scene scales it (lib/vehicles.ts) and moves it.
+// Every scene draws its vehicles here and nowhere else (test/vehicles-shared.test.ts). A vehicle that
+// drives gets spin (lib/vehicles.ts, wheelTurn) or, if it stops and starts, roll (wheelAngles);
+// one that stands still gets neither. trailer: a lorry's trailer colours (trailerColour).
 //   car             lit: headlight beam and rear lights after dark; brake: rear lights on while it
 //                   waits; lamp: the front lamp (off for a car waiting at a barrier)
 //   plow            the orange plow that leads a convoy, its beacon blinking
@@ -12,10 +15,10 @@
 import Lorry from "./Lorry.astro";
 import TrainRear from "./TrainRear.astro";
 import Wheels from "./Wheels.astro";
-import { CAR_WHEEL } from "../lib/vehicles";
+import { CAR_WHEEL, trailerColour, type Roll, type TrailerColour } from "../lib/vehicles";
 type Kind = "car" | "plow" | "lorry" | "road-train" | "semi-trailer" | "road-train-rear";
-interface Props { kind: Kind; fill?: string; lit?: boolean; brake?: boolean; lamp?: boolean; chains?: boolean; spin?: number; hazard?: boolean; whole?: boolean; coupled?: boolean }
-const { kind, fill = "#c92a2a", lit = false, brake = false, lamp = true, chains = false, spin, hazard = false, whole = false, coupled = false } = Astro.props;
+interface Props { kind: Kind; fill?: string; lit?: boolean; brake?: boolean; lamp?: boolean; chains?: boolean; spin?: number; roll?: Roll; trailer?: TrailerColour; hazard?: boolean; whole?: boolean; coupled?: boolean }
+const { kind, fill = "#c92a2a", lit = false, brake = false, lamp = true, chains = false, spin, roll, trailer = trailerColour(0), hazard = false, whole = false, coupled = false } = Astro.props;
 ---
 {kind === "car" && (
   <g class="car">
@@ -24,7 +27,7 @@ const { kind, fill = "#c92a2a", lit = false, brake = false, lamp = true, chains 
     <path d="M-3 -13 L4 -13 L7 -10.2 L-5.2 -10.2 Z" fill="#d0ebff" opacity=".9" />
     {lamp && <rect x="9.5" y="-8.5" width="2" height="1.8" fill="#fff3bf" />}
     {(lit || brake) && <rect x="-11" y="-8.5" width="2" height="1.8" fill="#ff6b6b" />}
-    <Wheels xs={[-6, 6]} r={CAR_WHEEL} axle={-3} spin={spin} />
+    <Wheels xs={[-6, 6]} r={CAR_WHEEL} axle={-3} spin={spin} roll={roll} />
   </g>
 )}
 {kind === "plow" && (
@@ -34,9 +37,9 @@ const { kind, fill = "#c92a2a", lit = false, brake = false, lamp = true, chains 
     <rect x="10.5" y="-14" width="5" height="4.5" rx=".8" fill="#d0ebff" />
     <path d="M17 -10 L25 -2 L17 -2 Z" fill="#495057" />
     <rect x="9" y="-19.5" width="6" height="3.5" rx="1" fill="#ffd43b"><animate attributeName="opacity" values="1;.15;1" dur=".7s" repeatCount="indefinite" /></rect>
-    <Wheels xs={[-9, 11]} axle={-2} spin={spin} />
+    <Wheels xs={[-9, 11]} axle={-2} spin={spin} roll={roll} />
   </g>
 )}
-{(kind === "lorry" || kind === "road-train") && <Lorry chains={chains} lit={lit} hazard={hazard} spin={spin} coupled={kind === "road-train"} part={whole ? "whole" : "tractor"} />}
-{kind === "semi-trailer" && <Lorry chains={chains} lit={lit} spin={spin} coupled={coupled} part="trailer" />}
-{kind === "road-train-rear" && <TrainRear lit={lit} spin={spin} />}
+{(kind === "lorry" || kind === "road-train") && <Lorry chains={chains} lit={lit} hazard={hazard} spin={spin} box={trailer} coupled={kind === "road-train"} part={whole ? "whole" : "tractor"} />}
+{kind === "semi-trailer" && <Lorry chains={chains} lit={lit} spin={spin} box={trailer} coupled={coupled} part="trailer" />}
+{kind === "road-train-rear" && <TrainRear lit={lit} spin={spin} box={trailer} />}

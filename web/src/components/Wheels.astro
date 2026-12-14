@@ -4,10 +4,13 @@
 // wheels and not as a row of rings. Three spokes on the rim show that a wheel turns: spin is the
 // seconds one turn takes (components/RoadScene.astro works it out from the speed); without it the
 // wheel holds still. With reduced motion the page pauses the whole scene, wheels included.
+// roll: for a vehicle that stops and starts, the angles the wheels have turned at its key times
+// (lib/vehicles.ts, wheelAngles), so they roll while it drives and stand still while it waits.
 // chained: the x of the wheels that wear snow chains, drawn as a light dashed ring on the tyre.
 // axle: the height of the wheel centres, -r (standing on y = 0) unless the vehicle says otherwise.
-interface Props { xs: number[]; r?: number; axle?: number; spin?: number; chained?: number[] }
-const { xs, r = 3.2, axle = -r, spin, chained = [] } = Astro.props;
+import type { Roll } from "../lib/vehicles";
+interface Props { xs: number[]; r?: number; axle?: number; spin?: number; roll?: Roll; chained?: number[] }
+const { xs, r = 3.2, axle = -r, spin, roll, chained = [] } = Astro.props;
 const rim = r * 0.56;
 const SPOKES = [90, 210, 330].map((a) => [Math.cos((a * Math.PI) / 180) * rim, Math.sin((a * Math.PI) / 180) * rim]);
 ---
@@ -18,6 +21,7 @@ const SPOKES = [90, 210, 330].map((a) => [Math.cos((a * Math.PI) / 180) * rim, M
     {SPOKES.map(([dx, dy]) => <line x1={x} y1={axle} x2={x + dx} y2={axle + dy} stroke="#495057" stroke-width=".5" />)}
     <circle cx={x} cy={axle} r={r * 0.2} fill="#343a40" />
     {chained.includes(x) && <circle cx={x} cy={axle} r={r - 0.2} fill="none" stroke="#e9ecef" stroke-width=".9" stroke-dasharray="1.1 .9" />}
-    {spin && <animateTransform attributeName="transform" type="rotate" from={`0 ${x} ${axle}`} to={`360 ${x} ${axle}`} dur={`${spin}s`} repeatCount="indefinite" />}
+    {roll && <animateTransform attributeName="transform" type="rotate" values={roll.angles.map((a) => `${a} ${x} ${axle}`).join(";")} keyTimes={roll.keyTimes} calcMode="linear" dur={`${roll.dur}s`} repeatCount="indefinite" />}
+    {!roll && spin && <animateTransform attributeName="transform" type="rotate" from={`0 ${x} ${axle}`} to={`360 ${x} ${axle}`} dur={`${spin}s`} repeatCount="indefinite" />}
   </g>
 ))}

@@ -1,8 +1,10 @@
 ---
 import { SPAN, TILES, tileTransform, viewBoxFor, W } from "../lib/scene-wide";
-import { postsBetween, ROAD, roadY, trip } from "../lib/scene-road";
-import { SCALE } from "../lib/vehicles";
+import { postsBetween, ROAD_LENGTH, roadY, trip } from "../lib/scene-road";
+import { CAR_COLOURS, CAR_WHEEL, LORRY_WHEEL, SCALE, wheelTurn } from "../lib/vehicles";
 import Vehicle from "../components/Vehicle.astro";
+import RoadStrip from "../components/RoadStrip.astro";
+import SnowPoles from "../components/SnowPoles.astro";
 import Message from "../components/Message.astro";
 import { copy, REPO_URL, AUTHOR, type Lang } from "../content/copy";
 import WebMcp from "../components/WebMcp.astro";
@@ -82,7 +84,7 @@ const devCmds: [keyof typeof d, string | null, string | null][] = [
 // and carried over the whole long road by lib/scene-road.ts, so a wide screen sees it too.
 const convoy = [
   { kind: "plow" as const, fill: "", begin: -7 },
-  ...["#c92a2a", "#f1f3f5", "#1c7ed6", "#343a40", "#2b8a3e"].map((fill, i) => ({ kind: "car" as const, fill, begin: -6 + i })),
+  ...CAR_COLOURS.slice(0, 5).map((fill, i) => ({ kind: "car" as const, fill, begin: -6 + i })),
 ].flatMap((v) => trip(30, v.begin).map((t) => ({ ...v, ...t })));
 // Snow poles in pairs, one on each side of the road at the same spot: the far one a little smaller.
 // The far ones stand behind the convoy and the near ones in front of it (lib/scene-layers.ts).
@@ -189,18 +191,10 @@ const snowNear = flakes(220, 1.6, 2.8);
         </g>
         {TILES.map((k) => <use href="#nearland" transform={tileTransform(k)} />)}
         {/* Ploughed snow banks either side of the road, then the road itself. */}
-        <path d={ROAD} fill="none" stroke="#ffffff" stroke-width="30" stroke-linecap="round" />
-        <path d={ROAD} fill="none" stroke="#dbe6f0" stroke-width="20" stroke-linecap="round" />
-        <path id="road" data-road d={ROAD} fill="none" stroke="#8796a1" stroke-width="16" stroke-linecap="round" />
-        <path d={ROAD} fill="none" stroke="#f5c400" stroke-width="2" stroke-dasharray="18 14" />
+        <RoadStrip id="road" />
         {/* From back to front, in the order lib/scene-layers.ts names. Nothing drives in the far lane here. */}
         <g data-layer="far-side">
-          {farPoles.map((p) => (
-            <g>
-              <rect x={p.x} y={p.y - p.h} width="3.5" height={p.h} fill="#f1f4f7" stroke="#c3d0db" stroke-width=".6" />
-              <rect x={p.x} y={p.y - p.h} width="3.5" height={p.h * 0.35} fill="#e8501f" />
-            </g>
-          ))}
+          <SnowPoles poles={farPoles} />
         </g>
         <g data-layer="lane-far"></g>
         <g data-layer="lane-near">
@@ -232,7 +226,7 @@ const snowNear = flakes(220, 1.6, 2.8);
           <g class="convoy">
             {convoy.map((v) => (
               <g data-vehicle={v.kind} data-lane="near">
-                <g transform={`translate(0 5) scale(${SCALE})`}><Vehicle kind={v.kind} fill={v.fill} /></g>
+                <g transform={`translate(0 5) scale(${SCALE})`}><Vehicle kind={v.kind} fill={v.fill} spin={wheelTurn(v.dur, v.kind === "car" ? CAR_WHEEL : LORRY_WHEEL, ROAD_LENGTH)} /></g>
                 <animateMotion dur={`${v.dur}s`} begin={`${v.begin}s`} repeatCount="indefinite" rotate="auto"><mpath href="#road" /></animateMotion>
               </g>
             ))}
@@ -240,12 +234,7 @@ const snowNear = flakes(220, 1.6, 2.8);
         </g>
         <g data-layer="verge"></g>
         <g data-layer="near-side">
-          {nearPoles.map((p) => (
-            <g>
-              <rect x={p.x} y={p.y - p.h} width="3.5" height={p.h} fill="#f1f4f7" stroke="#c3d0db" stroke-width=".6" />
-              <rect x={p.x} y={p.y - p.h} width="3.5" height={p.h * 0.35} fill="#e8501f" />
-            </g>
-          ))}
+          <SnowPoles poles={nearPoles} />
         </g>
         <g data-layer="foreground">
         </g>

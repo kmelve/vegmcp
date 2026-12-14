@@ -17,10 +17,12 @@
 // Everything is drawn in the depth order of lib/scene-layers.ts, which the layout check enforces.
 import type { Scene } from "../lib/scene";
 import Vehicle from "./Vehicle.astro";
+import RoadStrip from "./RoadStrip.astro";
+import SnowPoles from "./SnowPoles.astro";
 import { laneOf } from "../lib/scene-layers";
 import { SPAN, TILES, tiledLine, tileTransform, viewBoxFor, W } from "../lib/scene-wide";
-import { along, alongCanvas, angleAt, between, CANVAS_LENGTH, CANVAS_ROAD, postsBetween, ROAD, ROAD_LENGTH, roadY, trip } from "../lib/scene-road";
-import { CAR_COLOURS as cars, CAR_WHEEL, COUPLING, KINGPIN, LORRY_WHEEL, SCALE } from "../lib/vehicles";
+import { along, alongCanvas, angleAt, between, CANVAS_LENGTH, CANVAS_ROAD, postsBetween, ROAD_LENGTH, roadY, trip } from "../lib/scene-road";
+import { CAR_COLOURS as cars, CAR_WHEEL, COUPLING, KINGPIN, LORRY_WHEEL, SCALE, trailerColour, wheelAngles, wheelTurn } from "../lib/vehicles";
 interface Props { scene: Scene; kind: "pass" | "tunnel" }
 const { scene: s, kind } = Astro.props;
 
@@ -33,9 +35,6 @@ const FAR = `${RIDGE} V260 H0 Z`;
 // The sky clip follows the ridge over every tile of a wide screen (lib/scene-wide.ts).
 const SKY = `M${SPAN.x} 0 H${SPAN.x + SPAN.width} ${tiledLine(RIDGE_POINTS).reverse().map(([x, y]) => `L${x} ${y}`).join(" ")} Z`;
 const r3 = (n: number) => Math.round(n * 1000) / 1000;
-// How long one turn of a wheel of radius r (at 1:1) takes on a vehicle that drives the whole road
-// in dur seconds: it rolls as far each turn as its rim is long.
-const wheelTurn = (dur: number, r: number) => r3((2 * Math.PI * r * SCALE * dur) / ROAD_LENGTH);
 
 const tunnel = kind === "tunnel";
 // Where the barrier stands: near the start of the pass, or just before the tunnel mouth.
@@ -87,7 +86,8 @@ const collarFill = "#a6b0b8";
 // The traffic, first as it was timed for the drawn canvas: dur is how long a vehicle takes to cross
 // it. lib/scene-road.ts (trip) turns each into copies that drive the whole long road at that speed.
 type Kind = "car" | "plow" | "lorry" | "road-train" | "semi-trailer" | "road-train-rear";
-type Mover = { fill: string; dur: number; begin: number; back: boolean; kind: Kind; coupled?: boolean };
+// trailer: which trailer colour (lib/vehicles.ts, trailerColour) a lorry part carries.
+type Mover = { fill: string; dur: number; begin: number; back: boolean; kind: Kind; coupled?: boolean; trailer?: number };
 const car = (fill: string, dur: number, begin: number, back = false): Mover => ({ fill, dur, begin, back, kind: "car" });
 // A part that follows another at a distance (at 1:1) starts that much later at the same speed.
 const behind = (dur: number, begin: number, gap: number) => r3(begin + (gap * SCALE) / (CANVAS_LENGTH / dur));
@@ -97,7 +97,7 @@ const lorry = (dur: number, begin: number): Mover[] =>
   s.truck === "drive"
     ? [
         { fill: "", dur, begin, back: false, kind: "lorry" },
-        { fill: "", dur, begin: behind(dur, begin, KINGPIN), back: false, kind: "semi-trailer" },
+        { fill: "", dur, begin: behind(dur, begin, KINGPIN), back: false, kind: "semi-trailer", trailer: 0 },
       ]
     : [];
 // A road train: the lorry's tractor and semi-trailer, then a dolly and a second semi-trailer
@@ -107,8 +107,8 @@ const train = (dur: number, begin: number): Mover[] =>
   s.truck === "drive"
     ? [
         { fill: "", dur, begin, back: false, kind: "road-train" },
-        { fill: "", dur, begin: behind(dur, begin, KINGPIN), back: false, kind: "semi-trailer", coupled: true },
-        { fill: "", dur, begin: behind(dur, begin, COUPLING), back: false, kind: "road-train-rear" },
+        { fill: "", dur, begin: behind(dur, begin, KINGPIN), back: false, kind: "semi-trailer", coupled: true, trailer: 1 },
+        { fill: "", dur, begin: behind(dur, begin, COUPLING), back: false, kind: "road-train-rear", trailer: 2 },
       ]
     : [];
 const timed: Mover[] =
@@ -130,7 +130,8 @@ const timed: Mover[] =
       : s.traffic === "convoy"
         ? [{ fill: "", dur: 30, begin: -7, back: false, kind: "plow" }, ...[0, 1, 2, 3, 4].map((i) => car(cars[i], 30, -6 + i)), ...lorry(30, -0.5)]
         : [];
-const movers = timed.flatMap((m) => trip(m.dur, m.begin, m.back).map((t) => ({ ...m, ...t })));
+// Each copy of a lorry along the long road gets other trailer colours, so no two in view match.
+const movers = timed.flatMap((m) => trip(m.dur, m.begin, m.back).map((t, j) => ({ ...m, ...t, box: trailerColour((m.trailer ?? 0) + j * 3) })));
 const radius = (k: Kind) => (k === "car" ? CAR_WHEEL : LORRY_WHEEL);
 // Cars waiting at the barrier, nose to tail: three when the lorry waits behind them, so the whole
 // articulated lorry fits in what a 360 px phone shows of the scene, four otherwise.
@@ -183,7 +184,9 @@ const widePlan = (): Plan => {
     cars: stops.map((x, i) => ({ fill: cars[i], keyPoints: `${p0};${p0};${r3(along(x))};${r3(along(x))};${p1};${p1}`, keyTimes: `0;${f(start[i])};${f(arrive[i])};${f(leave[i])};${f(end[i])};1` })),
   };
 };
-const periodic = s.traffic === "periodic" ? [{ fit: "narrow", path: "#rs-canvas-road", ...narrowPlan() }, { fit: "wide", path: "#rs-road", ...widePlan() }] : [];
+// Their wheels roll while they drive and stand still while they wait (lib/vehicles.ts, wheelAngles).
+const periodic = (s.traffic === "periodic" ? [{ fit: "narrow", path: "#rs-canvas-road", length: CANVAS_LENGTH, ...narrowPlan() }, { fit: "wide", path: "#rs-road", length: ROAD_LENGTH, ...widePlan() }] : [])
+  .map((p) => ({ ...p, cars: p.cars.map((c) => ({ ...c, roll: { dur: p.cycle, keyTimes: c.keyTimes, angles: wheelAngles(c.keyPoints, p.length, CAR_WHEEL) } })) }));
 const lit = s.light !== "day"; // headlights and reflectors
 
 let seed = 11;
@@ -297,14 +300,10 @@ const nearPoles = postXs.map((x) => ({ x, y: roadY(x) + 25, h: 22 }));
   )}
   </g>
   {TILES.map((k) => <use href="#rs-nearland" transform={tileTransform(k)} />)}
-  {/* The road across the whole strip (lib/scene-road.ts): snow banks, the road, its middle line. */}
-  <path d={ROAD} fill="none" stroke={bank} stroke-width="30" stroke-linecap="round" />
-  <path d={ROAD} fill="none" stroke={bankIn} stroke-width="20" stroke-linecap="round" />
-  <path id="rs-road" data-road d={ROAD} fill="none" stroke={s.roadBuried ? "#eef3f8" : "#8796a1"} stroke-width="16" stroke-linecap="round" />
-  {periodic.length > 0 && <path id="rs-canvas-road" d={CANVAS_ROAD} fill="none" stroke="none" />}
-  {s.roadBuried
-    ? <path d={ROAD} fill="none" stroke="#d6e2ee" stroke-width="3" stroke-dasharray="40 60" opacity=".8" />
-    : <path d={ROAD} fill="none" stroke="#f5c400" stroke-width="2" stroke-dasharray="18 14" />}
+  {/* The road across the whole strip (components/RoadStrip.astro): snow banks, the road, its middle line. */}
+  <RoadStrip id="rs-road" bank={bank} bankIn={bankIn} buried={s.roadBuried}>
+    {periodic.length > 0 && <path id="rs-canvas-road" d={CANVAS_ROAD} fill="none" stroke="none" />}
+  </RoadStrip>
   {/* From back to front, in the order lib/scene-layers.ts names: what stands on the far side of the
       road, the far lane, the near lane, the lay-by, the near side, and the ground in front. Every
       vehicle is the shared drawing in components/Vehicle.astro. */}
@@ -323,13 +322,7 @@ const nearPoles = postXs.map((x) => ({ x, y: roadY(x) + 25, h: 22 }));
         </g>
       </g>
     )}
-    {farPoles.map((p) => (
-      <g>
-        <rect x={p.x} y={p.y - p.h} width="3.5" height={p.h} fill="#f1f4f7" stroke="#c3d0db" stroke-width=".6" />
-        <rect x={p.x} y={p.y - p.h} width="3.5" height={p.h * 0.35} fill="#e8501f" />
-        {lit && <rect x={p.x - 0.3} y={p.y - p.h * 0.55} width="4.1" height="3.2" fill="#fff3bf" />}
-      </g>
-    ))}
+    <SnowPoles poles={farPoles} lit={lit} />
     {s.warning && (
       <g transform={`translate(${warnX} ${roadY(warnX) - 18})`}>
         <rect x="-1.5" y="-6" width="3" height="20" fill="#868e96" />
@@ -343,7 +336,7 @@ const nearPoles = postXs.map((x) => ({ x, y: roadY(x) + 25, h: 22 }));
       {movers.filter((m) => m.back).map((m) => (
         <g data-vehicle={m.kind} data-lane={laneOf(m.back)}>
           <g transform={`translate(0 -1) scale(-${SCALE} ${SCALE})`}>
-            <Vehicle kind={m.kind} fill={m.fill} lit={lit} chains={s.chains} coupled={m.coupled} spin={wheelTurn(m.dur, radius(m.kind))} />
+            <Vehicle kind={m.kind} fill={m.fill} lit={lit} chains={s.chains} coupled={m.coupled} trailer={m.box} spin={wheelTurn(m.dur, radius(m.kind), ROAD_LENGTH)} />
           </g>
           <animateMotion dur={`${m.dur}s`} begin={`${m.begin}s`} repeatCount="indefinite" rotate="auto" keyPoints="1;0" keyTimes="0;1" calcMode="linear"><mpath href="#rs-road" /></animateMotion>
         </g>
@@ -358,14 +351,14 @@ const nearPoles = postXs.map((x) => ({ x, y: roadY(x) + 25, h: 22 }));
     ))}
     {s.truck === "queue" && (
       <g data-vehicle="lorry" data-lane="near" transform={`translate(${queueLorryX} ${roadY(queueLorryX)}) rotate(${angleAt(queueLorryX)})`}>
-        <g transform={`translate(0 5) scale(${SCALE})`}><Vehicle kind="lorry" whole chains={s.chains} lit={lit} /></g>
+        <g transform={`translate(0 5) scale(${SCALE})`}><Vehicle kind="lorry" whole chains={s.chains} lit={lit} trailer={trailerColour(3)} /></g>
       </g>
     )}
     <g class="traffic">
       {movers.filter((m) => !m.back).map((m) => (
         <g data-vehicle={m.kind} data-lane={laneOf(m.back)}>
           <g transform={`translate(0 5) scale(${SCALE})`}>
-            <Vehicle kind={m.kind} fill={m.fill} lit={lit} chains={s.chains} coupled={m.coupled} spin={wheelTurn(m.dur, radius(m.kind))} />
+            <Vehicle kind={m.kind} fill={m.fill} lit={lit} chains={s.chains} coupled={m.coupled} trailer={m.box} spin={wheelTurn(m.dur, radius(m.kind), ROAD_LENGTH)} />
           </g>
           <animateMotion dur={`${m.dur}s`} begin={`${m.begin}s`} repeatCount="indefinite" rotate="auto"><mpath href="#rs-road" /></animateMotion>
         </g>
@@ -375,7 +368,7 @@ const nearPoles = postXs.map((x) => ({ x, y: roadY(x) + 25, h: 22 }));
       <g class={`traffic periodic fit-${p.fit}`}>
         {p.cars.map((c) => (
           <g data-vehicle="car" data-lane="near">
-            <g transform={`translate(0 5) scale(${SCALE})`}><Vehicle kind="car" fill={c.fill} lit={lit} brake /></g>
+            <g transform={`translate(0 5) scale(${SCALE})`}><Vehicle kind="car" fill={c.fill} lit={lit} brake roll={c.roll} /></g>
             <animateMotion dur={`${p.cycle}s`} repeatCount="indefinite" rotate="auto" calcMode="linear" keyPoints={c.keyPoints} keyTimes={c.keyTimes}><mpath href={p.path} /></animateMotion>
           </g>
         ))}
@@ -386,18 +379,12 @@ const nearPoles = postXs.map((x) => ({ x, y: roadY(x) + 25, h: 22 }));
       {s.truck === "wait" && (
       <g data-vehicle="lorry" data-lane="verge" transform={`translate(${layByX} ${roadY(layByX) + 17})`}>
         <ellipse cx="-28" cy="4" rx="56" ry="6" fill={bankIn} />
-        <g transform={`scale(${SCALE})`}><Vehicle kind="lorry" whole chains={s.chains} lit={lit} hazard /></g>
+        <g transform={`scale(${SCALE})`}><Vehicle kind="lorry" whole chains={s.chains} lit={lit} hazard trailer={trailerColour(4)} /></g>
       </g>
     )}
   </g>
   <g data-layer="near-side">
-    {nearPoles.map((p) => (
-      <g>
-        <rect x={p.x} y={p.y - p.h} width="3.5" height={p.h} fill="#f1f4f7" stroke="#c3d0db" stroke-width=".6" />
-        <rect x={p.x} y={p.y - p.h} width="3.5" height={p.h * 0.35} fill="#e8501f" />
-        {lit && <rect x={p.x - 0.3} y={p.y - p.h * 0.55} width="4.1" height="3.2" fill="#fff3bf" />}
-      </g>
-    ))}
+    <SnowPoles poles={nearPoles} lit={lit} />
   </g>
   <g data-layer="foreground">
     {/* The hillside right of the tunnel mouth, in front of the traffic: a car going in vanishes
