@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 process.env.VEGMCP_DEMO = "1";
-const { handleAppRequest, PASS_MAP_URI, MCP_APP_MIME } = await import("../agent/lib/app-server");
+const { handleAppRequest, PASS_MAP_URI, PASS_PROFILE_URI, MCP_APP_MIME } = await import("../agent/lib/app-server");
 const { PASS_MAP_HTML } = await import("../agent/lib/ui/pass-map-html");
 
 async function rpc(method: string, params: Record<string, unknown> = {}) {
@@ -20,7 +20,7 @@ async function rpc(method: string, params: Record<string, unknown> = {}) {
   return body.result;
 }
 
-test("map tools point to the ui resource; others don't", async () => {
+test("map and profile tools point to their ui resource; others don't", async () => {
   const { tools } = await rpc("tools/list");
   const by = Object.fromEntries(tools.map((t: any) => [t.name, t]));
   assert.equal(tools.length, 9, "no SENTRY_DSN here, so no report_problem");
@@ -31,7 +31,7 @@ test("map tools point to the ui resource; others don't", async () => {
   assert.equal(by.pass_changes._meta, undefined);
   assert.equal(by.crossing_window._meta, undefined);
   assert.equal(by.heavy_vehicles._meta, undefined);
-  assert.equal(by.pass_profile._meta, undefined);
+  assert.equal(by.pass_profile._meta?.ui?.resourceUri, PASS_PROFILE_URI);
 });
 
 test("every tool has a title and read-only annotations for app directories", async () => {
@@ -57,6 +57,17 @@ test("ui resource is the map view with the tile origin allowed", async () => {
   assert.equal(contents[0].mimeType, MCP_APP_MIME);
   assert.match(contents[0].text, /<html/);
   assert.deepEqual(contents[0]._meta.ui.csp.resourceDomains, ["https://cache.kartverket.no"]);
+});
+
+test("pass profile view is listed and draws from the result alone", async () => {
+  const { resources } = await rpc("resources/list");
+  assert.deepEqual(resources.map((r: any) => r.uri).sort(), [PASS_MAP_URI, PASS_PROFILE_URI].sort());
+  const { contents } = await rpc("resources/read", { uri: PASS_PROFILE_URI });
+  assert.equal(contents[0].mimeType, MCP_APP_MIME);
+  assert.match(contents[0].text, /<html/);
+  assert.equal(contents[0]._meta.ui.csp, undefined, "no outside requests, so no CSP domains");
+  // The same climb and bends copy as the pass pages, in all four languages.
+  for (const h of ["Stigning og svinger", "Climb and bends"]) assert.ok(contents[0].text.includes(h), h);
 });
 
 test("pass status carries map positions for curated passes", async () => {

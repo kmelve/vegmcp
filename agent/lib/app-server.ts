@@ -1,7 +1,8 @@
-// MCP server with an interactive map view (MCP Apps, spec 2026-01-26).
-// mountain_pass_status, trip_check and tunnel_status point to a
-// ui:// resource, which hosts that support MCP Apps show as a map in the chat.
-// Hosts without MCP Apps ignore the _meta and use the JSON as before.
+// MCP server with interactive views (MCP Apps, spec 2026-01-26).
+// mountain_pass_status, trip_check and tunnel_status point to a ui:// map, and
+// pass_profile to the climb and bends drawings from the pass pages. Hosts that
+// support MCP Apps show them in the chat; hosts without MCP Apps ignore the
+// _meta and use the JSON as before.
 //
 // Served at /mcp by agent/channels/mcp.ts; eve's own mcpChannel can't attach
 // _meta or resources yet. agent/tools/ keeps the same tools for eve's local chat.
@@ -14,12 +15,15 @@ import { TOOLS, TOOL_META } from "./schemas";
 import { cachedAnswer } from "./answer-cache";
 import { toolContent } from "./tool-content";
 import { getMonitor, type Monitor } from "./monitoring";
+import { PASS_PROFILE_HTML } from "./ui/pass-profile-html";
 import { crossingWindow, heavyVehicles, listPasses, passChanges, passProfile, passStatus, roadMessages, tripCheck, tunnelStatus } from "./queries";
 
 export const PASS_MAP_URI = "ui://vegmcp/pass-map.html";
+export const PASS_PROFILE_URI = "ui://vegmcp/pass-profile.html";
 export const MCP_APP_MIME = "text/html;profile=mcp-app";
 const TILE_ORIGIN = "https://cache.kartverket.no";
 const UI_META = { ui: { resourceUri: PASS_MAP_URI } };
+const PROFILE_META = { ui: { resourceUri: PASS_PROFILE_URI } };
 
 type Run = (input: any) => Promise<unknown>;
 const RUN: Record<keyof typeof TOOLS, Run> = {
@@ -58,7 +62,7 @@ export function createAppServer(html: string, monitor?: Monitor | null) {
   for (const [name, def] of Object.entries(TOOLS) as [keyof typeof TOOLS, (typeof TOOLS)[keyof typeof TOOLS]][]) {
     server.registerTool(
       name,
-      { ...TOOL_META[name], description: def.description, inputSchema: def.inputSchema.shape, ...(WITH_MAP.has(name) ? { _meta: UI_META } : {}) },
+      { ...TOOL_META[name], description: def.description, inputSchema: def.inputSchema.shape, ...(WITH_MAP.has(name) ? { _meta: UI_META } : name === "pass_profile" ? { _meta: PROFILE_META } : {}) },
       // A thrown error reaches the caller as an isError result with its message (the
       // SDK does this), and monitoring sees what was thrown.
       async (input: unknown) => {
@@ -73,6 +77,14 @@ export function createAppServer(html: string, monitor?: Monitor | null) {
     PASS_MAP_URI,
     { title: "Mountain pass map", description: "Map of Norwegian mountain passes and their status.", mimeType: MCP_APP_MIME, _meta: resourceMeta },
     async (uri) => ({ contents: [{ uri: uri.href, mimeType: MCP_APP_MIME, text: html, _meta: resourceMeta }] }),
+  );
+  // Drawn from the tool result alone: no tiles or other outside requests, so no CSP domains.
+  const profileMeta = { ui: { prefersBorder: true } };
+  server.registerResource(
+    "pass-profile",
+    PASS_PROFILE_URI,
+    { title: "Climb and bends", description: "Altitude profile, climb from each side and the road seen from above for one Norwegian mountain pass.", mimeType: MCP_APP_MIME, _meta: profileMeta },
+    async (uri) => ({ contents: [{ uri: uri.href, mimeType: MCP_APP_MIME, text: PASS_PROFILE_HTML, _meta: profileMeta }] }),
   );
   return server;
 }

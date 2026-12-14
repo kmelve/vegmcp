@@ -1,0 +1,46 @@
+:root { --bg: #fff; --ink: #0d1b26; --muted: #4a5a66; --line: #dfe6ec; --tint: #f2f5f8; --pole: #d9480f; color-scheme: light; }
+[data-theme="dark"] { --bg: #1e1f22; --ink: #eef3f7; --muted: #a7b4be; --line: #34363b; --tint: #2a2b2f; --pole: #ff7a45; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 12px; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); overflow-wrap: break-word; }
+h1 { font-size: 16px; margin: 0; text-wrap: balance; }
+h1 .road { font-weight: 400; color: var(--muted); font-size: 13px; margin-left: 4px; }
+p, li, figcaption { text-wrap: pretty; }
+.sub { color: var(--muted); font-size: 12px; margin: 2px 0 10px; }
+figure { margin: 10px 0; }
+figcaption { color: var(--muted); font-size: 12px; margin-top: 6px; }
+figcaption p { margin: 0 0 6px; }
+.ends, .axis { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.ends { text-transform: capitalize; }
+.axis { border-top: 1px solid var(--line); padding-top: 2px; }
+.profile svg { display: block; width: 100%; height: 88px; }
+.profile .area { fill: var(--tint); }
+.profile .line { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; }
+.profile .steep { fill: none; stroke: var(--pole); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.facts { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 8px 0; }
+.facts div { display: flex; gap: 6px; align-items: baseline; }
+.facts dt { color: var(--muted); font-size: 12px; }
+.facts dd { margin: 0; font-weight: 600; }
+.sides { margin: 0 0 10px; padding-left: 1.2em; }
+.sides li { margin-bottom: 4px; }
+.plan { display: grid; grid-template-columns: minmax(0, 200px) minmax(0, 1fr); gap: 12px; align-items: start; }
+@media (max-width: 420px) { .plan { grid-template-columns: 1fr; } }
+.plan svg { display: block; width: 100%; max-width: 240px; height: auto; aspect-ratio: 1; border: 1px solid var(--line); border-radius: 10px; background: var(--tint); }
+.plan .road { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.plan .straight { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 4 4; }
+.plan .pin { fill: var(--pole); }
+.plan .end { fill: var(--bg); stroke: var(--ink); stroke-width: 2; }
+.plan .north { fill: var(--muted); font-size: 12px; font-weight: 700; }
+.plan figcaption { margin-top: 0; }
+.stretch { display: grid; gap: 6px; margin: 6px 0 8px; }
+.stretch > div { display: grid; gap: 2px; }
+.stretch i { display: block; height: 8px; border-radius: 99px; }
+.stretch .straight-bar { background: var(--muted); }
+.stretch .road-bar { width: 100%; background: var(--ink); }
+@media (prefers-reduced-motion: no-preference) {
+  .plan .road { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw-road 2.4s ease-out .2s forwards; }
+}
+@keyframes draw-road { to { stroke-dashoffset: 0; } }
+button.link { font: inherit; border: 0; background: none; padding: 0; color: inherit; text-decoration: underline; cursor: pointer; text-align: left; }
+.more { margin: 8px 0; }
+footer { margin-top: 10px; font-size: 11px; color: var(--muted); }
+.empty { color: var(--muted); }
