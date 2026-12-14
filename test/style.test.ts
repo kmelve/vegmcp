@@ -26,3 +26,16 @@ test("no thick side borders or inset accent bars in the site", () => {
   }
   assert.deepEqual(found, [], "Use a status dot and a full 1px border instead of a side bar (AGENTS.md)");
 });
+
+// The far hills are see-through for haze, so the sky must be clipped above their ridge,
+// or the sun shines through the mountains (Knut, Dec 14).
+test("road scene keeps the sun, moon and clouds behind the far hills", () => {
+  const scene = readFileSync(join(ROOT, "components/RoadScene.astro"), "utf8");
+  const open = scene.indexOf('<g clip-path="url(#rs-sky)">');
+  const far = scene.indexOf("<path d={FAR}");
+  assert.ok(open > 0 && far > open, "sky group comes before the far hills");
+  const sky = scene.slice(open, far);
+  for (const part of ['s.lamp === "sun"', 's.lamp === "moon"', "stars.map", 'class="clouds"']) {
+    assert.ok(sky.includes(part), `${part} sits inside the clipped sky`);
+  }
+});

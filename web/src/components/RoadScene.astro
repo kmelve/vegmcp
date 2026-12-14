@@ -17,6 +17,13 @@ import Lorry from "./Lorry.astro";
 interface Props { scene: Scene; kind: "pass" | "tunnel" }
 const { scene: s, kind } = Astro.props;
 
+// The far range's ridge line. The far hills are drawn see-through for haze, so the sky
+// (sun, moon, stars, clouds, lightning) is clipped to the area above this line: otherwise the
+// sun would shine through the mountains instead of setting behind them.
+const RIDGE_POINTS = [[0, 150], [120, 92], [210, 128], [330, 60], [450, 122], [560, 84], [700, 140], [820, 70], [930, 118], [1060, 66], [1180, 120], [1320, 88]] as const;
+const RIDGE = RIDGE_POINTS.map(([x, y], i) => `${i ? "L" : "M"}${x} ${y}`).join(" ");
+const FAR = `${RIDGE} V260 H0 Z`;
+const SKY = `M0 0 H1320 ${[...RIDGE_POINTS].reverse().map(([x, y]) => `L${x} ${y}`).join(" ")} Z`;
 const ROAD = "M-20 252 C 260 214, 520 238, 760 222 S 1160 206, 1340 226";
 const segs: [number, number][][] = [
   [[-20, 252], [260, 214], [520, 238], [760, 222]],
@@ -125,59 +132,62 @@ const poles = tunnel ? [] : Array.from({ length: 12 }, (_, i) => 60 + i * 108).f
     <linearGradient id="rs-far" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color={farFill[0]} /><stop offset="1" stop-color={farFill[1]} /></linearGradient>
     <linearGradient id="rs-near" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color={nearFill[0]} /><stop offset="1" stop-color={nearFill[1]} /></linearGradient>
     <linearGradient id="rs-fog" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0" /><stop offset=".5" stop-color="#ffffff" stop-opacity=".75" /><stop offset="1" stop-color="#ffffff" stop-opacity=".35" /></linearGradient>
+    <clipPath id="rs-sky"><path d={SKY} /></clipPath>
     <radialGradient id="rs-beam" cx="0" cy=".5" r="1"><stop offset="0" stop-color="#fff3bf" stop-opacity=".8" /><stop offset="1" stop-color="#fff3bf" stop-opacity="0" /></radialGradient>
   </defs>
-  {stars.map((p) => (
-    <circle cx={p.x} cy={p.y} r={p.r} fill="#ffffff" opacity=".8">
-      {p.twinkle && <animate attributeName="opacity" values=".85;.2;.85" dur={`${p.dur.toFixed(1)}s`} begin={`${p.begin.toFixed(1)}s`} repeatCount="indefinite" />}
-    </circle>
-  ))}
-  {s.lamp === "sun" && (
-    <g transform={`translate(1130 ${sunY})`}>
-      <circle r="34" fill={sunFill} opacity=".25"><animate attributeName="r" values="32;40;32" dur="6s" repeatCount="indefinite" /></circle>
-      <g fill={sunFill} opacity=".75">
-        {Array.from({ length: 12 }, (_, i) => <path d="M-2.2 -30 L0 -45 L2.2 -30 Z" transform={`rotate(${i * 30})`} />)}
-        <animateTransform attributeName="transform" type="rotate" values="0;360" dur="60s" repeatCount="indefinite" />
-      </g>
-      <circle r="24" fill={sunFill} opacity=".95" />
-    </g>
-  )}
-  {s.lamp === "moon" && (
-    <g>
-      <circle cx="1132" cy="48" r="30" fill="#f1f3f5" opacity=".1"><animate attributeName="opacity" values=".06;.16;.06" dur="8s" repeatCount="indefinite" /></circle>
-      <path d="M1140 26 a22 22 0 1 0 0 44 a17 17 0 1 1 0 -44 Z" fill="#f1f3f5" opacity=".9" />
-    </g>
-  )}
-  {s.clouds > 0 && (
-    <g class="clouds" fill={s.light === "day" ? "#e9f0f7" : s.light === "twilight" ? "#9fb3c8" : "#5c6f86"} opacity={s.clouds === 2 ? ".95" : ".8"}>
-      {s.clouds === 2 && <rect x="0" y="0" width="1320" height="26" opacity=".9" />}
-      <g>
-        {[0, -1320].map((off) => fair.map(([x, y, k]) => (
-          <g transform={`translate(${x + off} ${y}) scale(${k})`}><ellipse rx="70" ry="16" /><ellipse cx="50" cy="-9" rx="44" ry="18" /><ellipse cx="-40" cy="-5" rx="34" ry="13" /></g>
-        )))}
-        <animateTransform attributeName="transform" type="translate" from="0 0" to="1320 0" dur="160s" begin="-50s" repeatCount="indefinite" />
-      </g>
-      {s.clouds === 2 && (
-        <g opacity=".9">
-          {[0, -1320].map((off) => heavy.map(([x, y, k]) => (
-            <g transform={`translate(${x + off} ${y}) scale(${k})`}><ellipse rx="80" ry="16" /><ellipse cx="40" cy="-6" rx="50" ry="14" /></g>
-          )))}
-          <animateTransform attributeName="transform" type="translate" from="0 0" to="1320 0" dur="230s" begin="-90s" repeatCount="indefinite" />
+  <g clip-path="url(#rs-sky)">
+    {stars.map((p) => (
+      <circle cx={p.x} cy={p.y} r={p.r} fill="#ffffff" opacity=".8">
+        {p.twinkle && <animate attributeName="opacity" values=".85;.2;.85" dur={`${p.dur.toFixed(1)}s`} begin={`${p.begin.toFixed(1)}s`} repeatCount="indefinite" />}
+      </circle>
+    ))}
+    {s.lamp === "sun" && (
+      <g transform={`translate(1130 ${sunY})`}>
+        <circle r="34" fill={sunFill} opacity=".25"><animate attributeName="r" values="32;40;32" dur="6s" repeatCount="indefinite" /></circle>
+        <g fill={sunFill} opacity=".75">
+          {Array.from({ length: 12 }, (_, i) => <path d="M-2.2 -30 L0 -45 L2.2 -30 Z" transform={`rotate(${i * 30})`} />)}
+          <animateTransform attributeName="transform" type="rotate" values="0;360" dur="60s" repeatCount="indefinite" />
         </g>
-      )}
-    </g>
-  )}
-  {s.thunder && (
-    <g>
-      <rect x="0" y="0" width="1320" height="260" fill="#ffffff" opacity="0">
-        <animate attributeName="opacity" values="0;0;.5;0;.3;0;0" keyTimes="0;.6;.61;.625;.64;.66;1" dur="11s" repeatCount="indefinite" />
-      </rect>
-      <path d="M560 30 L548 62 L560 62 L546 96 L574 54 L562 54 L572 30 Z" fill="#fff3bf" opacity="0">
-        <animate attributeName="opacity" values="0;0;1;0;.8;0;0" keyTimes="0;.6;.61;.625;.64;.66;1" dur="11s" repeatCount="indefinite" />
-      </path>
-    </g>
-  )}
-  <path d="M0 150 L120 92 L210 128 L330 60 L450 122 L560 84 L700 140 L820 70 L930 118 L1060 66 L1180 120 L1320 88 V260 H0 Z" fill="url(#rs-far)" opacity=".6" />
+        <circle r="24" fill={sunFill} opacity=".95" />
+      </g>
+    )}
+    {s.lamp === "moon" && (
+      <g>
+        <circle cx="1132" cy="48" r="30" fill="#f1f3f5" opacity=".1"><animate attributeName="opacity" values=".06;.16;.06" dur="8s" repeatCount="indefinite" /></circle>
+        <path d="M1140 26 a22 22 0 1 0 0 44 a17 17 0 1 1 0 -44 Z" fill="#f1f3f5" opacity=".9" />
+      </g>
+    )}
+    {s.clouds > 0 && (
+      <g class="clouds" fill={s.light === "day" ? "#e9f0f7" : s.light === "twilight" ? "#9fb3c8" : "#5c6f86"} opacity={s.clouds === 2 ? ".95" : ".8"}>
+        {s.clouds === 2 && <rect x="0" y="0" width="1320" height="26" opacity=".9" />}
+        <g>
+          {[0, -1320].map((off) => fair.map(([x, y, k]) => (
+            <g transform={`translate(${x + off} ${y}) scale(${k})`}><ellipse rx="70" ry="16" /><ellipse cx="50" cy="-9" rx="44" ry="18" /><ellipse cx="-40" cy="-5" rx="34" ry="13" /></g>
+          )))}
+          <animateTransform attributeName="transform" type="translate" from="0 0" to="1320 0" dur="160s" begin="-50s" repeatCount="indefinite" />
+        </g>
+        {s.clouds === 2 && (
+          <g opacity=".9">
+            {[0, -1320].map((off) => heavy.map(([x, y, k]) => (
+              <g transform={`translate(${x + off} ${y}) scale(${k})`}><ellipse rx="80" ry="16" /><ellipse cx="40" cy="-6" rx="50" ry="14" /></g>
+            )))}
+            <animateTransform attributeName="transform" type="translate" from="0 0" to="1320 0" dur="230s" begin="-90s" repeatCount="indefinite" />
+          </g>
+        )}
+      </g>
+    )}
+    {s.thunder && (
+      <g>
+        <rect x="0" y="0" width="1320" height="260" fill="#ffffff" opacity="0">
+          <animate attributeName="opacity" values="0;0;.5;0;.3;0;0" keyTimes="0;.6;.61;.625;.64;.66;1" dur="11s" repeatCount="indefinite" />
+        </rect>
+        <path d="M560 30 L548 62 L560 62 L546 96 L574 54 L562 54 L572 30 Z" fill="#fff3bf" opacity="0">
+          <animate attributeName="opacity" values="0;0;1;0;.8;0;0" keyTimes="0;.6;.61;.625;.64;.66;1" dur="11s" repeatCount="indefinite" />
+        </path>
+      </g>
+    )}
+  </g>
+  <path d={FAR} fill="url(#rs-far)" opacity=".6" />
   {s.snowyGround && (
     <path d="M95 104 L120 92 L148 105 L132 102 L120 110 L108 101 Z M302 74 L330 60 L362 76 L344 73 L330 82 L316 72 Z M538 95 L560 84 L586 96 L570 94 L560 101 L548 93 Z M792 84 L820 70 L852 86 L834 83 L820 92 L806 82 Z M1032 80 L1060 66 L1092 82 L1074 79 L1060 88 L1046 78 Z M1296 99 L1320 88 L1320 100 L1308 98 Z" fill="#ffffff" opacity=".9" />
   )}
@@ -193,7 +203,7 @@ const poles = tunnel ? [] : Array.from({ length: 12 }, (_, i) => 60 + i * 108).f
   <path d="M0 196 L150 132 L260 170 L400 118 L540 176 L680 128 L800 168 L960 116 L1100 170 L1220 138 L1320 160 V260 H0 Z" fill="url(#rs-near)" />
   <path d="M400 118 L360 136 L390 140 L372 160 L420 140 Z M960 116 L925 134 L955 138 L940 156 L985 136 Z" fill={shadow} />
   {nightShade > 0 && (
-    <path d="M0 150 L120 92 L210 128 L330 60 L450 122 L560 84 L700 140 L820 70 L930 118 L1060 66 L1180 120 L1320 88 V260 H0 Z" fill="#0d2a4a" opacity={nightShade} />
+    <path d={FAR} fill="#0d2a4a" opacity={nightShade} />
   )}
   <path d={ROAD} fill="none" stroke={bank} stroke-width="30" stroke-linecap="round" />
   <path d={ROAD} fill="none" stroke={bankIn} stroke-width="20" stroke-linecap="round" />
