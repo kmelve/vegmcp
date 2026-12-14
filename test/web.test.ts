@@ -173,3 +173,34 @@ test("status and notes join without a doubled full stop and keep Vegvesen's text
   assert.equal(w.joinNotes("Åpen", []), "Åpen");
   assert.equal(w.joinNotes("Åpen", ["Fartsgrense 50 km/t"]), "Åpen. Fartsgrense 50 km/t");
 });
+
+test("passLines takes the ends and three points of each pass's stretch from the map data's lines", async () => {
+  const { passLines, addCentres } = await import("../agent/lib/web-source");
+  // Made-up lines in lon/lat. Pass 1 runs east to west as a LineString; pass 2 is two parts given
+  // out of order in a MultiLineString kept in a property; pass 3 has only a centre point.
+  const geo = { type: "FeatureCollection", features: [
+    { id: 1, geometry: { type: "LineString", coordinates: [[8.0, 61.0], [7.75, 61.01], [7.5, 61.02], [7.25, 61.01], [7.0, 61.0]] }, properties: {} },
+    { id: 2, geometry: null, properties: { strekning: { type: "MultiLineString", coordinates: [
+      [[10.5, 62.0], [10.6, 62.05], [10.7, 62.1]],
+      [[10.2, 61.9], [10.3, 61.93], [10.4, 61.96], [10.5, 62.0]],
+    ] } } },
+    { id: 3, properties: { senter: { type: "Point", coordinates: [9, 60] } } },
+    { id: 4, geometry: { type: "LineString", coordinates: [[0, 0], [1, 1]] } },
+  ] };
+  const lines = passLines(geo);
+  const one = lines.get("1")!;
+  assert.equal(one.length, 5);
+  assert.deepEqual(one[0], { lat: 61, lon: 7 }, "starts in the west");
+  assert.deepEqual(one[4], { lat: 61, lon: 8 });
+  const two = lines.get("2")!;
+  assert.deepEqual(two[0], { lat: 61.9, lon: 10.2 });
+  assert.deepEqual(two[two.length - 1], { lat: 62.1, lon: 10.7 });
+  assert.ok(two.every((p, i) => i === 0 || p.lon >= two[i - 1].lon), "points run from one end to the other");
+  assert.equal(lines.has("3"), false);
+  assert.equal(lines.has("4"), false, "outside Norway");
+  assert.equal(passLines(null).size, 0);
+
+  const rows = addCentres([{ id: "1", name: "A", road: "Fv. 1", status: "Åpen", notes: [] }, { id: "3", name: "B", road: "Fv. 2", status: "Åpen", notes: [] }], new Map(), lines);
+  assert.equal(rows[0].points?.length, 5);
+  assert.equal("points" in rows[1], false);
+});

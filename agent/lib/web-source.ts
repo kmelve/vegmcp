@@ -65,7 +65,11 @@ export interface WebPassRow {
   notes: string[]; // e.g. "Neste 6t: Høy risiko", "Stenger i dag kl. 21:00"
   lat?: number; // WGS84 centre of the pass, as vegvesen.no's own map places it
   lon?: number;
-  /** DATEX only: a few points along the pass's road, for the weather along it (crossing_window). */
+  /**
+   * A few points along the pass's road, first and last at its ends: from DATEX, or on the pilot from the
+   * stretch line in the map data the list page already loads. Used for the weather along it and for
+   * measuring the climb and bends.
+   */
   points?: { lat: number; lon: number }[];
   /** Set when the row comes from the DATEX mountain pass feed rather than the pilot read. */
   source?: "datex";
@@ -95,10 +99,82 @@ export function passCentres(geo: unknown): Map<string, [number, number]> {
   return out;
 }
 
-export function addCentres<R extends { id: string }>(rows: R[], centres: Map<string, [number, number]>): (R & { lat?: number; lon?: number })[] {
+type Pt = { lat: number; lon: number };
+const inNorway = (lat: number, lon: number) => Number.isFinite(lat) && Number.isFinite(lon) && lat > 57 && lat < 72 && lon > 3 && lon < 32;
+
+/** The line parts of a GeoJSON LineString or MultiLineString (lon/lat), or null for anything else. */
+function lineParts(g: any): Pt[][] | null {
+  const toPts = (cs: unknown) =>
+    Array.isArray(cs) ? cs.map((c: any) => ({ lat: Number(c?.[1]), lon: Number(c?.[0]) })).filter((p) => inNorway(p.lat, p.lon)) : [];
+  if (g?.type === "LineString") return [toPts(g.coordinates)];
+  if (g?.type === "MultiLineString" && Array.isArray(g.coordinates)) return g.coordinates.map(toPts);
+  if (g?.type === "GeometryCollection" && Array.isArray(g.geometries)) {
+    const parts = g.geometries.flatMap((x: any) => lineParts(x) ?? []);
+    return parts.length ? parts : null;
+  }
+  return null;
+}
+
+/**
+ * Ends of a stretch and three points between them, from its line parts. With several parts the ends are
+ * the two part ends furthest apart; the points between are spread along the line from one end to the other.
+ */
+export function stretchPoints(parts: Pt[][]): Pt[] | null {
+  const all = parts.flat();
+  if (all.length < 2) return null;
+  const ends = parts.filter((p) => p.length).flatMap((p) => [p[0], p[p.length - 1]]);
+  // Distances in degrees, with longitude scaled for latitude: plenty to pick ends and order points.
+  const k = Math.cos((all[0].lat * Math.PI) / 180);
+  const d2 = (a: Pt, b: Pt) => (a.lat - b.lat) ** 2 + ((a.lon - b.lon) * k) ** 2;
+  let best: [Pt, Pt] = [ends[0], ends[1]];
+  for (let i = 0; i < ends.length; i++) for (let j = i + 1; j < ends.length; j++) if (d2(ends[i], ends[j]) > d2(...best)) best = [ends[i], ends[j]];
+  const [a, b] = best;
+  if (d2(a, b) === 0) return null;
+  // Start in the west (or the south when the stretch runs north-south), as DATEX lines mostly do.
+  const [start, end] = Math.abs(b.lon - a.lon) * k >= Math.abs(b.lat - a.lat) ? (a.lon <= b.lon ? [a, b] : [b, a]) : a.lat <= b.lat ? [a, b] : [b, a];
+  const vx = (end.lon - start.lon) * k;
+  const vy = end.lat - start.lat;
+  const along = (p: Pt) => ((p.lon - start.lon) * k * vx + (p.lat - start.lat) * vy) / (vx * vx + vy * vy);
+  const sorted = [...all].sort((x, y) => along(x) - along(y));
+  const at = (f: number) => sorted[Math.min(sorted.length - 1, Math.round(f * (sorted.length - 1)))];
+  const mid = [0.25, 0.5, 0.75].map(at);
+  const r = (p: Pt) => ({ lat: Math.round(p.lat * 1e6) / 1e6, lon: Math.round(p.lon * 1e6) / 1e6 });
+  return [...new Map([start, ...mid, end].map(r).map((p) => [`${p.lat},${p.lon}`, p])).values()];
+}
+
+/**
+ * Points along each pass's stretch by vegvesen.no pass id, from the line in the page's map data: the
+ * feature's own geometry, or a line kept in one of its properties. Passes without a line are left out.
+ */
+export function passLines(geo: unknown): Map<string, Pt[]> {
+  const out = new Map<string, Pt[]>();
+  const features = (geo as { features?: unknown[] } | null)?.features;
+  if (!Array.isArray(features)) return out;
+  for (const f of features as any[]) {
+    const id = f?.id ?? f?.properties?.id;
+    if (id == null) continue;
+    const candidates = [f?.geometry, ...Object.values(f?.properties ?? {})];
+    for (const g of candidates) {
+      const parts = lineParts(g);
+      const pts = parts && stretchPoints(parts);
+      if (pts && pts.length >= 2) {
+        out.set(String(id), pts);
+        break;
+      }
+    }
+  }
+  return out;
+}
+
+export function addCentres<R extends { id: string }>(
+  rows: R[],
+  centres: Map<string, [number, number]>,
+  lines: Map<string, Pt[]> = new Map(),
+): (R & { lat?: number; lon?: number; points?: Pt[] })[] {
   return rows.map((r) => {
     const c = centres.get(r.id);
-    return c ? { ...r, lat: c[0], lon: c[1] } : r;
+    const pts = lines.get(r.id);
+    return { ...r, ...(c ? { lat: c[0], lon: c[1] } : {}), ...(pts ? { points: pts } : {}) };
   });
 }
 
@@ -262,8 +338,9 @@ async function loadLayer(layer: Layer, url = layer.url): Promise<(WebPassRow & {
     await settleList(page, { selector });
     const rows: WebPassRow[] = await page.evaluate(extractFor(layer.kind));
     if (!rows.length) throw new Error(`vegvesen.no showed no ${layer.what}; the page layout may have changed.`);
-    // Positions are a bonus: without them the rows are still published.
-    return addCentres(rows, passCentres(geo ? await geo : null));
+    // Positions and lines are a bonus: without them the rows are still published.
+    const data = geo ? await geo : null;
+    return addCentres(rows, passCentres(data), layer.kind === "fjelloverganger" ? passLines(data) : undefined);
   } finally {
     await browser.close();
   }

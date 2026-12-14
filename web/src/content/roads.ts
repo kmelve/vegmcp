@@ -139,6 +139,7 @@ function dayDetail(lang: Lang, d: DayLike): string {
 
 export const roadCopy = {
   nb: {
+    navLabel: { pass: "Fjelloverganger", tunnel: "Tunneler" } as Record<Kind, string>,
     kindName: { pass: "fjellovergang", tunnel: "tunnel" } as Record<Kind, string>,
     listTitle: { pass: "Fjelloverganger: status og historikk", tunnel: "Tunneler: status og historikk" } as Record<Kind, string>,
     listLead: {
@@ -176,7 +177,7 @@ export const roadCopy = {
     home: "Til forsiden",
     empty: "Historikken er ikke i gang ennå. Prøv igjen om litt.",
     boardMore: "Historikk for alle fjelloverganger",
-    boardTunnels: "og alle tunneler",
+    boardTunnels: "Status og historikk for alle tunneler",
     near: {
       label: "Vis nærmest først",
       none: "Ikke sorter etter sted",
@@ -222,6 +223,7 @@ export const roadCopy = {
     },
   },
   en: {
+    navLabel: { pass: "Mountain passes", tunnel: "Tunnels" } as Record<Kind, string>,
     kindName: { pass: "mountain pass", tunnel: "tunnel" } as Record<Kind, string>,
     listTitle: { pass: "Mountain passes: status and history", tunnel: "Tunnels: status and history" } as Record<Kind, string>,
     listLead: {
@@ -259,7 +261,7 @@ export const roadCopy = {
     home: "Front page",
     empty: "The history hasn't started yet. Try again shortly.",
     boardMore: "History for every mountain pass",
-    boardTunnels: "and every tunnel",
+    boardTunnels: "Status and history for every tunnel",
     near: {
       label: "Show nearest first",
       none: "Don't sort by place",
@@ -305,6 +307,7 @@ export const roadCopy = {
     },
   },
   pl: {
+    navLabel: { pass: "Przełęcze", tunnel: "Tunele" } as Record<Kind, string>,
     kindName: { pass: "przełęcz górska", tunnel: "tunel" } as Record<Kind, string>,
     listTitle: { pass: "Przełęcze górskie: stan i historia", tunnel: "Tunele: stan i historia" } as Record<Kind, string>,
     listLead: {
@@ -342,7 +345,7 @@ export const roadCopy = {
     home: "Strona główna",
     empty: "Historia jeszcze się nie zaczęła. Spróbuj ponownie za chwilę.",
     boardMore: "Historia każdej przełęczy",
-    boardTunnels: "i każdego tunelu",
+    boardTunnels: "Stan i historia każdego tunelu",
     near: {
       label: "Pokaż najbliższe najpierw",
       none: "Nie sortuj według miejsca",
@@ -388,6 +391,7 @@ export const roadCopy = {
     },
   },
   lt: {
+    navLabel: { pass: "Kalnų perėjos", tunnel: "Tuneliai" } as Record<Kind, string>,
     kindName: { pass: "kalnų perėja", tunnel: "tunelis" } as Record<Kind, string>,
     listTitle: { pass: "Kalnų perėjos: būklė ir istorija", tunnel: "Tuneliai: būklė ir istorija" } as Record<Kind, string>,
     listLead: {
@@ -425,7 +429,7 @@ export const roadCopy = {
     home: "Pradžios puslapis",
     empty: "Istorija dar nepradėta. Netrukus pabandykite dar kartą.",
     boardMore: "Kiekvienos kalnų perėjos istorija",
-    boardTunnels: "ir kiekvieno tunelio",
+    boardTunnels: "Kiekvieno tunelio būklė ir istorija",
     near: {
       label: "Rodyti arčiausiai esančias pirmiausia",
       none: "Nerūšiuoti pagal vietą",

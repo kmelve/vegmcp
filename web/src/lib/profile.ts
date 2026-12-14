@@ -16,24 +16,35 @@ export interface PassClimb {
   gentler?: Gentler;
 }
 
+/**
+ * Why a pass page has no climb section, so it can say so rather than leave a silent gap:
+ * the three reasons pass_profile gives (see ProfileGap in agent/lib/profile.ts), or "unavailable"
+ * when the call failed or took too long.
+ */
+export type ClimbGap = "no-ends" | "no-road-line" | "not-measured" | "unavailable";
+export type ClimbResult = PassClimb | { gap: ClimbGap };
+
+const GAPS = new Set<ClimbGap>(["no-ends", "no-road-line", "not-measured"]);
 const TIMEOUT_MS = 4000;
 
-/** The section's data out of an MCP tools/call answer (JSON or a one-event stream). Null without a profile. */
-export function parseClimb(body: string): PassClimb | null {
+export const hasClimb = (c: ClimbResult | null | undefined): c is PassClimb => !!c && "profile" in c;
+
+/** The section's data out of an MCP tools/call answer (JSON or a one-event stream), or why there is none. */
+export function parseClimb(body: string): ClimbResult {
   try {
     const line = body.split("\n").find((l) => l.startsWith("data:"));
     const msg = JSON.parse(line ? line.slice(5) : body);
     const res = msg?.result;
-    if (!res || res.isError) return null;
+    if (!res || res.isError) return { gap: "unavailable" };
     const d = res.structuredContent;
-    if (!d?.profile?.elevation?.length || !d.profile.shape?.length) return null;
-    return { profile: d.profile, ...(d.gentler ? { gentler: d.gentler } : {}) };
+    if (d?.profile?.elevation?.length && d.profile.shape?.length) return { profile: d.profile, ...(d.gentler ? { gentler: d.gentler } : {}) };
+    return { gap: GAPS.has(d?.profileGap) ? d.profileGap : "unavailable" };
   } catch {
-    return null;
+    return { gap: "unavailable" };
   }
 }
 
-export async function loadClimb(origin: URL, name: string, timeoutMs = TIMEOUT_MS): Promise<PassClimb | null> {
+export async function loadClimb(origin: URL, name: string, timeoutMs = TIMEOUT_MS): Promise<ClimbResult> {
   try {
     const r = await fetch(new URL("/mcp", origin), {
       method: "POST",
@@ -41,10 +52,10 @@ export async function loadClimb(origin: URL, name: string, timeoutMs = TIMEOUT_M
       body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "pass_profile", arguments: { pass: name } } }),
       signal: AbortSignal.timeout(timeoutMs),
     });
-    if (!r.ok) return null;
+    if (!r.ok) return { gap: "unavailable" };
     return parseClimb(await r.text());
   } catch {
-    return null;
+    return { gap: "unavailable" };
   }
 }
 
@@ -59,8 +70,10 @@ export function fixtureClimb(): PassClimb {
   };
 }
 
-export async function climbFor(origin: URL, name: string): Promise<PassClimb | null> {
-  return FIXTURES ? fixtureClimb() : loadClimb(origin, name);
+export async function climbFor(origin: URL, name: string): Promise<ClimbResult> {
+  // With fixtures, Kvalsund bru - Hammerfest shows the note for a pass we can't measure, so the layout check covers it.
+  if (FIXTURES) return /kvalsund/i.test(name) ? { gap: "no-ends" } : fixtureClimb();
+  return loadClimb(origin, name);
 }
 
 // ---- drawing ----
