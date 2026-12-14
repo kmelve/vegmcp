@@ -14,6 +14,7 @@
 // the queue at a lowered barrier, or stands in a lay-by with hazard lights when heavy vehicles may not cross.
 import type { Scene } from "../lib/scene";
 import Lorry from "./Lorry.astro";
+import { drawnRoad, END_SHOULDER, SPAN, START_BANK, TILES, tiledLine, tileTransform, viewBoxFor } from "../lib/scene-wide";
 interface Props { scene: Scene; kind: "pass" | "tunnel" }
 const { scene: s, kind } = Astro.props;
 
@@ -23,8 +24,10 @@ const { scene: s, kind } = Astro.props;
 const RIDGE_POINTS = [[0, 150], [120, 92], [210, 128], [330, 60], [450, 122], [560, 84], [700, 140], [820, 70], [930, 118], [1060, 66], [1180, 120], [1320, 88]] as const;
 const RIDGE = RIDGE_POINTS.map(([x, y], i) => `${i ? "L" : "M"}${x} ${y}`).join(" ");
 const FAR = `${RIDGE} V260 H0 Z`;
-const SKY = `M0 0 H1320 ${[...RIDGE_POINTS].reverse().map(([x, y]) => `L${x} ${y}`).join(" ")} Z`;
+// The sky clip follows the ridge over every tile of a wide screen (lib/scene-wide.ts).
+const SKY = `M${SPAN.x} 0 H${SPAN.x + SPAN.width} ${tiledLine(RIDGE_POINTS).reverse().map(([x, y]) => `L${x} ${y}`).join(" ")} Z`;
 const ROAD = "M-20 252 C 260 214, 520 238, 760 222 S 1160 206, 1340 226";
+const DRAWN = drawnRoad(ROAD);
 const segs: [number, number][][] = [
   [[-20, 252], [260, 214], [520, 238], [760, 222]],
   [[760, 222], [1000, 206], [1160, 206], [1340, 226]],
@@ -115,10 +118,10 @@ const lit = s.light !== "day"; // headlights and reflectors
 let seed = 11;
 const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 const stillFlakes = s.precip === "snow" || s.precip === "sleet"
-  ? Array.from({ length: Math.round(60 + 110 * s.intensity) }, () => ({ x: rand() * 1320, y: rand() * 250, r: 0.8 + rand() * 2 }))
+  ? Array.from({ length: Math.round(4 * (60 + 110 * s.intensity)) }, () => ({ x: SPAN.x + rand() * SPAN.width, y: rand() * 250, r: 0.8 + rand() * 2 }))
   : [];
 const stars = s.dark && s.clouds === 0
-  ? Array.from({ length: 40 }, () => ({ x: rand() * 1320, y: rand() * 110, r: 0.5 + rand() * 0.9, dur: 2.5 + rand() * 4, begin: -rand() * 6, twinkle: rand() < 0.6 }))
+  ? Array.from({ length: 160 }, () => ({ x: SPAN.x + rand() * SPAN.width, y: rand() * 110, r: 0.5 + rand() * 0.9, dur: 2.5 + rand() * 4, begin: -rand() * 6, twinkle: rand() < 0.6 }))
   : [];
 // The sun stands as high as it is now: low and orange in a Norwegian winter, behind the hills as it sets.
 const sunY = Math.max(30, Math.min(88, 100 - s.sunAlt * 4));
@@ -133,11 +136,12 @@ const poles = tunnel ? [] : Array.from({ length: 12 }, (_, i) => 60 + i * 108).f
   { x, y: roadY(x) + 25, h: 22 },
 ]);
 ---
-<svg class="scene road-scene" viewBox="0 0 1320 260" preserveAspectRatio={tunnel ? "xMaxYMax slice" : "xMidYMax slice"} aria-hidden="true" data-precip={s.precip} data-amount={s.intensity} data-wind={s.wind}>
+<svg class="scene road-scene" viewBox={viewBoxFor(tunnel ? "right" : "mid")} preserveAspectRatio={tunnel ? "xMaxYMax slice" : "xMidYMax slice"} aria-hidden="true" data-precip={s.precip} data-amount={s.intensity} data-wind={s.wind}>
   <defs>
     <linearGradient id="rs-far" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color={farFill[0]} /><stop offset="1" stop-color={farFill[1]} /></linearGradient>
     <linearGradient id="rs-near" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color={nearFill[0]} /><stop offset="1" stop-color={nearFill[1]} /></linearGradient>
     <linearGradient id="rs-fog" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0" /><stop offset=".5" stop-color="#ffffff" stop-opacity=".75" /><stop offset="1" stop-color="#ffffff" stop-opacity=".35" /></linearGradient>
+    <linearGradient id="rs-foot" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0" style="stop-color: var(--bg)" /><stop offset="1" stop-color="#ffffff" style="stop-color: var(--bg)" /></linearGradient>
     <clipPath id="rs-sky"><path d={SKY} /></clipPath>
     <radialGradient id="rs-beam" cx="0" cy=".5" r="1"><stop offset="0" stop-color="#fff3bf" stop-opacity=".8" /><stop offset="1" stop-color="#fff3bf" stop-opacity="0" /></radialGradient>
   </defs>
@@ -165,16 +169,16 @@ const poles = tunnel ? [] : Array.from({ length: 12 }, (_, i) => 60 + i * 108).f
     )}
     {s.clouds > 0 && (
       <g class="clouds" fill={s.light === "day" ? "#e9f0f7" : s.light === "twilight" ? "#9fb3c8" : "#5c6f86"} opacity={s.clouds === 2 ? ".95" : ".8"}>
-        {s.clouds === 2 && <rect x="0" y="0" width="1320" height="26" opacity=".9" />}
+        {s.clouds === 2 && <rect x={SPAN.x} y="0" width={SPAN.width} height="26" opacity=".9" />}
         <g>
-          {[0, -1320].map((off) => fair.map(([x, y, k]) => (
+          {[-3960, -2640, -1320, 0, 1320].map((off) => fair.map(([x, y, k]) => (
             <g transform={`translate(${x + off} ${y}) scale(${k})`}><ellipse rx="70" ry="16" /><ellipse cx="50" cy="-9" rx="44" ry="18" /><ellipse cx="-40" cy="-5" rx="34" ry="13" /></g>
           )))}
           <animateTransform attributeName="transform" type="translate" from="0 0" to="1320 0" dur="160s" begin="-50s" repeatCount="indefinite" />
         </g>
         {s.clouds === 2 && (
           <g opacity=".9">
-            {[0, -1320].map((off) => heavy.map(([x, y, k]) => (
+            {[-3960, -2640, -1320, 0, 1320].map((off) => heavy.map(([x, y, k]) => (
               <g transform={`translate(${x + off} ${y}) scale(${k})`}><ellipse rx="80" ry="16" /><ellipse cx="40" cy="-6" rx="50" ry="14" /></g>
             )))}
             <animateTransform attributeName="transform" type="translate" from="0 0" to="1320 0" dur="230s" begin="-90s" repeatCount="indefinite" />
@@ -184,7 +188,7 @@ const poles = tunnel ? [] : Array.from({ length: 12 }, (_, i) => 60 + i * 108).f
     )}
     {s.thunder && (
       <g>
-        <rect x="0" y="0" width="1320" height="260" fill="#ffffff" opacity="0">
+        <rect x={SPAN.x} y="0" width={SPAN.width} height="260" fill="#ffffff" opacity="0">
           <animate attributeName="opacity" values="0;0;.5;0;.3;0;0" keyTimes="0;.6;.61;.625;.64;.66;1" dur="11s" repeatCount="indefinite" />
         </rect>
         <path d="M560 30 L548 62 L560 62 L546 96 L574 54 L562 54 L572 30 Z" fill="#fff3bf" opacity="0">
@@ -193,30 +197,38 @@ const poles = tunnel ? [] : Array.from({ length: 12 }, (_, i) => 60 + i * 108).f
       </g>
     )}
   </g>
+  {/* The far range and its snow caps, then the same again mirrored on each side for wide screens. */}
+  <g id="rs-farland">
   <path d={FAR} fill="url(#rs-far)" opacity=".6" />
   {s.snowyGround && (
     <path d="M95 104 L120 92 L148 105 L132 102 L120 110 L108 101 Z M302 74 L330 60 L362 76 L344 73 L330 82 L316 72 Z M538 95 L560 84 L586 96 L570 94 L560 101 L548 93 Z M792 84 L820 70 L852 86 L834 83 L820 92 L806 82 Z M1032 80 L1060 66 L1092 82 L1074 79 L1060 88 L1046 78 Z M1296 99 L1320 88 L1320 100 L1308 98 Z" fill="#ffffff" opacity=".9" />
   )}
+  </g>
+  {TILES.map((k) => <use href="#rs-farland" transform={tileTransform(k)} />)}
   {s.fog && (
     <g>
-      <rect x="0" y="60" width="1320" height="120" fill="url(#rs-fog)"><animate attributeName="opacity" values=".8;1;.8" dur="14s" repeatCount="indefinite" /></rect>
+      <rect x={SPAN.x} y="60" width={SPAN.width} height="120" fill="url(#rs-fog)"><animate attributeName="opacity" values=".8;1;.8" dur="14s" repeatCount="indefinite" /></rect>
       <g fill="#ffffff" opacity=".35">
-        {[0, -1320].map((off) => fogBanks.map(([x, y]) => <ellipse cx={x + off} cy={y} rx="190" ry="20" />))}
+        {[-3960, -2640, -1320, 0, 1320].map((off) => fogBanks.map(([x, y]) => <ellipse cx={x + off} cy={y} rx="190" ry="20" />))}
         <animateTransform attributeName="transform" type="translate" from="0 0" to="1320 0" dur="120s" repeatCount="indefinite" />
       </g>
     </g>
   )}
+  <g id="rs-nearland">
   <path d="M0 196 L150 132 L260 170 L400 118 L540 176 L680 128 L800 168 L960 116 L1100 170 L1220 138 L1320 160 V260 H0 Z" fill="url(#rs-near)" />
   <path d="M400 118 L360 136 L390 140 L372 160 L420 140 Z M960 116 L925 134 L955 138 L940 156 L985 136 Z" fill={shadow} />
   {nightShade > 0 && (
     <path d={FAR} fill="#0d2a4a" opacity={nightShade} />
   )}
-  <path d={ROAD} fill="none" stroke={bank} stroke-width="30" stroke-linecap="round" />
-  <path d={ROAD} fill="none" stroke={bankIn} stroke-width="20" stroke-linecap="round" />
-  <path id="rs-road" d={ROAD} fill="none" stroke={s.roadBuried ? "#eef3f8" : "#8796a1"} stroke-width="16" stroke-linecap="round" />
+  </g>
+  {TILES.map((k) => <use href="#rs-nearland" transform={tileTransform(k)} />)}
+  <path d={DRAWN} fill="none" stroke={bank} stroke-width="30" stroke-linecap="round" />
+  <path d={DRAWN} fill="none" stroke={bankIn} stroke-width="20" stroke-linecap="round" />
+  <path id="rs-road" d={ROAD} fill="none" stroke="none" />
+  <path d={DRAWN} fill="none" stroke={s.roadBuried ? "#eef3f8" : "#8796a1"} stroke-width="16" stroke-linecap="round" />
   {s.roadBuried
-    ? <path d={ROAD} fill="none" stroke="#d6e2ee" stroke-width="3" stroke-dasharray="40 60" opacity=".8" />
-    : <path d={ROAD} fill="none" stroke="#f5c400" stroke-width="2" stroke-dasharray="18 14" />}
+    ? <path d={DRAWN} fill="none" stroke="#d6e2ee" stroke-width="3" stroke-dasharray="40 60" opacity=".8" />
+    : <path d={DRAWN} fill="none" stroke="#f5c400" stroke-width="2" stroke-dasharray="18 14" />}
   {poles.map((p) => (
     <g>
       <rect x={p.x} y={p.y - p.h} width="3.5" height={p.h} fill="#f1f4f7" stroke="#c3d0db" stroke-width=".6" />
@@ -294,6 +306,16 @@ const poles = tunnel ? [] : Array.from({ length: 12 }, (_, i) => 60 + i * 108).f
       ))}
     </g>
   )}
+  {/* Ground in front of the road's two ends, so on a wide screen the traffic drives out from behind
+      a snow bank on the left and away behind the hillside on the right (lib/scene-wide.ts). A tunnel
+      ends in its mouth instead. */}
+  {[START_BANK, ...(tunnel ? [] : [END_SHOULDER])].map((d) => (
+    <g>
+      <path d={d} fill="url(#rs-near)" />
+      <path d={d} fill="none" stroke={shadow} stroke-width="1.5" />
+      {nightShade > 0 && <path d={d} fill="#0d2a4a" opacity={nightShade} />}
+    </g>
+  ))}
   {/* In front of the road, so drawn after the traffic. */}
   {s.truck === "wait" && (
     <g transform={`translate(${layByX} ${roadY(layByX) + 17})`}>
@@ -336,6 +358,8 @@ const poles = tunnel ? [] : Array.from({ length: 12 }, (_, i) => 60 + i * 108).f
       )}
     </g>
   )}
+  {/* The foot of the scene fades into the page below it, so it ends without a line. */}
+  <rect x={SPAN.x} y="236" width={SPAN.width} height="24" fill="url(#rs-foot)" />
   {stillFlakes.length > 0 && (
     <g class="snow-still" fill="#ffffff" opacity=".9">{stillFlakes.map((f) => <circle cx={f.x} cy={f.y} r={f.r} />)}</g>
   )}

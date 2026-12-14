@@ -1,7 +1,9 @@
 // Layout check for phones and tablets: opens each kind of page at 360, 390 and 768 px wide
 // and fails if anything, or any text, pokes out past the side of the screen, if a header link or the pilot
 // badge breaks onto a second line, if the header's two halves land on separate rows, or if a
-// header link is shorter than a 44 px tap target.
+// header link is shorter than a 44 px tap target. Then it opens the pages with a hero scene from a
+// phone up to 3440 px wide and fails if the scene cuts the far peaks off or the landscape stops
+// short of either side.
 //
 //   BASE_URL=http://localhost:4321 node scripts/check-layout.mjs
 //
@@ -30,6 +32,29 @@ const PAGES = [
   "/pl/tunele/", "/lt/tuneliai/oslofjordtunnelen",
 ];
 const TAP = 44;
+// Wide screens: the hero scene must show the whole far range, peaks included, and the landscape
+// must reach both sides of the screen (web/src/lib/scene-wide.ts). Above 1320 px it used to scale
+// up and cut the peaks off, so only the valleys showed.
+const WIDE = [360, 1440, 1800, 2560, 3440];
+const SCENE_PAGES = ["/", "/fjell/haukelifjell", "/en/pass/sognefjellet", "/tunnel/oslofjordtunnelen"];
+const PEAK_Y = 60; // the highest far peak, in the scene's own units
+const LAND = [-2640, 2640]; // how far the mirrored landscape reaches
+
+// Runs in the page. Returns a list of problems in plain words.
+function inspectScene([peakY, land]) {
+  const problems = [];
+  for (const svg of document.querySelectorAll("svg.scene")) {
+    const box = svg.getBoundingClientRect();
+    const m = svg.getScreenCTM();
+    if (!m || box.width === 0) continue;
+    const at = (x, y) => new DOMPoint(x, y).matrixTransform(m);
+    const top = at(0, peakY).y;
+    if (top < box.top - 0.5) problems.push(`the scene cuts the far peaks off: they start ${Math.round(box.top - top)} px above it`);
+    if (at(land[0], 0).x > box.left + 0.5) problems.push("the landscape stops short of the scene's left side");
+    if (at(land[1], 0).x < box.right - 0.5) problems.push("the landscape stops short of the scene's right side");
+  }
+  return problems;
+}
 
 // Runs in the page. Returns a list of problems in plain words.
 function inspect(tap) {
@@ -153,8 +178,28 @@ try {
 } finally {
   await browser.close();
 }
+const wide = await chromium.launch();
+try {
+  for (const width of WIDE) {
+    const page = await wide.newPage({ viewport: { width, height: 900 }, reducedMotion: "reduce" });
+    for (const path of SCENE_PAGES) {
+      await page.goto(BASE + path, { waitUntil: "load", timeout: 60_000 });
+      const problems = await page.evaluate(inspectScene, [PEAK_Y, LAND]);
+      if (problems.length) {
+        failures += problems.length;
+        console.log(`✗ ${width}px ${path} (scene)`);
+        for (const p of problems) console.log(`    ${p}`);
+      } else {
+        console.log(`✓ ${width}px ${path} (scene)`);
+      }
+    }
+    await page.close();
+  }
+} finally {
+  await wide.close();
+}
 if (failures) {
   console.log(`\n${failures} layout problem${failures === 1 ? "" : "s"}. The rules are in AGENTS.md under "Mobile first".`);
   process.exit(1);
 }
-console.log("\nAll pages fit at " + WIDTHS.join(", ") + " px.");
+console.log("\nAll pages fit at " + WIDTHS.join(", ") + " px, and the scenes show their peaks at " + WIDE.join(", ") + " px.");
