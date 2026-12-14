@@ -4,7 +4,7 @@ import { postsBetween, ROAD, roadY, trip } from "../lib/scene-road";
 import { SCALE } from "../lib/vehicles";
 import Vehicle from "../components/Vehicle.astro";
 import Message from "../components/Message.astro";
-import { copy, REPO_URL, AUTHOR, PASS_NAMES, type Lang } from "../content/copy";
+import { copy, REPO_URL, AUTHOR, type Lang } from "../content/copy";
 import WebMcp from "../components/WebMcp.astro";
 import SiteHeader from "../components/SiteHeader.astro";
 import AreaPicker from "../components/AreaPicker.astro";
@@ -393,14 +393,6 @@ const snowNear = flakes(220, 1.6, 2.8);
           <div class="cols" style="margin-top:24px">
             {t.knows.map((c) => <div><h3>{c.title}</h3><p>{c.text}</p></div>)}
           </div>
-        </div>
-      </section>
-
-      <section class="band tinted" id="passes">
-        <div class="wrap">
-          <h2>{t.passesH}</h2>
-          <p class="sub">{t.passesLead}</p>
-          <ul class="passes" lang="nb">{PASS_NAMES.map((n) => <li>{n}</li>)}</ul>
         </div>
       </section>
 

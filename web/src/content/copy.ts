@@ -47,8 +47,6 @@ export type Copy = {
   dev: Record<DevKey, { name: string; note: string }>;
   knowsH: string;
   knows: Card[];
-  passesH: string;
-  passesLead: string;
   faqH: string;
   faq: [string, string][];
   safety: string;
@@ -63,12 +61,6 @@ export type Copy = {
   madeBy: string;
 };
 
-// The passes vegmcp tracks by name (agent/lib/passes.ts).
-export const PASS_NAMES = [
-  "Haukelifjell", "Hardangervidda", "Hemsedalsfjellet", "Filefjell", "Valdresflya", "Sognefjellet",
-  "Tyin–Årdal", "Aurlandsfjellet", "Vikafjellet", "Gaularfjellet", "Strynefjellet", "Dovrefjell",
-  "Saltfjellet", "Bjørnfjell", "Kvænangsfjellet", "Imingfjell",
-];
 
 export const copy: Record<Lang, Copy> = {
   nb: {
@@ -166,8 +158,6 @@ export const copy: Record<Lang, Copy> = {
       { title: "Trafikkmeldinger", text: "Stenginger, vegarbeid og hendelser på et vegnummer, i et område eller på et tidspunkt." },
       { title: "Hva som har endret seg", text: "Assistenten kan sjekke igjen senere og si fra bare om det som er nytt: stengt, åpnet igjen eller kolonne." },
     ],
-    passesH: "Fjellovergangene vi følger",
-    passesLead: "Disse 16 er de mest kjente. Assistenten kjenner alle de rundt 90 fjellovergangene Statens vegvesen viser.",
     faqH: "Spørsmål og svar",
     faq: [
       ["Koster det noe?", "Nei. vegmcp er gratis og krever ingen innlogging. Du trenger en AI-assistent som kan bruke eksterne MCP-servere."],
@@ -286,8 +276,6 @@ export const copy: Record<Lang, Copy> = {
       { title: "Traffic messages", text: "Closures, roadworks and incidents on a road number, in an area or at a given time." },
       { title: "What has changed", text: "Your assistant can check again later and tell you only what's new: closed, reopened or convoy driving." },
     ],
-    passesH: "The mountain passes we track",
-    passesLead: "These 16 are the best known. Your assistant knows all of the roughly 90 passes Statens vegvesen lists.",
     faqH: "Questions and answers",
     faq: [
       ["Does it cost anything?", "No. vegmcp is free and needs no sign-in. You need an AI assistant that can use remote MCP servers."],
@@ -406,8 +394,6 @@ export const copy: Record<Lang, Copy> = {
       { title: "Komunikaty drogowe", text: "Zamknięcia, roboty drogowe i zdarzenia na drodze o danym numerze, w danym obszarze lub o danej porze." },
       { title: "Co się zmieniło", text: "Asystent może sprawdzić później jeszcze raz i powiedzieć tylko o tym, co nowe: zamknięcie, ponowne otwarcie lub jazda w konwoju." },
     ],
-    passesH: "Przełęcze, które śledzimy",
-    passesLead: "Tych 16 jest najbardziej znanych. Asystent zna wszystkie około 90 przełęczy z listy Statens vegvesen.",
     faqH: "Pytania i odpowiedzi",
     faq: [
       ["Czy to coś kosztuje?", "Nie. vegmcp jest bezpłatny i nie wymaga logowania. Potrzebujesz asystenta AI, który obsługuje zdalne serwery MCP."],
@@ -526,8 +512,6 @@ export const copy: Record<Lang, Copy> = {
       { title: "Eismo pranešimai", text: "Uždarymai, kelio darbai ir įvykiai kelyje pagal numerį, vietovėje ar tam tikru laiku." },
       { title: "Kas pasikeitė", text: "Asistentas gali vėliau patikrinti dar kartą ir pasakyti tik tai, kas nauja: uždaryta, vėl atidaryta ar važiuojama kolona." },
     ],
-    passesH: "Kalnų perėjos, kurias stebime",
-    passesLead: "Šios 16 yra žinomiausios. Asistentas žino visas maždaug 90 perėjų, kurias išvardija Statens vegvesen.",
     faqH: "Klausimai ir atsakymai",
     faq: [
       ["Ar tai kainuoja?", "Ne. vegmcp nemokamas ir nereikalauja prisijungimo. Jums reikia DI asistento, kuris gali naudoti nuotolinius MCP serverius."],
