@@ -43,6 +43,36 @@ const barrierX = tunnel ? 1010 : 470;
 const portalX = 1080;
 // The warning sign stands by the road where a phone still shows it.
 const warnX = tunnel ? barrierX - 60 : 640;
+// The tunnel mouth: an opening from mouthL to mouthR whose arch springs at springY, set in a
+// concrete collar, in a hillside that starts just past the barrier. Tall enough for the tallest
+// vehicle (a lorry, about 35 units at the scene's scale) to drive in under the arch.
+const mouthL = portalX - 22, mouthR = portalX + 34, mouthMid = (mouthL + mouthR) / 2;
+const springY = 180, crownRise = 24, collar = 6, collarTop = springY - crownRise - collar;
+const mouthFloor = (x: number) => roadY(x) + 10;
+const MOUTH = `M${mouthL} ${mouthFloor(mouthL)} V${springY} A${(mouthR - mouthL) / 2} ${crownRise} 0 0 1 ${mouthR} ${springY} V${mouthFloor(mouthR)} Z`;
+// The collar's left foot stands on the road's far edge, so the road runs on into the mouth.
+const COLLAR = `M${mouthL - collar} ${(roadY(mouthL) - 14).toFixed(1)} V${springY} A${(mouthR - mouthL) / 2 + collar} ${crownRise + collar} 0 0 1 ${mouthR + collar} ${springY} V${mouthFloor(mouthR)} H${mouthL} V${(roadY(mouthL) - 14).toFixed(1)} Z`;
+// The ridge line of the hillside, left to right; its left foot sits on the road's far edge, and
+// below the road the rock slopes out to the bottom of the picture.
+const hillFoot = 1016;
+const HILL_TOP: [number, number][] = [[1030, 170], [1048, 132], [1090, 108], [1140, 86], [1200, 72], [1250, 90], [1320, 78]];
+const hillTopAt = (x: number) => {
+  const pts: [number, number][] = [[hillFoot, roadY(hillFoot) - 14], ...HILL_TOP];
+  for (let i = 1; i < pts.length; i++) if (x <= pts[i][0]) {
+    const [x0, y0] = pts[i - 1], [x1, y1] = pts[i];
+    return y0 + ((x - x0) / (x1 - x0)) * (y1 - y0);
+  }
+  return pts.at(-1)![1];
+};
+// The road's far edge from the hill's foot to the mouth, where the rock meets the road.
+const farEdge = Array.from({ length: 6 }, (_, i) => {
+  const x = mouthL - ((mouthL - hillFoot) * i) / 5;
+  return `L${x.toFixed(1)} ${(roadY(x) - 14).toFixed(1)}`;
+}).join(" ");
+const HILL = `M${hillFoot} ${(roadY(hillFoot) - 14).toFixed(1)} ${HILL_TOP.map(([x, y]) => `L${x} ${y}`).join(" ")} V260 H1032 L${mouthL - 4} ${mouthFloor(mouthL).toFixed(1)} H${mouthL} ${farEdge} Z`;
+// The cut face around the collar, a shade darker than the hillside.
+const FACE = `M${mouthL - 16} ${(roadY(mouthL - 16) - 14).toFixed(1)} V${springY - 6} L${mouthMid} ${collarTop - 14} L${mouthR + 16} ${springY - 6} V${mouthFloor(mouthR + 16)} H${mouthL} V${(roadY(mouthL) - 14).toFixed(1)} Z`;
+const SNOW_CAP = "M1124 93 L1140 86 L1200 72 L1250 90 L1232 96 L1200 84 L1166 94 L1146 92 Z";
 
 // Colours that change with snow and fog.
 const farFill = s.snowyGround ? ["#cfe0f2", "#9dbfe2"] : ["#a9bccf", "#7f9bb5"];
@@ -50,6 +80,9 @@ const nearFill = s.snowyGround ? ["#ffffff", "#e3edf6"] : ["#9fb39a", "#7f9779"]
 const shadow = s.snowyGround ? "#c9d9ea" : "#6f8769";
 const bank = s.snowyGround ? "#ffffff" : "#b8c4b0";
 const bankIn = s.snowyGround ? "#dbe6f0" : "#a3ae9c";
+const rockFill = s.snowyGround ? "#8f9eac" : "#7b8b75";
+const capFill = s.snowyGround ? "#ffffff" : "#a7b7a2";
+const collarFill = "#a6b0b8";
 
 // The traffic, first as it was timed for the drawn canvas: dur is how long a vehicle takes to cross
 // it. lib/scene-road.ts (trip) turns each into copies that drive the whole long road at that speed.
@@ -182,6 +215,9 @@ const nearPoles = postXs.map((x) => ({ x, y: roadY(x) + 25, h: 22 }));
     <linearGradient id="rs-fog" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0" /><stop offset=".5" stop-color="#ffffff" stop-opacity=".75" /><stop offset="1" stop-color="#ffffff" stop-opacity=".35" /></linearGradient>
     <linearGradient id="rs-foot" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0" style="stop-color: var(--bg)" /><stop offset="1" stop-color="#ffffff" style="stop-color: var(--bg)" /></linearGradient>
     <clipPath id="rs-sky"><path d={SKY} /></clipPath>
+    {tunnel && <linearGradient id="rs-mouth" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0e1317" /><stop offset="1" stop-color="#2a343b" /></linearGradient>}
+    {tunnel && <clipPath id="rs-mouth-clip"><path d={MOUTH} /></clipPath>}
+    {tunnel && <clipPath id="rs-mouth-right"><rect x={mouthR} y="0" width="400" height="260" /></clipPath>}
     <radialGradient id="rs-beam" cx="0" cy=".5" r="1"><stop offset="0" stop-color="#fff3bf" stop-opacity=".8" /><stop offset="1" stop-color="#fff3bf" stop-opacity="0" /></radialGradient>
   </defs>
   <g clip-path="url(#rs-sky)">
@@ -273,6 +309,20 @@ const nearPoles = postXs.map((x) => ({ x, y: roadY(x) + 25, h: 22 }));
       road, the far lane, the near lane, the lay-by, the near side, and the ground in front. Every
       vehicle is the shared drawing in components/Vehicle.astro. */}
   <g data-layer="far-side">
+    {/* The tunnel mouth: the hillside rises behind the road and the road runs into a dark opening
+        in a concrete collar, so traffic shows against the dark as it goes in. */}
+    {tunnel && (
+      <g>
+        <path d={HILL} fill={rockFill} />
+        <path d={FACE} fill="#000" opacity=".12" />
+        <path d={COLLAR} fill={collarFill} />
+        <path d={MOUTH} fill="url(#rs-mouth)" />
+        <g clip-path="url(#rs-mouth-clip)">
+          <path d={`M${mouthL} ${roadY(mouthL) - 7} L${mouthR} ${roadY(mouthR) - 7} V${roadY(mouthR) + 8} H${mouthL} Z`} fill="#3a454e" />
+          {lit && [mouthL + 12, mouthR - 12].map((x) => <circle cx={x} cy={springY - 4} r="1.6" fill="#ffe8a3" opacity=".85" />)}
+        </g>
+      </g>
+    )}
     {farPoles.map((p) => (
       <g>
         <rect x={p.x} y={p.y - p.h} width="3.5" height={p.h} fill="#f1f4f7" stroke="#c3d0db" stroke-width=".6" />
@@ -350,14 +400,14 @@ const nearPoles = postXs.map((x) => ({ x, y: roadY(x) + 25, h: 22 }));
     ))}
   </g>
   <g data-layer="foreground">
-    {/* A tunnel ends in its mouth; the road runs on into the hillside, where cars disappear. */}
+    {/* The hillside right of the tunnel mouth, in front of the traffic: a car going in vanishes
+        behind it at the mouth's right edge, and one coming out shows there first. */}
     {tunnel && (
       <g>
-        <path d={`M${portalX - 40} 260 L${portalX - 20} 150 L${portalX + 40} 96 L${portalX + 120} 74 L1240 92 L1320 80 V260 Z`} fill={s.snowyGround ? "#dfe8f1" : "#8ea08a"} />
-        <path d={`M${portalX + 40} 96 L${portalX + 120} 74 L1240 92 L1200 104 L${portalX + 110} 92 Z`} fill={s.snowyGround ? "#ffffff" : "#a7b7a2"} opacity=".9" />
-        <path d={`M${portalX - 10} ${roadY(portalX) + 10} V${roadY(portalX) - 16} a26 26 0 0 1 52 0 V${roadY(portalX) + 10} Z`} fill="#56636d" />
-        <path d={`M${portalX - 3} ${roadY(portalX) + 10} V${roadY(portalX) - 14} a19 19 0 0 1 38 0 V${roadY(portalX) + 10} Z`} fill="#1d262d" />
-        {!s.barrier && <circle cx={portalX + 16} cy={roadY(portalX) - 22} r="2.6" fill="#40c057" />}
+        <path d={`M${mouthR + 6} 260 V${hillTopAt(mouthR + 6).toFixed(1)} ${HILL_TOP.filter(([x]) => x > mouthR + 6).map(([x, y]) => `L${x} ${y}`).join(" ")} V260 Z`} fill={rockFill} />
+        <g clip-path="url(#rs-mouth-right)"><path d={FACE} fill="#000" opacity=".12" /><path d={COLLAR} fill={collarFill} /></g>
+        <path d={SNOW_CAP} fill={capFill} opacity=".9" />
+        {!s.barrier && <circle cx={mouthMid} cy={collarTop - 7} r="2.6" fill="#40c057" />}
       </g>
     )}
     {s.barrier && (

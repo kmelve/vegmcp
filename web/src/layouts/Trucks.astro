@@ -4,7 +4,7 @@
 import { copy, REPO_URL, AUTHOR } from "../content/copy";
 import { PRIVACY_PATH, privacy } from "../content/privacy";
 import { TERMS_PATH, terms } from "../content/terms";
-import { CHROME, LANG_NAME, TRUCK_PATH, trucks } from "../content/trucks";
+import { CHROME, TRUCK_PATH, trucks } from "../content/trucks";
 import { GUIDES, HEAVY_LANGS, heavyRules, TRANSLATED_NOTE, type HeavyLang } from "../../../agent/lib/heavy-rules";
 import { ROAD_PATH } from "../lib/roads";
 import { roadCopy } from "../content/roads";
@@ -63,11 +63,6 @@ Astro.response.headers.set("Cache-Control", "public, s-maxage=300, stale-while-r
         <div class="intro about-intro">
           <h1>{p.h1}</h1>
           <p class="lead">{p.lead}</p>
-          <nav class="langs" aria-label={p.langsLabel}>
-            {HEAVY_LANGS.map((l) => (l === lang
-              ? <a href={TRUCK_PATH[l]} aria-current="page" lang={l}>{LANG_NAME[l]}</a>
-              : <a href={TRUCK_PATH[l]} hreflang={l} lang={l}>{LANG_NAME[l]}</a>))}
-          </nav>
         </div>
       </div>
       <RoadScene scene={scene} kind="pass" />
