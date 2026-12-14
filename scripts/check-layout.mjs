@@ -6,7 +6,8 @@
 // short of either side. Last it checks the depth order of every kind of road scene (the dev page
 // /dev/scenes and the pages with a scene): the layers come in the order web/src/lib/scene-layers.ts
 // gives, and every vehicle sits in the layer of its lane, so the far lane never covers the near one
-// and no car drives in front of the near posts, the snow bank or the barrier.
+// and no car drives in front of the near posts, the snow bank or the barrier. Last of all it
+// measures the road number signs: the number in the middle, the band the same on every side.
 //
 //   BASE_URL=http://localhost:4321 node scripts/check-layout.mjs
 //
@@ -61,6 +62,44 @@ const LAYER_PAGES = ["/dev/scenes", ...SCENE_PAGES];
 // at 360 px and at 3440 px without a browser of one's own. Each is held at 9 s, as reduced motion has it.
 const SHOTS = process.env.SCENE_SHOTS;
 const SHOT_PAGES = [...SCENE_PAGES, ...["pass flowing drive", "tunnel flowing drive", "pass periodic none", "tunnel convoy drive", "pass stopped queue"].map((n) => `/dev/scenes?only=${encodeURIComponent(n)}`)];
+
+// Road number signs (.sign): the number must sit in the middle of the sign and the white band (the
+// black one on a fylkesveg sign) must be the same on all four sides. They used to sit a little high,
+// with a thicker band at the bottom. Checked on these pages, on a phone and a desktop, at twice the
+// pixels so half a pixel shows, and again as a browser without text-box draws them (Firefox today).
+const SIGN_PAGES = ["/", "/fjell/", "/tunnel/", "/fjell/haukelifjell", "/en/pass/sognefjellet", "/pl/przelecze/haukelifjell", "/lt/tuneliai/oslofjordtunnelen"];
+const SIGN_WIDTHS = [390, 1920];
+const SIGN_SLACK = 1.5; // device pixels, about the overshoot of a round figure like 6 or 3
+const NO_TEXT_BOX = ".sign { text-box: normal !important; padding-top: .25em !important; padding-bottom: .05em !important; }";
+
+// Runs in the page with a picture of one sign (as a data URL, at the page's device pixel ratio) and
+// its colours. Returns the four band widths and the space above and below the number, in device pixels.
+async function measureSign([url, { band, field, ink, radius, dpr }]) {
+  const img = new Image();
+  img.src = url;
+  await img.decode();
+  const w = img.width, h = img.height;
+  const c = document.createElement("canvas");
+  c.width = w; c.height = h;
+  const g = c.getContext("2d");
+  g.drawImage(img, 0, 0);
+  const px = g.getImageData(0, 0, w, h).data;
+  const d = (i, k) => (px[i] - k[0]) ** 2 + (px[i + 1] - k[1]) ** 2 + (px[i + 2] - k[2]) ** 2;
+  const at = (x, y) => (y * w + x) * 4;
+  const isBand = (x, y) => d(at(x, y), band) < d(at(x, y), field);
+  const isInk = (x, y) => d(at(x, y), ink) < d(at(x, y), field);
+  const run = (x, y, dx, dy) => { let n = 0; while (x >= 0 && y >= 0 && x < w && y < h && isBand(x, y)) { n++; x += dx; y += dy; } return n; };
+  const mx = Math.floor(w / 2), my = Math.floor(h / 2);
+  const top = run(mx, 0, 0, 1), bottom = run(mx, h - 1, 0, -1), left = run(0, my, 1, 0), right = run(w - 1, my, -1, 0);
+  const skip = Math.ceil(Math.max(0, radius - top / dpr) * dpr) + 2;
+  let first = -1, last = -1;
+  for (let y = top; y < h - bottom; y++) {
+    for (let x = left + skip; x < w - right - skip; x++) {
+      if (isInk(x, y)) { if (first < 0) first = y; last = y; break; }
+    }
+  }
+  return { top, bottom, left, right, above: first - top, below: h - bottom - 1 - last, found: first >= 0 };
+}
 
 // Runs in the page. Lists every visible h1 and h2 whose left edge is off the header's by more than 2 px.
 function inspectAlign() {
@@ -330,8 +369,62 @@ try {
 } finally {
   await depth.close();
 }
+const signs = await chromium.launch();
+try {
+  for (const width of SIGN_WIDTHS) {
+    const page = await signs.newPage({ viewport: { width, height: 900 }, deviceScaleFactor: 2, reducedMotion: "reduce" });
+    for (const path of SIGN_PAGES) {
+      for (const fallback of [false, true]) {
+        const res = await page.goto(BASE + path, { waitUntil: "load", timeout: 60_000 });
+        if (!res || res.status() !== 200) {
+          failures++;
+          console.log(`✗ ${width}px ${path} (signs): HTTP ${res?.status()}`);
+          break;
+        }
+        if (fallback) await page.addStyleTag({ content: NO_TEXT_BOX });
+        await page.evaluate(() => document.fonts.ready);
+        // The padding without text-box is worked out for Overpass, so that pass means nothing in another font.
+        if (fallback && !(await page.evaluate(() => document.fonts.check("800 13px Overpass")))) {
+          console.log(`- ${width}px ${path} (signs, without text-box): skipped, Overpass did not load`);
+          continue;
+        }
+        const problems = [];
+        const list = page.locator(".sign:visible");
+        const count = Math.min(await list.count(), 8);
+        if (!count) problems.push("no road number signs on the page");
+        for (let i = 0; i < count; i++) {
+          const el = list.nth(i);
+          await el.scrollIntoViewIfNeeded();
+          const info = await el.evaluate((e) => {
+            const cs = getComputedStyle(e);
+            const rgb = (v) => (v.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
+            return { text: e.textContent.trim(), band: rgb(cs.borderTopColor), field: rgb(cs.backgroundColor), ink: rgb(cs.color), radius: parseFloat(cs.borderTopLeftRadius), dpr: devicePixelRatio };
+          });
+          const shot = await el.screenshot({ animations: "disabled" });
+          const m = await page.evaluate(measureSign, ["data:image/png;base64," + shot.toString("base64"), info]);
+          const where = `the ${info.text} sign${fallback ? " (without text-box)" : ""}`;
+          if (!m.found) { problems.push(`${where}: no number found inside it`); continue; }
+          if (Math.max(m.top, m.bottom, m.left, m.right) - Math.min(m.top, m.bottom, m.left, m.right) > 1)
+            problems.push(`${where}: its band is ${m.top}/${m.right}/${m.bottom}/${m.left} device px (top/right/bottom/left), not the same all round`);
+          if (Math.abs(m.above - m.below) > SIGN_SLACK)
+            problems.push(`${where}: ${m.above} device px above the number and ${m.below} below, so it is not in the middle`);
+        }
+        if (problems.length) {
+          failures += problems.length;
+          console.log(`✗ ${width}px ${path} (signs${fallback ? ", without text-box" : ""})`);
+          for (const p of problems) console.log(`    ${p}`);
+        } else {
+          console.log(`✓ ${width}px ${path} (signs${fallback ? ", without text-box" : ""}, ${count})`);
+        }
+      }
+    }
+    await page.close();
+  }
+} finally {
+  await signs.close();
+}
 if (failures) {
   console.log(`\n${failures} layout problem${failures === 1 ? "" : "s"}. The rules are in AGENTS.md under "Mobile first".`);
   process.exit(1);
 }
-console.log("\nAll pages fit at " + [...WIDTHS, ...DESK].join(", ") + " px with their headings on the header's edge from " + DESK[0] + " px, the scenes show their peaks at " + WIDE.join(", ") + " px, and every vehicle drives in its own layer.");
+console.log("\nAll pages fit at " + [...WIDTHS, ...DESK].join(", ") + " px with their headings on the header's edge from " + DESK[0] + " px, the scenes show their peaks at " + WIDE.join(", ") + " px, every vehicle drives in its own layer, and every road number sits in the middle of its sign.");
