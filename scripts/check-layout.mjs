@@ -71,11 +71,12 @@ const SHOT_PAGES = [...SCENE_PAGES, ...["pass flowing drive", "tunnel flowing dr
 const SIGN_PAGES = ["/", "/fjell/", "/tunnel/", "/fjell/haukelifjell", "/en/pass/sognefjellet", "/pl/przelecze/haukelifjell", "/lt/tuneliai/oslofjordtunnelen"];
 const SIGN_WIDTHS = [390, 1920];
 // Allowed difference between the space above and below the number, in device pixels: one for the
-// baseline, which the browser puts on a whole pixel, plus the overshoot of round figures like 3, 5 and
-// 6 below the baseline (about 1.2% of the font size, so 3% covers it twice over at any size).
-const signSlack = (fontPx, dpr) => 1.5 + 0.03 * fontPx * dpr;
+// baseline, which the browser puts on a whole pixel, half a pixel at each antialiased edge of the
+// number, and the overshoot of round figures like 3, 5 and 6 below the baseline (about 1.2% of the
+// font size, so 3% covers it twice over at any size).
+const signSlack = (fontPx, dpr) => 2 + 0.03 * fontPx * dpr;
 
-// Runs in the page with a picture of one sign (a data URL taken from whole CSS pixels at the page's
+// Runs in the page with a picture of the viewport (a data URL at the page's
 // device pixel ratio), its field and number colours, and where the field's top and bottom and the
 // content box's sides fall in that picture (device pixels, from the layout). Finds the first and last
 // rows with the number in them and returns the space above and below it in device pixels.
@@ -435,11 +436,12 @@ try {
             problems.push(`${where}: its band is ${info.band.join("/")} px (top/right/bottom/left), not the same whole pixels all round`);
           if (info.trim && Math.abs(info.pad[0] - info.pad[1]) > 0.01)
             problems.push(`${where}: ${info.pad[0]} px padding above and ${info.pad[1]} px below`);
-          // A picture from whole CSS pixels at device scale 2, so the layout's edges land on known device rows.
+          // A picture of the whole viewport, so its pixels map straight onto the layout's coordinates
+          // in every browser (a clipped picture is placed differently by Chromium and Firefox once
+          // the page has scrolled).
           const dpr = 2;
-          const cx = Math.floor(info.rect.x) - 2, cy = Math.floor(info.rect.y) - 2;
-          const cw = Math.ceil(info.rect.x + info.rect.w) + 2 - cx, ch = Math.ceil(info.rect.y + info.rect.h) + 2 - cy;
-          const shot = await page.screenshot({ clip: { x: cx, y: cy, width: cw, height: ch }, animations: "disabled" });
+          const cx = 0, cy = 0;
+          const shot = await page.screenshot({ animations: "disabled" });
           const geo = {
             top: (info.rect.y + bt - cy) * dpr, bottom: (info.rect.y + info.rect.h - bb - cy) * dpr,
             left: (info.rect.x + bl + info.padX[0] - cx) * dpr, right: (info.rect.x + info.rect.w - br - info.padX[1] - cx) * dpr,
