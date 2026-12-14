@@ -1,0 +1,14 @@
+---
+// A row of snow poles along the road, the same in every scene (the front page in layouts/Page.astro
+// and the pass and tunnel pages in components/RoadScene.astro): white with an orange top, and after
+// dark (lit) a reflector that catches the headlights. Each pole stands on its y and is h tall.
+interface Props { poles: { x: number; y: number; h: number }[]; lit?: boolean }
+const { poles, lit = false } = Astro.props;
+---
+{poles.map((p) => (
+  <g class="pole">
+    <rect x={p.x} y={p.y - p.h} width="3.5" height={p.h} fill="#f1f4f7" stroke="#c3d0db" stroke-width=".6" />
+    <rect x={p.x} y={p.y - p.h} width="3.5" height={p.h * 0.35} fill="#e8501f" />
+    {lit && <rect x={p.x - 0.3} y={p.y - p.h * 0.55} width="4.1" height="3.2" fill="#fff3bf" />}
+  </g>
+))}

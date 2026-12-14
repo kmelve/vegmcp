@@ -1,0 +1,16 @@
+---
+// The road across a whole hero scene, the same in every one (the front page in layouts/Page.astro
+// and the pass and tunnel pages in components/RoadScene.astro): ploughed banks either side, the
+// asphalt, and its yellow middle line, or a faint ploughed track where snow has buried the road.
+// id names the path the traffic follows (animateMotion's mpath).
+import { ROAD } from "../lib/scene-road";
+interface Props { id: string; bank?: string; bankIn?: string; buried?: boolean }
+const { id, bank = "#ffffff", bankIn = "#dbe6f0", buried = false } = Astro.props;
+---
+<path d={ROAD} fill="none" stroke={bank} stroke-width="30" stroke-linecap="round" />
+<path d={ROAD} fill="none" stroke={bankIn} stroke-width="20" stroke-linecap="round" />
+<path id={id} data-road d={ROAD} fill="none" stroke={buried ? "#eef3f8" : "#8796a1"} stroke-width="16" stroke-linecap="round" />
+<slot />
+{buried
+  ? <path d={ROAD} fill="none" stroke="#d6e2ee" stroke-width="3" stroke-dasharray="40 60" opacity=".8" />
+  : <path d={ROAD} fill="none" stroke="#f5c400" stroke-width="2" stroke-dasharray="18 14" />}

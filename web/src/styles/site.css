@@ -235,12 +235,24 @@ footer p:last-child { margin-bottom: 0; }
 .road-id { color: var(--muted); font-weight: 600; font-size: 0.6em; margin-left: 8px; }
 /* Road numbers drawn like the road number sign: E-roads and riksveier green with white
    text, fylkesveier white with black text, each with a white band inside a thin rim so the
-   badge stands out on the blue hero as well as on white. Sign colours stay the same in dark mode. */
+   badge stands out on the blue hero as well as on white. Sign colours stay the same in dark mode.
+   The number sits in the middle of the sign: text-box trims the line to the capitals' top and the
+   baseline, so the space above and below them is the same padding whatever font has loaded.
+   The band, the rim and the padding are whole pixels, so no side comes out a hair thicker than
+   another. scripts/check-layout.mjs measures the signs in Chromium and Firefox and fails if either drifts. */
 .sign { display: inline-block; font-weight: 800; line-height: 1; letter-spacing: 0; white-space: nowrap;
-  padding: .2em .38em .1em; border-radius: .3em; border: .12em solid #fff; box-shadow: 0 0 0 .07em var(--rim);
+  text-box: trim-both cap alphabetic;
+  padding: .3em .38em; padding: round(.3em, 1px) round(.38em, 1px);
+  border-radius: .3em; border: .12em solid #fff; border-width: max(1px, round(.12em, 1px));
+  box-shadow: 0 0 0 .07em var(--rim); box-shadow: 0 0 0 max(1px, round(.07em, 1px)) var(--rim);
   background: var(--rim); color: #fff; vertical-align: .12em; }
+/* Without text-box the line keeps Overpass's own space above the capitals (0.05em at line-height 1)
+   and below the baseline (0.25em), so the padding makes up the difference. */
+@supports not (text-box: trim-both cap alphabetic) {
+  .sign { padding-top: .25em; padding-bottom: .05em; }
+}
 .sign-e, .sign-rv { --rim: #00784a; }
-.sign-fv { --rim: #1a1a1a; background: #fff; color: #1a1a1a; border-color: #1a1a1a; box-shadow: 0 0 0 .07em #fff; }
+.sign-fv { --rim: #1a1a1a; background: #fff; color: #1a1a1a; border-color: #1a1a1a; box-shadow: 0 0 0 .07em #fff; box-shadow: 0 0 0 max(1px, round(.07em, 1px)) #fff; }
 .road-id.sign { font-size: .42em; margin-left: .3em; vertical-align: .35em; }
 .board .road.sign { color: #fff; font-size: 13px; margin-left: 8px; vertical-align: 1px; }
 .board .road.sign-fv { color: #1a1a1a; }
