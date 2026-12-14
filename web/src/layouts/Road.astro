@@ -19,7 +19,8 @@ import { heavyFor, type PassHeavy } from "../lib/heavy";
 import { passHeavy, TRUCK_PATH } from "../content/trucks";
 import { heavyRules } from "../../../agent/lib/heavy-rules";
 import PassClimb from "../components/PassClimb.astro";
-import { climbFor, type PassClimb as Climb } from "../lib/profile";
+import { climbFor, hasClimb, type ClimbResult } from "../lib/profile";
+import ClimbGapNote from "../components/ClimbGap.astro";
 import { passClimb } from "../content/climb";
 import Translated from "../components/Translated.astro";
 import { LANGS, LOCALE, PAGE_PATH } from "../content/langs";
@@ -51,7 +52,7 @@ const [live, storedWeather, crossing, heavy, climb] = await Promise.all([
   weatherPlace ? loadWeather(weatherPlace.lat, weatherPlace.lon) : Promise.resolve(null),
   item && kind === "pass" ? crossingFor(origin, item.name) : Promise.resolve(null as Crossing | null),
   item && kind === "pass" ? heavyFor(origin, item.name, lang) : Promise.resolve(null as PassHeavy | null),
-  item && kind === "pass" ? climbFor(origin, item.name) : Promise.resolve(null as Climb | null),
+  item && kind === "pass" ? climbFor(origin, item.name) : Promise.resolve(null as ClimbResult | null),
 ]);
 const h = passHeavy[lang];
 const chainRule = heavyRules(lang).find((x) => x.id === "chains-carry")!;
@@ -229,7 +230,8 @@ const jsonLd = item && {
           )}
           <p class="sub">{r.checked} {osloTime(item.seenAt, lang)}</p>
           {stale && <p class="sub stale" role="status" set:html={linkify(r.stale(osloTime(item.seenAt, lang)))} />}
-          {climb && item && <PassClimb lang={lang} name={item.name} climb={climb} />}
+          {item && hasClimb(climb) && <PassClimb lang={lang} name={item.name} climb={climb} />}
+          {item && climb && !hasClimb(climb) && <ClimbGapNote lang={lang} gap={climb.gap} />}
           {heavy && (
             <section class="heavy">
               <h2>{h.h}</h2>
@@ -294,7 +296,7 @@ const jsonLd = item && {
     </main>
     <footer>
       <div class="wrap">
-        <p><strong>{t.creditH}.</strong> {r.credit}{weather && <>{" "}{r.weatherCredit}{" "}<a href="https://www.met.no/">MET Norway</a> (CC BY 4.0).</>}{crossing && <>{" "}{c.credit}{" "}<a href="https://www.met.no/">MET Norway</a> (CC BY 4.0).</>}{heavy?.road && <>{" "}{h.credit}</>}{climb && <>{" "}{passClimb[lang].credit}</>}</p>
+        <p><strong>{t.creditH}.</strong> {r.credit}{weather && <>{" "}{r.weatherCredit}{" "}<a href="https://www.met.no/">MET Norway</a> (CC BY 4.0).</>}{crossing && <>{" "}{c.credit}{" "}<a href="https://www.met.no/">MET Norway</a> (CC BY 4.0).</>}{heavy?.road && <>{" "}{h.credit}</>}{hasClimb(climb) && <>{" "}{passClimb[lang].credit}</>}</p>
         <p>{t.built} <a href={REPO_URL}>{t.source}</a> · <a href={PRIVACY_PATH[lang]}>{privacy[lang].h1}</a> · <a href={TERMS_PATH[lang]}>{terms[lang].h1}</a></p>
         <p>{t.madeBy} {AUTHOR.name} · <a href={AUTHOR.x} rel="me">X</a> · <a href={AUTHOR.linkedin} rel="me">LinkedIn</a></p>
       </div>

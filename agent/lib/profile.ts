@@ -544,7 +544,10 @@ export async function loadProfile(
   if (!opts.live || points.length < 2) return null;
   try {
     const p = await measurePass(passId, road, points, opts.fetcher ?? fetch, 6000, new Date(now));
-    if (!p) return null;
+    if (!p) {
+      await markNone(passId, now).catch(() => {});
+      return null;
+    }
     await store(p).catch((e) => console.error(`profile ${passId}: could not store`, e));
     return keep(p);
   } catch (e) {
@@ -552,6 +555,43 @@ export async function loadProfile(
     return null;
   }
 }
+
+/** Note that NVDB gave no usable line for this pass, so the schedule waits a week before trying again. */
+async function markNone(passId: string, now: number): Promise<void> {
+  if (!process.env.BLOB_READ_WRITE_TOKEN) return;
+  const { put } = await import("@vercel/blob");
+  await put(nonePath(passId), new Date(now).toISOString(), { access: "private", allowOverwrite: true, addRandomSuffix: false, contentType: "text/plain" });
+}
+
+/**
+ * Why a pass has no profile, for the page and the chat to say so plainly:
+ * - "no-ends": the data we read for it doesn't say where its stretch starts and ends, so there is nothing to measure;
+ * - "no-road-line": NVDB had no connected road line between those ends when we last tried (we try again weekly);
+ * - "not-measured": we know the ends but haven't measured it yet.
+ */
+export type ProfileGap = "no-ends" | "no-road-line" | "not-measured";
+
+export async function profileGap(passId: string, points: LatLon[], now = Date.now()): Promise<ProfileGap> {
+  if (points.length < 2) return "no-ends";
+  if (!process.env.BLOB_READ_WRITE_TOKEN) return "not-measured";
+  try {
+    const { head } = await import("@vercel/blob");
+    const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), 2000).unref?.());
+    const meta = await Promise.race([head(nonePath(passId)).catch(() => null), timeout]);
+    return meta && now - new Date(meta.uploadedAt).getTime() < NONE_RETRY_MS ? "no-road-line" : "not-measured";
+  } catch {
+    return "not-measured";
+  }
+}
+
+/** The plain-English line for each gap, for chat answers. Pages have their own, in four languages. */
+export const PROFILE_GAP_TEXT: Record<ProfileGap, string> = {
+  "no-ends":
+    "We can't measure the climb and the bends for this pass yet: the data we read from Statens vegvesen doesn't say where its stretch starts and ends.",
+  "no-road-line":
+    "NVDB, Statens vegvesen's road database, had no connected road line between this pass's ends when we last tried, so the climb and the bends are missing. We try again every week.",
+  "not-measured": "We haven't measured this pass yet. We measure a few passes every 15 minutes, so try again later.",
+};
 
 /**
  * Run by the 15-minute schedule: measures up to `max` passes that have no stored profile, or one
@@ -592,7 +632,7 @@ export async function warmProfiles(
       await store(profile);
       done.push(p.id);
     } else {
-      await put(nonePath(p.id), new Date(now).toISOString(), { access: "private", allowOverwrite: true, addRandomSuffix: false, contentType: "text/plain" });
+      await markNone(p.id, now);
     }
   }
   return done;

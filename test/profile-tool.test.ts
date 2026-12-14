@@ -37,8 +37,18 @@ test("pass_profile says so when it has no road line, and says when it knows no a
   resetProfileCache();
   const down = (async () => new Response("", { status: 500 })) as unknown as typeof fetch;
   const r = await q.passProfile({ pass: "Strynefjellet" }, undefined, down);
-  assert.ok("profileUnavailable" in r);
-  assert.match(r.text, /climb and the bends are missing/);
+  assert.ok("profileUnavailable" in r && "profileGap" in r);
+  // The demo passes carry no stretch line, so the answer says why rather than "try later".
+  assert.equal(r.profileGap, "no-ends");
+  assert.match(r.text, /doesn't say where its stretch starts and ends/);
   assert.match(r.text, /know none for this pass/);
   await assert.rejects(q.passProfile({ pass: "Nowhere" }, undefined, down), /Unknown pass/);
+});
+
+test("profileGap tells a pass without ends from one that just isn't measured yet", async () => {
+  const { profileGap, PROFILE_GAP_TEXT } = await import("../agent/lib/profile");
+  assert.equal(await profileGap("x", []), "no-ends");
+  assert.equal(await profileGap("x", [points[0]]), "no-ends");
+  assert.equal(await profileGap("x", points), "not-measured");
+  for (const t of Object.values(PROFILE_GAP_TEXT)) assert.doesNotMatch(t, /\.\./);
 });
