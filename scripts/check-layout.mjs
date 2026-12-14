@@ -89,8 +89,12 @@ async function measureSign([url, { field, ink, side }]) {
   const px = g.getImageData(0, 0, w, h).data;
   const d = (i, k) => (px[i] - k[0]) ** 2 + (px[i + 1] - k[1]) ** 2 + (px[i + 2] - k[2]) ** 2;
   const isField = (x, y) => { const i = (y * w + x) * 4; return d(i, field) < d(i, ink); };
+  // The picture can start a pixel or two out, in the rim around the band, which has the field's
+  // colour on the green signs: so step past any of that, then past the band, to reach the field.
   let top = 0, bottom = h - 1;
+  while (top < h && isField(side, top)) top++;
   while (top < h && !isField(side, top)) top++;
+  while (bottom > top && isField(side, bottom)) bottom--;
   while (bottom > top && !isField(side, bottom)) bottom--;
   let first = -1, last = -1;
   for (let y = top; y <= bottom; y++) {
