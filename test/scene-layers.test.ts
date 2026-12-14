@@ -51,3 +51,25 @@ test("the dev page renders every kind of vehicle", () => {
   }
   assert.match(read("../web/src/pages/dev/scenes.astro"), /status: 404/);
 });
+
+test("the layout check counts the same wheels as lib/vehicles.ts gives each vehicle", async () => {
+  const { WHEELS } = await import("../web/src/lib/vehicles");
+  const m = read("../scripts/check-layout.mjs").match(/const WHEELS = (\{[^}]*\});/);
+  assert.ok(m, "check-layout.mjs lists the wheels");
+  assert.deepEqual(JSON.parse(m[1]), WHEELS);
+  for (const v of VEHICLES) assert.ok(v in WHEELS, `no wheel count for ${v}`);
+});
+
+test("every scene draws its vehicles and wheels from the shared components, not its own copies", () => {
+  for (const file of ["../web/src/components/RoadScene.astro", "../web/src/layouts/Page.astro"]) {
+    const src = read(file);
+    assert.match(src, /<Vehicle /, `${file} doesn't use components/Vehicle.astro`);
+    assert.doesNotMatch(src, /M-11 -3\.5/, `${file} draws its own car`);
+    assert.doesNotMatch(src, /fill="#f59f00"/, `${file} draws its own plow`);
+    assert.doesNotMatch(src, /<circle[^>]*r="(2\.7|2\.9|3\.2)"/, `${file} draws its own wheels`);
+    assert.match(src, /lib\/scene-road/, `${file} doesn't use the shared road`);
+  }
+  for (const file of ["../web/src/components/Lorry.astro", "../web/src/components/TrainRear.astro", "../web/src/components/Vehicle.astro"]) {
+    assert.doesNotMatch(read(file), /<circle[^>]*fill="#212529"/, `${file} draws its own wheels`);
+  }
+});

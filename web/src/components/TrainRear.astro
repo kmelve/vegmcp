@@ -11,7 +11,7 @@
 // the rear lights. Its wheels turn as the Lorry's do (spin), and hold still when it waits.
 interface Props { lit: boolean; spin?: number }
 const { lit, spin } = Astro.props;
-const SPOKES = [0, 120, 240].map((a) => [Math.cos((a * Math.PI) / 180) * 1.5, Math.sin((a * Math.PI) / 180) * 1.5]);
+import Wheels from "./Wheels.astro";
 const dolly = [-8.6, -14.8];
 const trailer = [-53.8, -47.6, -41.4];
 const wheels = [...dolly, ...trailer];
@@ -29,12 +29,5 @@ const wheels = [...dolly, ...trailer];
   <rect x="-58.6" y="-25.6" width="52.6" height="15.6" rx=".8" fill="#e9ecef" stroke="#adb5bd" stroke-width=".5" />
   <rect x="-58.6" y="-15.4" width="52.6" height="2.2" fill="#1c7ed6" />
   {lit && <rect x="-59.2" y="-12.2" width="1.6" height="1.8" fill="#ff6b6b" />}
-  {wheels.map((x) => (
-    <g>
-      <circle cx={x} cy="-3" r="2.9" fill="#212529" />
-      <circle cx={x} cy="-3" r="1.6" fill="#868e96" />
-      {SPOKES.map(([dx, dy]) => <line x1={x} y1="-3" x2={x + dx} y2={-3 + dy} stroke="#343a40" stroke-width=".45" />)}
-      {spin && <animateTransform attributeName="transform" type="rotate" from={`0 ${x} -3`} to={`360 ${x} -3`} dur={`${spin}s`} repeatCount="indefinite" />}
-    </g>
-  ))}
+  <Wheels xs={wheels} spin={spin} />
 </g>

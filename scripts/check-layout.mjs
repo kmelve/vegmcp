@@ -36,7 +36,7 @@ const PAGES = [
 ];
 const TAP = 44;
 // Wide screens: the hero scene must show the whole far range, peaks included, and the landscape
-// must reach both sides of the screen (web/src/lib/scene-wide.ts). Above 1320 px it used to scale
+// and the road must reach both sides of the screen (web/src/lib/scene-wide.ts, scene-road.ts). Above 1320 px it used to scale
 // up and cut the peaks off, so only the valleys showed.
 const WIDE = [360, 1440, 1800, 2560, 3440];
 const SCENE_PAGES = ["/", "/fjell/haukelifjell", "/en/pass/sognefjellet", "/tunnel/oslofjordtunnelen"];
@@ -46,10 +46,18 @@ const LAND = [-2640, 2640]; // how far the mirrored landscape reaches
 // keeps the two lists the same).
 const LAYERS = ["far-side", "lane-far", "lane-near", "verge", "near-side", "foreground"];
 const LAYER_OF = { far: "lane-far", near: "lane-near", verge: "verge" };
+// How many wheels each kind of vehicle shows (web/src/lib/vehicles.ts; test/scene-layers.test.ts
+// keeps the two the same). A lorry drawn whole shows its tractor's and its trailer's.
+const WHEELS = {"car":2,"plow":2,"lorry":3,"road-train":3,"semi-trailer":3,"road-train-rear":5};
 const LAYER_PAGES = ["/dev/scenes", ...SCENE_PAGES];
+// With SCENE_SHOTS set to a folder, the check also saves a picture of the hero scene on these pages
+// at every WIDE width (the workflow keeps them for a week), so a change to the scenes can be seen
+// at 360 px and at 3440 px without a browser of one's own. Each is held at 9 s, as reduced motion has it.
+const SHOTS = process.env.SCENE_SHOTS;
+const SHOT_PAGES = [...SCENE_PAGES, ...["pass flowing drive", "tunnel flowing drive", "pass periodic none", "tunnel convoy drive", "pass stopped queue"].map((n) => `/dev/scenes?only=${encodeURIComponent(n)}`)];
 
 // Runs in the page. Returns how many vehicles it checked and a list of problems in plain words.
-function inspectLayers([layers, layerOf]) {
+function inspectLayers([layers, layerOf, wheels]) {
   const problems = [];
   let vehicles = 0;
   for (const svg of document.querySelectorAll("svg.scene")) {
@@ -62,6 +70,10 @@ function inspectLayers([layers, layerOf]) {
       const kind = v.getAttribute("data-vehicle"), lane = v.getAttribute("data-lane");
       const want = layerOf[lane];
       const got = v.closest("[data-layer]")?.getAttribute("data-layer");
+      const n = v.querySelectorAll(".wheel").length;
+      const whole = v.querySelector(".lorry") && !v.querySelector("animateMotion");
+      const expect = (wheels[kind] ?? 0) + (whole ? wheels["semi-trailer"] : 0);
+      if (n !== expect) problems.push(`${where}: a ${kind} shows ${n} wheels, not ${expect}`);
       if (!want) problems.push(`${where}: a ${kind} has no lane (data-lane="${lane}")`);
       else if (got !== want) problems.push(`${where}: a ${kind} in the ${lane} lane is drawn in ${got ?? "no layer"}, not ${want}`);
     }
@@ -81,6 +93,15 @@ function inspectScene([peakY, land]) {
     if (top < box.top - 0.5) problems.push(`the scene cuts the far peaks off: they start ${Math.round(box.top - top)} px above it`);
     if (at(land[0], 0).x > box.left + 0.5) problems.push("the landscape stops short of the scene's left side");
     if (at(land[1], 0).x < box.right - 0.5) problems.push("the landscape stops short of the scene's right side");
+    // The road runs from one side of the screen to the other; it used to start halfway across.
+    const road = svg.querySelector("[data-road]");
+    if (!road) problems.push("the scene has no road marked data-road");
+    else {
+      const len = road.getTotalLength();
+      const a = road.getPointAtLength(0), b = road.getPointAtLength(len);
+      if (at(a.x, a.y).x > box.left + 0.5) problems.push(`the road starts ${Math.round(at(a.x, a.y).x - box.left)} px in from the scene's left side`);
+      if (at(b.x, b.y).x < box.right - 0.5) problems.push(`the road stops ${Math.round(box.right - at(b.x, b.y).x)} px short of the scene's right side`);
+    }
   }
   return problems;
 }
@@ -211,8 +232,14 @@ const wide = await chromium.launch();
 try {
   for (const width of WIDE) {
     const page = await wide.newPage({ viewport: { width, height: 900 }, reducedMotion: "reduce" });
-    for (const path of SCENE_PAGES) {
+    for (const path of SHOTS ? SHOT_PAGES : SCENE_PAGES) {
       await page.goto(BASE + path, { waitUntil: "load", timeout: 60_000 });
+      if (SHOTS) {
+        const { mkdirSync } = await import("node:fs");
+        mkdirSync(SHOTS, { recursive: true });
+        const name = `${width}-${path.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || "home"}.png`;
+        await page.locator("svg.scene").first().screenshot({ path: `${SHOTS}/${name}` }).catch((e) => console.log(`  (no picture of ${path}: ${e.message})`));
+      }
       const problems = await page.evaluate(inspectScene, [PEAK_Y, LAND]);
       if (problems.length) {
         failures += problems.length;
@@ -237,7 +264,7 @@ try {
       console.log(`✗ ${path} (layers): HTTP ${res?.status()}`);
       continue;
     }
-    const { vehicles, problems } = await page.evaluate(inspectLayers, [LAYERS, LAYER_OF]);
+    const { vehicles, problems } = await page.evaluate(inspectLayers, [LAYERS, LAYER_OF, WHEELS]);
     if (path === "/dev/scenes" && vehicles === 0) problems.push("no vehicles to check");
     if (problems.length) {
       failures += problems.length;
