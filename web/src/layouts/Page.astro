@@ -1,4 +1,5 @@
 ---
+import { drawnRoad, END_SHOULDER, SPAN, START_BANK, TILES, tileTransform, viewBoxFor } from "../lib/scene-wide";
 import Message from "../components/Message.astro";
 import { copy, REPO_URL, AUTHOR, PASS_NAMES, type Lang } from "../content/copy";
 import WebMcp from "../components/WebMcp.astro";
@@ -78,6 +79,7 @@ const devCmds: [keyof typeof d, string | null, string | null][] = [
 const convoy = ["#c92a2a", "#f1f3f5", "#1c7ed6", "#343a40", "#2b8a3e"].map((fill, i) => ({ fill, begin: `${-6 + i}s` }));
 // The hero road, as a cubic Bézier in two parts (the "S" part mirrors the first control point).
 const ROAD = "M-20 252 C 260 214, 520 238, 760 222 S 1160 206, 1340 226";
+const DRAWN = drawnRoad(ROAD);
 const roadSegs: [number, number][][] = [
   [[-20, 252], [260, 214], [520, 238], [760, 222]],
   [[760, 222], [1000, 206], [1160, 206], [1340, 226]],
@@ -103,9 +105,9 @@ const poles = Array.from({ length: 12 }, (_, i) => 60 + i * 108).flatMap((x) => 
 let seed = 7;
 const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 const flakes = (n: number, rMin: number, rMax: number) =>
-  Array.from({ length: n }, () => ({ x: rand() * 1400, y: rand() * 260, r: rMin + rand() * (rMax - rMin) }));
-const snowFar = flakes(120, 0.8, 1.6);
-const snowNear = flakes(55, 1.6, 2.8);
+  Array.from({ length: n }, () => ({ x: SPAN.x + rand() * SPAN.width, y: rand() * 260, r: rMin + rand() * (rMax - rMin) }));
+const snowFar = flakes(480, 0.8, 1.6);
+const snowNear = flakes(220, 1.6, 2.8);
 ---
 <!doctype html>
 <html lang={t.lang}>
@@ -160,14 +162,19 @@ const snowNear = flakes(55, 1.6, 2.8);
           </div>
         </div>
       </div>
-      <svg class="scene" viewBox="0 0 1320 260" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <svg class="scene" viewBox={viewBoxFor("mid")} preserveAspectRatio="xMidYMax slice" aria-hidden="true">
         <defs>
           <linearGradient id="far" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe0f2" /><stop offset="1" stop-color="#9dbfe2" /></linearGradient>
           <linearGradient id="near" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" /><stop offset="1" stop-color="#e3edf6" /></linearGradient>
+          <linearGradient id="foot" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0" style="stop-color: var(--bg)" /><stop offset="1" stop-color="#ffffff" style="stop-color: var(--bg)" /></linearGradient>
         </defs>
+        {/* The far range and its snow caps, then the same again mirrored on each side for wide screens (lib/scene-wide.ts). */}
+        <g id="farland">
         <path d="M0 150 L120 92 L210 128 L330 60 L450 122 L560 84 L700 140 L820 70 L930 118 L1060 66 L1180 120 L1320 88 V260 H0 Z" fill="url(#far)" opacity=".55" />
         {/* Snow caps on the far peaks. */}
         <path d="M95 104 L120 92 L148 105 L132 102 L120 110 L108 101 Z M302 74 L330 60 L362 76 L344 73 L330 82 L316 72 Z M538 95 L560 84 L586 96 L570 94 L560 101 L548 93 Z M792 84 L820 70 L852 86 L834 83 L820 92 L806 82 Z M1032 80 L1060 66 L1092 82 L1074 79 L1060 88 L1046 78 Z M1296 99 L1320 88 L1320 100 L1308 98 Z" fill="#ffffff" opacity=".9" />
+        </g>
+        {TILES.map((k) => <use href="#farland" transform={tileTransform(k)} />)}
         {/* Now and then a reindeer or a fox peeks over the near ridge; the ridge, drawn next, hides them. */}
         <g class="critter" data-critter transform="translate(700 132)" style="--down: 38px">
           <g class="pop">
@@ -188,13 +195,17 @@ const snowNear = flakes(55, 1.6, 2.8);
             <circle cx="0" cy="6" r="1.1" fill="#212529" />
           </g>
         </g>
+        <g id="nearland">
         <path d="M0 196 L150 132 L260 170 L400 118 L540 176 L680 128 L800 168 L960 116 L1100 170 L1220 138 L1320 160 V260 H0 Z" fill="url(#near)" />
         <path d="M400 118 L360 136 L390 140 L372 160 L420 140 Z M960 116 L925 134 L955 138 L940 156 L985 136 Z" fill="#c9d9ea" />
+        </g>
+        {TILES.map((k) => <use href="#nearland" transform={tileTransform(k)} />)}
         {/* Ploughed snow banks either side of the road, then the road itself. */}
-        <path d={ROAD} fill="none" stroke="#ffffff" stroke-width="30" stroke-linecap="round" />
-        <path d={ROAD} fill="none" stroke="#dbe6f0" stroke-width="20" stroke-linecap="round" />
-        <path id="road" d={ROAD} fill="none" stroke="#8796a1" stroke-width="16" stroke-linecap="round" />
-        <path d={ROAD} fill="none" stroke="#f5c400" stroke-width="2" stroke-dasharray="18 14" />
+        <path d={DRAWN} fill="none" stroke="#ffffff" stroke-width="30" stroke-linecap="round" />
+        <path d={DRAWN} fill="none" stroke="#dbe6f0" stroke-width="20" stroke-linecap="round" />
+        <path id="road" d={ROAD} fill="none" stroke="none" />
+        <path d={DRAWN} fill="none" stroke="#8796a1" stroke-width="16" stroke-linecap="round" />
+        <path d={DRAWN} fill="none" stroke="#f5c400" stroke-width="2" stroke-dasharray="18 14" />
         {poles.map((p) => (
           <g>
             <rect x={p.x} y={p.y - p.h} width="3.5" height={p.h} fill="#f1f4f7" stroke="#c3d0db" stroke-width=".6" />
@@ -254,6 +265,12 @@ const snowNear = flakes(55, 1.6, 2.8);
             </g>
           ))}
         </g>
+        {/* Ground in front of the road's two ends, so on a wide screen the convoy drives out from behind a
+            snow bank and away behind the hillside; then the foot of the scene fades into the page. */}
+        {[START_BANK, END_SHOULDER].map((d) => (
+          <g><path d={d} fill="url(#near)" /><path d={d} fill="none" stroke="#c9d9ea" stroke-width="1.5" /></g>
+        ))}
+        <rect x={SPAN.x} y="236" width={SPAN.width} height="24" fill="url(#foot)" />
         {/* Still flakes for browsers without JavaScript; the canvas below takes over when it starts. */}
         <g class="snow-still" fill="#ffffff">
           <g opacity=".75">{snowFar.map((f) => <circle cx={f.x} cy={f.y} r={f.r} />)}</g>

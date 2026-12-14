@@ -87,6 +87,13 @@ section.band { padding-block: clamp(40px, 6vw, 80px); }
 canvas.snow { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: clamp(150px, 22vw, 260px); pointer-events: none; }
 /* Pass and tunnel pages: a lower scene on phones, so it shows more of the road and less empty sky. */
 .scene.road-scene, .hero:has(.road-scene) canvas.snow { height: clamp(118px, 22vw, 260px); }
+/* The top of the scene and its snow fade into the hero's own colour, so clouds, a lightning flash
+   or the first flakes never stop at a hard line. The mask works the same over every hero colour
+   (day, dusk, night) because it only lets the hero show through. */
+.scene, canvas.snow {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, rgba(0,0,0,.55) 9%, #000 22%);
+  mask-image: linear-gradient(to bottom, transparent 0, rgba(0,0,0,.55) 9%, #000 22%);
+}
 canvas.snow[data-ready] ~ * .snow-still, .hero:has(canvas.snow[data-ready]) .snow-still { display: none; }
 .critter .pop { transform: translateY(var(--down)); transition: transform .9s cubic-bezier(.3, .7, .3, 1); }
 .critter.peek .pop { transform: none; }
