@@ -54,5 +54,5 @@ await withPilotMonitor(async () => {
     contentType: "application/json",
     cacheControlMaxAge: 60,
   });
-  log(`uploaded ${rows.length} passes, ${rows.filter((r) => r.lat != null).length} with position; ${tunnelNote}`);
+  log(`uploaded ${rows.length} passes, ${rows.filter((r) => r.lat != null).length} with position, ${rows.filter((r) => (r.points?.length ?? 0) >= 2).length} with a line; ${tunnelNote}`);
 }, { dsn: process.env.SENTRY_DSN });

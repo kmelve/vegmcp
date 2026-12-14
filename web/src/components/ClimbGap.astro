@@ -1,0 +1,13 @@
+---
+// Said in place of the climb and bends section when a pass has none, so the gap isn't silent.
+import type { Lang } from "../content/copy";
+import { passClimb } from "../content/climb";
+import type { ClimbGap } from "../lib/profile";
+interface Props { lang: Lang; gap: ClimbGap }
+const { lang, gap } = Astro.props;
+const k = passClimb[lang];
+---
+<section class="climb climb-gap" data-gap={gap}>
+  <h2>{k.h}</h2>
+  <p class="sub">{k.gap[gap]}</p>
+</section>
