@@ -67,18 +67,8 @@ function db() {
   return sql;
 }
 
-/** A URL slug from a name: lower case, Norwegian letters spelled out, anything else a dash. */
-export function slugify(name: string): string {
-  return name
-    .toLowerCase()
-    .replace(/æ/g, "ae")
-    .replace(/ø/g, "o")
-    .replace(/å/g, "a")
-    .normalize("NFKD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-}
+import { slugify } from "./slug";
+export { slugify };
 
 /** Give each item a slug from its name, adding the road where two items share a name. */
 export function withSlugs<T extends { name: string; road: string }>(rows: T[]): (T & { slug: string })[] {
