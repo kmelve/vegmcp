@@ -368,3 +368,8 @@ footer p:last-child { margin-bottom: 0; }
   .road-scene .fit-wide { display: inline; }
   .road-scene .fit-narrow { display: none; }
 }
+/* The latest message sits with the status, under its own time, so the two read together. */
+.now-msg { margin-top: var(--space-4); }
+.now-msg .sub { margin: 0 0 var(--space-2); }
+.now-msg > p { text-wrap: pretty; overflow-wrap: anywhere; }
+.day-note { border: 1px solid var(--line); border-radius: 10px; padding: var(--space-3) var(--space-4); background: var(--tint); max-width: 60ch; }

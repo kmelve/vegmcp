@@ -4,6 +4,7 @@ import { minDistanceKm, type LatLon } from "./geo";
 import { findPass, PASSES, type MountainPass } from "./passes";
 import { normaliseRoad } from "./roads";
 import { activeAt, activeDuring, effectRank, type Effect, type RoadMessage } from "./situations";
+import { dayNote } from "./message-day";
 import { joinNotes, WEB_ATTRIBUTION, WEB_PILOT_NOTE, type WebPass, type WebTunnel } from "./web-source";
 import { decodeCursor, diffPasses, encodeCursor, type PassView } from "./changes";
 import { loadPointForecast, MET_CREDIT, type PointForecast } from "./met";
@@ -38,17 +39,30 @@ export interface MessageOut {
   from?: string;
   until?: string;
   updated?: string;
+  /** Set when the text says "i dag" or "i morgen" and was written on an earlier day than today. */
+  dayNote?: string;
 }
 
-const out = (m: RoadMessage): MessageOut => ({
-  roads: m.roads,
-  effect: m.effect,
-  place: m.locationText,
-  text: m.text,
-  from: m.start,
-  until: m.end,
-  updated: m.updated,
-});
+const out = (m: RoadMessage): MessageOut => {
+  const note = dayNote(m.text, m.updated);
+  return {
+    roads: m.roads,
+    effect: m.effect,
+    place: m.locationText,
+    text: m.text,
+    from: m.start,
+    until: m.end,
+    updated: m.updated,
+    ...(note ? { dayNote: note } : {}),
+  };
+};
+
+/** A pass row's message: the DATEX pass feed gives the newest time of the messages it links to. */
+function webMessage(w: WebPass, place = w.name) {
+  const text = joinNotes(w.status, w.notes);
+  const note = dayNote(text, w.updated);
+  return { effect: w.effect ?? undefined, place, text, ...(w.updated ? { updated: w.updated } : {}), ...(note ? { dayNote: note } : {}) };
+}
 
 const datexOk = (snap: Snapshot) => !!snap.datex && "fetchedAt" in snap.datex;
 /** When DATEX didn't answer but we answer from its last good copy: when that copy was read. */
@@ -218,10 +232,9 @@ export async function passStatus(input: { pass?: string; at?: string }, signal?:
       const w = findWebPass(snap, input.pass);
       if (w) {
         const state = stateFromWeb(w);
-        const text = joinNotes(w.status, w.notes);
         return {
           at: at.toISOString(),
-          passes: [{ id: `vegvesen-${w.id}`, name: w.name, road: w.roadId ?? w.road, state, summary: STATE_TEXT[state], messages: [{ roads: w.roadId ? [w.roadId] : [], effect: w.effect ?? "other", place: w.name, text }], page: w.url, ...(w.heavyVehicles ? { heavyVehicles: w.heavyVehicles } : {}), ...(w.forecast ? { forecast: w.forecast } : {}) }],
+          passes: [{ id: `vegvesen-${w.id}`, name: w.name, road: w.roadId ?? w.road, state, summary: STATE_TEXT[state], messages: [{ roads: w.roadId ? [w.roadId] : [], ...webMessage(w), effect: w.effect ?? "other" }], page: w.url, ...(w.heavyVehicles ? { heavyVehicles: w.heavyVehicles } : {}), ...(w.forecast ? { forecast: w.forecast } : {}) }],
           ...meta(snap),
         };
       }
@@ -382,7 +395,7 @@ function passViews(snap: Snapshot, at: Date): PassView[] {
         road: w.roadId ?? w.road,
         state,
         summary: STATE_TEXT[state],
-        messages: [{ effect: w.effect ?? undefined, place: w.name, text: joinNotes(w.status, w.notes) }],
+        messages: [webMessage(w)],
         page: w.url,
         ...(w.lat != null && w.lon != null ? { lat: w.lat, lon: w.lon } : {}),
         ...(w.heavyVehicles ? { heavyVehicles: w.heavyVehicles } : {}),

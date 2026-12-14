@@ -50,7 +50,7 @@ const FIXTURE_TEXTS: Record<string, string> = {
   "fx-1": "Testdata for layoutsjekken.|Vinterdriftsberedskapsoppfølgingsrapporteringssystemetsoversikt gjelder hele strekningen.",
   "fx-2": "Testdata for layoutsjekken.|Mer informasjon: https://example.com/testdata/en/veldig/lang/adresse/uten/mellomrom/for/layoutsjekken",
   "fx-3": "Testdata for layoutsjekken. Åpningstider|Mandag – fredag: 06:00-09:00, 11:00-14:30, 16:00-20:00|Mer info:|https://www.vegvesen.no/vegprosjekter/riksveg/rv52hemsedalsfjelletstengingerforlayoutsjekken/nyhetsarkiv/testdata-for-layoutsjekken",
-  "fx-5": "Testdata for layoutsjekken.|Tunnelventilasjonsvedlikeholdsarbeidsplanleggingsmøtet er flyttet.|https://www.vegvesen.no/trafikkinformasjon/reiseinformasjon/trafikkmeldinger/testdata-for-layoutsjekken-med-lang-adresse",
+  "fx-5": "Testdata for layoutsjekken. Stengt i dag fra kl. 20:00.|Tunnelventilasjonsvedlikeholdsarbeidsplanleggingsmøtet er flyttet.|https://www.vegvesen.no/trafikkinformasjon/reiseinformasjon/trafikkmeldinger/testdata-for-layoutsjekken-med-lang-adresse",
 };
 const fixtureText = (itemId: string) => FIXTURE_TEXTS[itemId] ?? FIXTURE_TEXT;
 function fixtureList(kind: Kind): RoadItem[] {
@@ -117,10 +117,12 @@ export async function getItem(kind: Kind, slug: string): Promise<{ item: RoadIte
   const item = (await listItems(kind)).find((i) => i.slug === slug);
   if (FIXTURES) {
     if (!item) return null;
-    const at = new Date(Date.now() - 3600_000).toISOString();
+    // fx-5's message says "i dag" and was logged two days ago, so the page shows its note on the day.
+    const old = item.itemId === "fx-5";
+    const at = new Date(Date.now() - (old ? 50 : 1) * 3600_000).toISOString();
     return { item, events: [
       { at, event: "status_changed", fromState: "open", toState: item.state, text: fixtureText(item.itemId) },
-      { at: item.since, event: "first_seen", fromState: null, toState: "open", text: null },
+      { at: old ? new Date(Date.now() - 72 * 3600_000).toISOString() : item.since, event: "first_seen", fromState: null, toState: "open", text: null },
     ] };
   }
   const s = db();
@@ -140,6 +142,21 @@ export async function getItem(kind: Kind, slug: string): Promise<{ item: RoadIte
 /** The newest message text we logged for the item, if any. */
 export function latestText(events: RoadEvent[]): string | null {
   return events.find((e) => e.text)?.text ?? null;
+}
+
+/**
+ * The newest message text and when we first logged it: the oldest event in the newest unbroken
+ * run of that same text (events come newest first). It is our time, not Vegvesen's own, so the
+ * page says "first logged". `fromStart` is true when the run reaches back to the start of our log,
+ * so the message may be older still.
+ */
+export function latestMessage(events: RoadEvent[]): { text: string; since: string; fromStart: boolean } | null {
+  const i = events.findIndex((e) => e.text);
+  if (i < 0) return null;
+  const text = events[i].text as string;
+  let j = i;
+  while (j + 1 < events.length && events[j + 1].text === text) j++;
+  return { text, since: events[j].at, fromStart: events[j].event === "first_seen" };
 }
 
 /** True when the item's current state started before our log did, so its start time is unknown. */
