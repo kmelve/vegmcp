@@ -102,7 +102,16 @@ async function measureSign([url, { field, ink, top, bottom, left, right }]) {
     }
   }
   const above = Math.round((first - top) * 10) / 10, below = Math.round((bottom - last - 1) * 10) / 10;
-  return { above, below, found: first >= 0, sketch: `field ${top}-${bottom} of ${h}, number ${first}-${last}` };
+  // For the log: how many number pixels each row holds, and the colours at the middle of the sign.
+  const rows = [];
+  for (let y = Math.floor(top); y < Math.ceil(bottom); y++) {
+    let n = 0;
+    for (let x = Math.ceil(left); x < Math.floor(right); x++) if (isInk(x, y)) n++;
+    rows.push(n);
+  }
+  const mid = ((Math.round((top + bottom) / 2) * w + Math.round(left + 1)) * 4);
+  const r1 = (v) => Math.round(v * 10) / 10;
+  return { above, below, found: first >= 0, sketch: `field ${r1(top)}-${r1(bottom)}, content ${r1(left)}-${r1(right)} of ${w}x${h}, number ${first}-${last}, field colour ${field}, ink ${ink}, left middle ${[px[mid], px[mid + 1], px[mid + 2]]}, ink per row ${rows.join(" ")}` };
 }
 
 // Runs in the page. Lists every visible h1 and h2 whose left edge is off the header's by more than 2 px.
