@@ -59,6 +59,20 @@ section.band { padding-block: clamp(40px, 6vw, 80px); }
   .nav .long { display: inline; }
   .nav .short { display: none; }
 }
+/* The pass and tunnel lists: a row of two links under the header on phones and small tablets,
+   in the header row from 900 px. aria-current marks the list you're in. */
+.nav .road-link { display: none; }
+.roadnav { display: flex; gap: var(--space-2); padding-bottom: var(--space-3); }
+.roadnav a { flex: 1 1 0; min-width: 0; display: inline-flex; align-items: center; justify-content: center; min-height: var(--tap); padding: 0 var(--space-3); border-radius: 10px; background: rgba(255,255,255,.12); font-weight: 700; text-decoration: none; text-align: center; overflow-wrap: anywhere; }
+.roadnav a[aria-current=page], .nav .road-link[aria-current=page] { text-decoration: underline; text-underline-offset: 4px; }
+.roadnav a:hover, .roadnav a:focus-visible { background: rgba(255,255,255,.22); }
+@media (min-width: 900px) {
+  .nav .road-link { display: inline-flex; }
+  .roadnav { display: none; }
+}
+/* the two list links under the front-page board, one per line on phones */
+.board-more { list-style: none; margin: var(--space-4) 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0 var(--space-5); }
+.board-more a { display: inline-flex; align-items: center; min-height: var(--tap); font-weight: 600; text-wrap: pretty; }
 /* the AI translation note (components/Translated.astro): small, muted, no box */
 .translated { display: flex; gap: var(--space-2); align-items: flex-start; margin: var(--space-4) 0; font-size: var(--text-sm); color: var(--muted); text-wrap: pretty; }
 .translated svg { flex: none; margin-top: 3px; }
