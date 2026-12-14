@@ -72,10 +72,11 @@ const SIGN_WIDTHS = [390, 1920];
 const SIGN_SLACK = 1.5; // device pixels, about the overshoot of a round figure like 6 or 3
 const NO_TEXT_BOX = ".sign { text-box: normal !important; padding-top: .25em !important; padding-bottom: .05em !important; }";
 
-// Runs in the page with a picture of the inside of one sign, between its bands (as a data URL, at
-// the page's device pixel ratio), and its colours. Returns the space above and below the number, in
-// device pixels.
-async function measureSign([url, { field, ink }]) {
+// Runs in the page with a picture of one sign (a data URL of its border box, at the page's device
+// pixel ratio), its colours and how many device pixels to cut off each side to leave only the field
+// inside the band. Returns the space above and below the number in device pixels, and a row-by-row
+// sketch of the whole picture (b band, . field, # number) for the log.
+async function measureSign([url, { field, ink, band, cut }]) {
   const img = new Image();
   img.src = url;
   await img.decode();
@@ -86,14 +87,21 @@ async function measureSign([url, { field, ink }]) {
   g.drawImage(img, 0, 0);
   const px = g.getImageData(0, 0, w, h).data;
   const d = (i, k) => (px[i] - k[0]) ** 2 + (px[i + 1] - k[1]) ** 2 + (px[i + 2] - k[2]) ** 2;
-  let first = -1, last = -1;
+  const rows = [];
   for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
+    let mark = ".";
+    for (let x = cut.left; x < w - cut.right; x++) {
       const i = (y * w + x) * 4;
-      if (d(i, ink) < d(i, field)) { if (first < 0) first = y; last = y; break; }
+      const near = [d(i, field), d(i, ink), d(i, band)];
+      const k = near.indexOf(Math.min(...near));
+      if (k === 1 && !(y < cut.top || y >= h - cut.bottom)) { mark = "#"; break; }
+      if (k === 2 && (y < cut.top || y >= h - cut.bottom)) mark = "b";
     }
+    rows.push(mark);
   }
-  return { above: first, below: h - 1 - last, found: first >= 0 };
+  const inside = rows.slice(cut.top, h - cut.bottom);
+  const first = inside.indexOf("#"), last = inside.lastIndexOf("#");
+  return { above: first, below: inside.length - 1 - last, found: first >= 0, sketch: rows.join("") };
 }
 
 // Runs in the page. Lists every visible h1 and h2 whose left edge is off the header's by more than 2 px.
@@ -401,7 +409,7 @@ try {
             const r = e.getBoundingClientRect();
             const px = (v) => parseFloat(v);
             return {
-              text: e.textContent.trim(), field: rgb(cs.backgroundColor), ink: rgb(cs.color),
+              text: e.textContent.trim(), field: rgb(cs.backgroundColor), ink: rgb(cs.color), bandColour: rgb(cs.borderTopColor),
               band: [cs.borderTopWidth, cs.borderRightWidth, cs.borderBottomWidth, cs.borderLeftWidth].map(px),
               pad: [px(cs.paddingTop), px(cs.paddingBottom)], trim: CSS.supports("text-box: trim-both cap alphabetic") && cs.textBoxTrim !== "none",
               radius: px(cs.borderTopLeftRadius), rect: { x: r.left, y: r.top, w: r.width, h: r.height },
@@ -413,16 +421,16 @@ try {
             problems.push(`${where}: its band is ${info.band.join("/")} px (top/right/bottom/left), not the same whole pixels all round`);
           if (info.trim && Math.abs(info.pad[0] - info.pad[1]) > 0.01)
             problems.push(`${where}: ${info.pad[0]} px padding above and ${info.pad[1]} px below`);
-          // The picture starts half a pixel inside the field below the top band and ends half a pixel
-          // above the bottom one, and keeps clear of the rounded corners, so only the field and the
-          // number are in it.
-          const inset = Math.max(0, info.radius - bt) + 1;
-          const clip = { x: info.rect.x + bl + inset, y: info.rect.y + bt + 0.5, width: info.rect.w - bl - br - 2 * inset, height: info.rect.h - bt - bb - 1 };
-          const shot = await page.screenshot({ clip, animations: "disabled" });
-          const m = await page.evaluate(measureSign, ["data:image/png;base64," + shot.toString("base64"), info]);
+          // Cut the band and one device pixel more off the top and bottom, and keep clear of the
+          // rounded corners at the sides, so only the field and the number are measured.
+          const dpr = 2;
+          const side = Math.ceil((Math.max(info.radius, bl) + 1) * dpr);
+          const cut = { top: Math.round(bt * dpr) + 1, bottom: Math.round(bb * dpr) + 1, left: side, right: side };
+          const shot = await el.screenshot({ animations: "disabled" });
+          const m = await page.evaluate(measureSign, ["data:image/png;base64," + shot.toString("base64"), { field: info.field, ink: info.ink, band: info.bandColour, cut }]);
           if (!m.found) { problems.push(`${where}: no number found inside it`); continue; }
           if (Math.abs(m.above - m.below) > SIGN_SLACK)
-            problems.push(`${where}: ${m.above} device px above the number and ${m.below} below, so it is not in the middle`);
+            problems.push(`${where}: ${m.above} device px above the number and ${m.below} below, so it is not in the middle (${m.sketch})`);
         }
         if (problems.length) {
           failures += problems.length;
