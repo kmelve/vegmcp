@@ -6,8 +6,6 @@ import type { HeavyLang } from "../../../agent/lib/heavy-rules";
 import type { Lang } from "./copy";
 
 export const TRUCK_PATH: Record<HeavyLang, string> = { nb: "/lastebil/", en: "/en/trucks/", pl: "/pl/ciezarowki/", lt: "/lt/sunkvezimiai/" };
-/** Each language named in itself, for the language links. */
-export const LANG_NAME: Record<HeavyLang, string> = { nb: "Norsk", en: "English", pl: "Polski", lt: "Lietuvių" };
 /** The language of the site around the page (header, footer, pass list): each page's own. */
 export const CHROME: Record<HeavyLang, Lang> = { nb: "nb", en: "en", pl: "pl", lt: "lt" };
 
@@ -16,7 +14,6 @@ export interface TruckPage {
   description: string;
   h1: string;
   lead: string;
-  langsLabel: string;
   rulesH: string;
   source: string;
   guide: string;
@@ -39,7 +36,6 @@ export const trucks: Record<HeavyLang, TruckPage> = {
     description: "Vinterreglene for lastebiler og busser over 3500 kg i Norge, med lenke til Statens vegvesens side for hver regel.",
     h1: "Tunge kjøretøy om vinteren",
     lead: "Reglene for kjettinger, dekk og kolonnekjøring for kjøretøy over 3500 kg, kort fortalt. Hver regel lenker til siden hos Statens vegvesen den kommer fra.",
-    langsLabel: "Les på",
     rulesH: "Reglene",
     source: "Kilde",
     guide: "Hele teksten står i Statens vegvesens Truckers guide:",
@@ -60,7 +56,6 @@ export const trucks: Record<HeavyLang, TruckPage> = {
     description: "Norway's winter rules for trucks and buses over 3,500 kg, each linked to the Statens vegvesen page it comes from.",
     h1: "Heavy vehicles in winter",
     lead: "Norway's rules on chains, tyres and convoy driving for vehicles over 3,500 kg, in short. Each rule links to the Statens vegvesen page it comes from.",
-    langsLabel: "Read in",
     rulesH: "The rules",
     source: "Source",
     guide: "The full text is in Statens vegvesen's Trucker's guide:",
@@ -81,7 +76,6 @@ export const trucks: Record<HeavyLang, TruckPage> = {
     description: "Norweskie przepisy zimowe dla ciężarówek i autobusów powyżej 3500 kg, każdy z linkiem do strony Statens vegvesen.",
     h1: "Pojazdy ciężkie zimą",
     lead: "Norweskie przepisy o łańcuchach, oponach i jeździe w konwoju dla pojazdów powyżej 3500 kg, w skrócie. Każdy przepis ma link do strony Statens vegvesen, z której pochodzi.",
-    langsLabel: "Czytaj po",
     rulesH: "Przepisy",
     source: "Źródło",
     guide: "Pełny tekst jest w Trucker's guide od Statens vegvesen:",
@@ -102,7 +96,6 @@ export const trucks: Record<HeavyLang, TruckPage> = {
     description: "Norvegijos žiemos taisyklės sunkvežimiams ir autobusams, sveriantiems daugiau kaip 3500 kg, kiekviena su nuoroda į Statens vegvesen puslapį.",
     h1: "Sunkiosios transporto priemonės žiemą",
     lead: "Trumpai apie Norvegijos taisykles dėl grandinių, padangų ir važiavimo kolonoje transporto priemonėms, sveriančioms daugiau kaip 3500 kg. Kiekviena taisyklė turi nuorodą į Statens vegvesen puslapį, iš kurio ji paimta.",
-    langsLabel: "Skaityti",
     rulesH: "Taisyklės",
     source: "Šaltinis",
     guide: "Visas tekstas yra Statens vegvesen Trucker's guide:",
