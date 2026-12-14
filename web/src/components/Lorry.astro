@@ -1,31 +1,62 @@
 ---
-// A lorry for the road scene (components/RoadScene.astro): a cab and a box trailer, nose to the
-// right, wheels on y = -3 like the cars, drawn at 1:1 and scaled by the scene. On a snowy pass the
-// wheels wear snow chains; after dark it has headlights; parked in a lay-by its hazard lights blink.
-interface Props { chains: boolean; lit: boolean; hazard?: boolean }
-const { chains, lit, hazard = false } = Astro.props;
-const wheels = [-31, -24.5, -1.5, 8];
+// An articulated lorry for the road scene (components/RoadScene.astro): a cab-over tractor unit
+// with tandem drive (a steering axle and two driven rear axles) pulling a three-axle box
+// semi-trailer that rests on the tractor's fifth wheel. Nose to the right, wheels on y = -3 like
+// the cars, drawn at 1:1 and scaled by the scene; the nose sits where the old rigid lorry's did,
+// so it keeps its place in a queue. On a snowy pass it wears snow chains where Statens vegvesen
+// asks for them on a combination with twin drive wheels: the steering axle, one drive axle and one
+// trailer axle (agent/lib/heavy-rules.ts, "chains-count"). After dark it has headlights; parked in
+// a lay-by its hazard lights blink. While it drives, its wheels turn: spin is the seconds one turn
+// takes at the speed it drives (RoadScene works it out); waiting, the wheels hold still. With
+// reduced motion the page pauses the whole scene, wheels included.
+// coupled: the front of a road train (components/TrainRear.astro draws the rest): a coupling at
+// the back of the semi-trailer, and the rear lights move to the last trailer.
+interface Props { chains: boolean; lit: boolean; hazard?: boolean; spin?: number; coupled?: boolean }
+const { chains, lit, hazard = false, spin, coupled = false } = Astro.props;
+// Three spokes on the hub, so a turning wheel shows that it turns.
+const SPOKES = [0, 120, 240].map((a) => [Math.cos((a * Math.PI) / 180) * 1.5, Math.sin((a * Math.PI) / 180) * 1.5]);
+const steer = 8.2;
+const drive = [-5.6, -11.8];
+const trailer = [-49.2, -43, -36.8];
+const chained = new Set([steer, drive[0], trailer[1]]);
+const wheels = [steer, ...drive, ...trailer];
 ---
 <g class="lorry">
   {lit && !hazard && <ellipse cx="27" cy="-8" rx="15" ry="4.2" fill="url(#rs-beam)" />}
-  <rect x="-36" y="-6.2" width="48" height="2.6" fill="#343a40" />
-  <rect x="-36" y="-21" width="32" height="15" rx="1" fill="#e9ecef" stroke="#adb5bd" stroke-width=".5" />
-  <rect x="-36" y="-12" width="32" height="2.2" fill="#1c7ed6" />
-  <path d="M-2.5 -5 L-2.5 -19.5 L7 -19.5 L12.5 -12 L12.5 -5 Z" fill="#c92a2a" />
-  <path d="M1.5 -18.3 L6.4 -18.3 L10.8 -12.6 L1.5 -12.6 Z" fill="#d0ebff" opacity=".9" />
+  {/* Tractor chassis, fifth wheel and exhaust stack. */}
+  <rect x="-15.5" y="-6.4" width="28" height="2.4" fill="#343a40" />
+  <rect x="-13.8" y="-7.9" width="9" height="1.6" rx=".4" fill="#495057" />
+  <rect x="-1.2" y="-21.5" width="1" height="15" fill="#868e96" />
+  {/* Semi-trailer: frame, landing legs, side guard, running gear and box. */}
+  <rect x="-53.6" y="-10.2" width="52" height="2.2" fill="#343a40" />
+  <rect x="-19.6" y="-8.4" width="1" height="4.2" fill="#495057" />
+  <rect x="-20.4" y="-4.6" width="2.6" height=".8" fill="#495057" />
+  <rect x="-33.6" y="-7.4" width="13" height="1" fill="#adb5bd" />
+  <rect x="-52.4" y="-8.4" width="18.8" height="2.6" fill="#343a40" />
+  <rect x="-54" y="-25.6" width="52.6" height="15.6" rx=".8" fill="#e9ecef" stroke="#adb5bd" stroke-width=".5" />
+  <rect x="-54" y="-15.4" width="52.6" height="2.2" fill="#1c7ed6" />
+  {/* Cab over the front axle, with a roof deflector up to the trailer's height. */}
+  <path d="M0.4 -21.4 L3 -25.4 L10.2 -25.4 L10.8 -21.4 Z" fill="#a51d1d" />
+  <path d="M0.4 -5 L0.4 -20.6 Q0.4 -21.4 1.2 -21.4 L10.6 -21.4 L12.5 -18.4 L12.5 -5 Z" fill="#c92a2a" />
+  <path d="M5.6 -20.2 L10.2 -20.2 L11.6 -18 L11.6 -13.4 L5.6 -13.4 Z" fill="#d0ebff" opacity=".9" />
+  <path d="M3.9 -5 A4.3 4.3 0 0 1 12.5 -5 Z" fill="#343a40" />
   <rect x="11" y="-9" width="1.8" height="1.8" fill="#fff3bf" />
-  {(lit || hazard) && <rect x="-36.6" y="-8.6" width="1.6" height="1.8" fill="#ff6b6b" />}
+  {coupled && <rect x="-56.2" y="-6.6" width="2.6" height="1.4" fill="#343a40" />}
+  {(lit || hazard) && !coupled && <rect x="-54.6" y="-12.2" width="1.6" height="1.8" fill="#ff6b6b" />}
   {hazard && (
     <g fill="#ff922b">
       <rect x="11.2" y="-11.6" width="1.6" height="1.6" />
-      <rect x="-36.6" y="-11.2" width="1.6" height="1.6" />
+      <rect x="-54.6" y="-14.8" width="1.6" height="1.6" />
       <animate attributeName="opacity" values="1;1;.1;.1" keyTimes="0;.5;.5;1" dur="1.2s" repeatCount="indefinite" />
     </g>
   )}
   {wheels.map((x) => (
     <g>
       <circle cx={x} cy="-3" r="2.9" fill="#212529" />
-      {chains && <circle cx={x} cy="-3" r="2.75" fill="none" stroke="#ced4da" stroke-width=".9" stroke-dasharray="1.1 .9" />}
+      <circle cx={x} cy="-3" r="1.6" fill="#868e96" />
+      {SPOKES.map(([dx, dy]) => <line x1={x} y1="-3" x2={x + dx} y2={-3 + dy} stroke="#343a40" stroke-width=".45" />)}
+      {chains && chained.has(x) && <circle cx={x} cy="-3" r="2.75" fill="none" stroke="#ced4da" stroke-width=".9" stroke-dasharray="1.1 .9" />}
+      {spin && <animateTransform attributeName="transform" type="rotate" from={`0 ${x} -3`} to={`360 ${x} -3`} dur={`${spin}s`} repeatCount="indefinite" />}
     </g>
   ))}
 </g>

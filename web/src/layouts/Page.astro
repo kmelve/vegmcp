@@ -94,13 +94,10 @@ const roadY = (x: number) => {
   return bez(q, (lo + hi) / 2, 1);
 };
 // Snow poles in pairs, one on each side of the road at the same spot: the far one a little smaller.
-const poles = Array.from({ length: 12 }, (_, i) => 60 + i * 108).flatMap((x) => {
-  const y = roadY(x);
-  return [
-    { x: x + 4, y: y - 12, h: 26 },
-    { x, y: y + 25, h: 22 },
-  ];
-});
+// The far ones stand behind the convoy and the near ones in front of it (lib/scene-layers.ts).
+const postXs = Array.from({ length: 12 }, (_, i) => 60 + i * 108);
+const farPoles = postXs.map((x) => ({ x: x + 4, y: roadY(x) - 12, h: 26 }));
+const nearPoles = postXs.map((x) => ({ x, y: roadY(x) + 25, h: 22 }));
 // Still snow for browsers without JavaScript: a fixed field of flakes in two depths.
 let seed = 7;
 const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -206,70 +203,87 @@ const snowNear = flakes(220, 1.6, 2.8);
         <path id="road" d={ROAD} fill="none" stroke="none" />
         <path d={DRAWN} fill="none" stroke="#8796a1" stroke-width="16" stroke-linecap="round" />
         <path d={DRAWN} fill="none" stroke="#f5c400" stroke-width="2" stroke-dasharray="18 14" />
-        {poles.map((p) => (
-          <g>
-            <rect x={p.x} y={p.y - p.h} width="3.5" height={p.h} fill="#f1f4f7" stroke="#c3d0db" stroke-width=".6" />
-            <rect x={p.x} y={p.y - p.h} width="3.5" height={p.h * 0.35} fill="#e8501f" />
-          </g>
-        ))}
-        {/* Now and then a few sheep cross the road, and the convoy stops for them. Placed by the script below. */}
-        <g class="flock" data-flock>
-          {[0, 1, 2].map(() => (
-            <g class="sheep">
-              <g transform="scale(1.15)">
-                <rect class="leg-a" x="-5.5" y="-5.5" width="1.7" height="5.5" rx=".8" fill="#2b2f33" />
-                <rect class="leg-b" x="-2.5" y="-5.5" width="1.7" height="5.5" rx=".8" fill="#2b2f33" />
-                <rect class="leg-b" x="2.5" y="-5.5" width="1.7" height="5.5" rx=".8" fill="#2b2f33" />
-                <rect class="leg-a" x="5.3" y="-5.5" width="1.7" height="5.5" rx=".8" fill="#2b2f33" />
-                <g class="wool">
-                  <g fill="#c3ccd6">
-                    <circle cx="-5" cy="-9" r="4.7" /><circle cx="0" cy="-10" r="5.2" /><circle cx="5" cy="-9" r="4.7" /><circle cx="-2" cy="-12.5" r="4.2" /><circle cx="3" cy="-12.8" r="4.2" />
+        {/* From back to front, in the order lib/scene-layers.ts names. Nothing drives in the far lane here. */}
+        <g data-layer="far-side">
+          {farPoles.map((p) => (
+            <g>
+              <rect x={p.x} y={p.y - p.h} width="3.5" height={p.h} fill="#f1f4f7" stroke="#c3d0db" stroke-width=".6" />
+              <rect x={p.x} y={p.y - p.h} width="3.5" height={p.h * 0.35} fill="#e8501f" />
+            </g>
+          ))}
+        </g>
+        <g data-layer="lane-far"></g>
+        <g data-layer="lane-near">
+          {/* Now and then a few sheep cross the road, and the convoy stops for them. Placed by the script below. */}
+          <g class="flock" data-flock>
+            {[0, 1, 2].map(() => (
+              <g class="sheep">
+                <g transform="scale(1.15)">
+                  <rect class="leg-a" x="-5.5" y="-5.5" width="1.7" height="5.5" rx=".8" fill="#2b2f33" />
+                  <rect class="leg-b" x="-2.5" y="-5.5" width="1.7" height="5.5" rx=".8" fill="#2b2f33" />
+                  <rect class="leg-b" x="2.5" y="-5.5" width="1.7" height="5.5" rx=".8" fill="#2b2f33" />
+                  <rect class="leg-a" x="5.3" y="-5.5" width="1.7" height="5.5" rx=".8" fill="#2b2f33" />
+                  <g class="wool">
+                    <g fill="#c3ccd6">
+                      <circle cx="-5" cy="-9" r="4.7" /><circle cx="0" cy="-10" r="5.2" /><circle cx="5" cy="-9" r="4.7" /><circle cx="-2" cy="-12.5" r="4.2" /><circle cx="3" cy="-12.8" r="4.2" />
+                    </g>
+                    <g fill="#ffffff">
+                      <circle cx="-5" cy="-9" r="4" /><circle cx="0" cy="-10" r="4.5" /><circle cx="5" cy="-9" r="4" /><circle cx="-2" cy="-12.5" r="3.5" /><circle cx="3" cy="-12.8" r="3.5" />
+                    </g>
+                    <ellipse cx="10" cy="-10.5" rx="3.2" ry="2.5" fill="#2b2f33" />
+                    <path d="M8.2 -12.4 L6.4 -14.2 L8.9 -13.6 Z" fill="#2b2f33" />
+                    <circle cx="10.9" cy="-11.3" r=".6" fill="#ffffff" />
                   </g>
-                  <g fill="#ffffff">
-                    <circle cx="-5" cy="-9" r="4" /><circle cx="0" cy="-10" r="4.5" /><circle cx="5" cy="-9" r="4" /><circle cx="-2" cy="-12.5" r="3.5" /><circle cx="3" cy="-12.8" r="3.5" />
-                  </g>
-                  <ellipse cx="10" cy="-10.5" rx="3.2" ry="2.5" fill="#2b2f33" />
-                  <path d="M8.2 -12.4 L6.4 -14.2 L8.9 -13.6 Z" fill="#2b2f33" />
-                  <circle cx="10.9" cy="-11.3" r=".6" fill="#ffffff" />
                 </g>
               </g>
-            </g>
-          ))}
-        </g>
-        {/* Kolonnekjøring: a plow leads a short column of cars over the pass, on a loop. */}
-        <g class="convoy">
-          <g>
-            <g transform="translate(0 5) scale(1.35)">
-              <rect x="-15" y="-13" width="23" height="10" rx="1.5" fill="#f59f00" />
-              <rect x="7" y="-16" width="10" height="13" rx="2" fill="#e8590c" />
-              <rect x="10.5" y="-14" width="5" height="4.5" rx=".8" fill="#d0ebff" />
-              <path d="M17 -10 L25 -2 L17 -2 Z" fill="#495057" />
-              <rect x="9" y="-19.5" width="6" height="3.5" rx="1" fill="#ffd43b">
-                <animate attributeName="opacity" values="1;.15;1" dur=".7s" repeatCount="indefinite" />
-              </rect>
-              <circle cx="-9" cy="-2" r="3.2" fill="#212529" />
-              <circle cx="11" cy="-2" r="3.2" fill="#212529" />
-            </g>
-            <animateMotion dur="30s" begin="-7s" repeatCount="indefinite" rotate="auto"><mpath href="#road" /></animateMotion>
+            ))}
           </g>
-          {convoy.map((c) => (
-            <g>
+          {/* Kolonnekjøring: a plow leads a short column of cars over the pass, on a loop. */}
+          <g class="convoy">
+            <g data-vehicle="plow" data-lane="near">
               <g transform="translate(0 5) scale(1.35)">
-                <path d="M-11 -3.5 L-11 -8 Q-10.5 -10 -7.5 -10 L-4 -14 L4.5 -14 L8.5 -10 L11 -9 L11 -3.5 Z" fill={c.fill} />
-                <path d="M-3 -13 L4 -13 L7 -10.2 L-5.2 -10.2 Z" fill="#d0ebff" opacity=".9" />
-                <rect x="9.5" y="-8.5" width="2" height="1.8" fill="#fff3bf" />
-                <circle cx="-6" cy="-3" r="2.7" fill="#212529" />
-                <circle cx="6" cy="-3" r="2.7" fill="#212529" />
+                <rect x="-15" y="-13" width="23" height="10" rx="1.5" fill="#f59f00" />
+                <rect x="7" y="-16" width="10" height="13" rx="2" fill="#e8590c" />
+                <rect x="10.5" y="-14" width="5" height="4.5" rx=".8" fill="#d0ebff" />
+                <path d="M17 -10 L25 -2 L17 -2 Z" fill="#495057" />
+                <rect x="9" y="-19.5" width="6" height="3.5" rx="1" fill="#ffd43b">
+                  <animate attributeName="opacity" values="1;.15;1" dur=".7s" repeatCount="indefinite" />
+                </rect>
+                <circle cx="-9" cy="-2" r="3.2" fill="#212529" />
+                <circle cx="11" cy="-2" r="3.2" fill="#212529" />
               </g>
-              <animateMotion dur="30s" begin={c.begin} repeatCount="indefinite" rotate="auto"><mpath href="#road" /></animateMotion>
+              <animateMotion dur="30s" begin="-7s" repeatCount="indefinite" rotate="auto"><mpath href="#road" /></animateMotion>
+            </g>
+            {convoy.map((c) => (
+              <g data-vehicle="car" data-lane="near">
+                <g transform="translate(0 5) scale(1.35)">
+                  <path d="M-11 -3.5 L-11 -8 Q-10.5 -10 -7.5 -10 L-4 -14 L4.5 -14 L8.5 -10 L11 -9 L11 -3.5 Z" fill={c.fill} />
+                  <path d="M-3 -13 L4 -13 L7 -10.2 L-5.2 -10.2 Z" fill="#d0ebff" opacity=".9" />
+                  <rect x="9.5" y="-8.5" width="2" height="1.8" fill="#fff3bf" />
+                  <circle cx="-6" cy="-3" r="2.7" fill="#212529" />
+                  <circle cx="6" cy="-3" r="2.7" fill="#212529" />
+                </g>
+                <animateMotion dur="30s" begin={c.begin} repeatCount="indefinite" rotate="auto"><mpath href="#road" /></animateMotion>
+              </g>
+            ))}
+          </g>
+        </g>
+        <g data-layer="verge"></g>
+        <g data-layer="near-side">
+          {nearPoles.map((p) => (
+            <g>
+              <rect x={p.x} y={p.y - p.h} width="3.5" height={p.h} fill="#f1f4f7" stroke="#c3d0db" stroke-width=".6" />
+              <rect x={p.x} y={p.y - p.h} width="3.5" height={p.h * 0.35} fill="#e8501f" />
             </g>
           ))}
         </g>
-        {/* Ground in front of the road's two ends, so on a wide screen the convoy drives out from behind a
-            snow bank and away behind the hillside; then the foot of the scene fades into the page. */}
-        {[START_BANK, END_SHOULDER].map((d) => (
-          <g><path d={d} fill="url(#near)" /><path d={d} fill="none" stroke="#c9d9ea" stroke-width="1.5" /></g>
-        ))}
+        <g data-layer="foreground">
+          {/* Ground in front of the road's two ends, so on a wide screen the convoy drives out from behind a
+              snow bank and away behind the hillside; then the foot of the scene fades into the page. */}
+          {[START_BANK, END_SHOULDER].map((d) => (
+            <g><path d={d} fill="url(#near)" /><path d={d} fill="none" stroke="#c9d9ea" stroke-width="1.5" /></g>
+          ))}
+        </g>
         <rect x={SPAN.x} y="236" width={SPAN.width} height="24" fill="url(#foot)" />
         {/* Still flakes for browsers without JavaScript; the canvas below takes over when it starts. */}
         <g class="snow-still" fill="#ffffff">
