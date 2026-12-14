@@ -196,6 +196,8 @@ export function toDatexPassRows(data: Map<string, PassData>, locations: Map<stri
     const status = winter ? "Vinterstengt" : LABEL[d.status];
     // Each situation's Norwegian text once, as Vegvesen wrote it.
     const notes = [...new Set(linked.map((m) => m.text).filter(Boolean))].slice(0, 3);
+    // When the newest of those messages was written, so "i dag" in them can be read against its day.
+    const updated = linked.map((m) => m.updated).filter((u): u is string => !!u && Number.isFinite(Date.parse(u))).sort((a, b) => Date.parse(b) - Date.parse(a))[0];
     const forecast =
       d.closureRisk != null || d.convoyRisk != null || d.possibly
         ? {
@@ -214,6 +216,7 @@ export function toDatexPassRows(data: Map<string, PassData>, locations: Map<stri
       ...(loc.lat != null && loc.lon != null ? { lat: loc.lat, lon: loc.lon } : {}),
       ...(loc.points?.length ? { points: loc.points } : {}),
       source: "datex",
+      ...(updated && notes.length ? { updated } : {}),
       ...(d.heavyVehicleStatus && d.heavyVehicleStatus !== d.status ? { heavyVehicles: LABEL[d.heavyVehicleStatus] } : {}),
       ...(forecast ? { forecast } : {}),
     });

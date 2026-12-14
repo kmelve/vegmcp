@@ -11,13 +11,14 @@ import { AT_PARAM, crossingFor, hourAt, hourKey, weatherOfHour, type Crossing } 
 import RoadScene from "../components/RoadScene.astro";
 import AreaPicker from "../components/AreaPicker.astro";
 import SiteHeader from "../components/SiteHeader.astro";
-import { getItem, latestText, listItems, osloTime, startUnknown, ROAD_PATH, type Kind, type RoadEvent } from "../lib/roads";
+import { getItem, latestMessage, listItems, osloTime, startUnknown, ROAD_PATH, type Kind, type RoadEvent } from "../lib/roads";
 import { PRIVACY_PATH, privacy } from "../content/privacy";
 import { TERMS_PATH, terms } from "../content/terms";
 import { linkify } from "../lib/links";
 import { heavyFor, type PassHeavy } from "../lib/heavy";
 import { passHeavy, TRUCK_PATH } from "../content/trucks";
 import { heavyRules } from "../../../agent/lib/heavy-rules";
+import { earlierDayOf } from "../../../agent/lib/message-day";
 import PassClimb from "../components/PassClimb.astro";
 import { climbFor, type PassClimb as Climb } from "../lib/profile";
 import { passClimb } from "../content/climb";
@@ -81,7 +82,10 @@ const title = item ? r.title(item.name, item.road) : r.listTitle[kind];
 const description = item ? r.description(item.name, item.road) : r.listLead[kind];
 const pageUrl = new URL(path, Astro.site).toString();
 const ogImage = new URL(`/og-${lang === "nb" ? "nb" : "en"}.png`, Astro.site).toString();
-const text = latestText(events);
+const msg = latestMessage(events);
+// A message that says "i dag" or "i morgen" and was first logged on an earlier day gets a note with that day.
+const msgEarlier = msg ? earlierDayOf(msg.text, msg.since) : null;
+const longDay = (iso: string) => new Intl.DateTimeFormat(LOCALE[lang], { timeZone: "Europe/Oslo", weekday: "long", day: "numeric", month: "long" }).format(new Date(iso));
 // The history job runs every 15 minutes; past 35 minutes without a new read, Vegvesen (or our read of it) is down.
 const STALE_MS = 35 * 60_000;
 const stale = !!item && Date.now() - Date.parse(item.seenAt) > STALE_MS;
@@ -164,6 +168,16 @@ const jsonLd = item && {
                 <span class={`state s-${stateOf(nowState)}`}>{label(nowState)}</span>
               </li>
             </ul>
+            {msg && (
+              <div class="now-msg">
+                <h3>{r.latest}</h3>
+                <p class="sub"><time datetime={msg.since}>{msg.fromStart ? r.msgSeenStart(osloTime(msg.since, lang)) : r.msgSeen(osloTime(msg.since, lang))}</time></p>
+                <Message tag="p" text={msg.text} />
+                {msgEarlier && <p class="day-note" role="note">{r.msgDay(longDay(msgEarlier))}</p>}
+              </div>
+            )}
+            <p class="sub">{r.checked} {osloTime(item.seenAt, lang)}</p>
+            {stale && <p class="sub stale" role="status" set:html={linkify(r.stale(osloTime(item.seenAt, lang)))} />}
           </section>
           {crossing && (
             <section class="cross">
@@ -221,14 +235,6 @@ const jsonLd = item && {
               <p class="sub caution" set:html={linkify(c.caution)} />
             </section>
           )}
-          {text && (
-            <section>
-              <h2>{r.latest}</h2>
-              <Message tag="p" text={text} />
-            </section>
-          )}
-          <p class="sub">{r.checked} {osloTime(item.seenAt, lang)}</p>
-          {stale && <p class="sub stale" role="status" set:html={linkify(r.stale(osloTime(item.seenAt, lang)))} />}
           {climb && item && <PassClimb lang={lang} name={item.name} climb={climb} />}
           {heavy && (
             <section class="heavy">

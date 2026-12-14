@@ -71,6 +71,8 @@ export interface WebPassRow {
   source?: "datex";
   /** DATEX only: status for heavy goods vehicles when it differs from the general one. */
   heavyVehicles?: string;
+  /** DATEX only: the newest version time of the traffic messages the notes come from. */
+  updated?: string;
   /** DATEX only: highest closure and convoy risk over the next hours, and an operator's "may close" flag. */
   forecast?: { hours: number; closureRiskPercent?: number; convoyRiskPercent?: number; possibly?: "closed" | "convoy" };
 }

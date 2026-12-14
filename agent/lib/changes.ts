@@ -17,7 +17,7 @@ export interface PassView {
   road: string;
   state: string;
   summary: string;
-  messages: { text: string; effect?: string; place?: string }[];
+  messages: { text: string; effect?: string; place?: string; updated?: string; dayNote?: string }[];
   lat?: number;
   lon?: number;
   heavyVehicles?: string;

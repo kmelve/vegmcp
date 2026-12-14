@@ -11,11 +11,17 @@ interface Pass {
   road: string;
   state: State;
   summary?: string;
-  messages?: ({ text: string } | string)[];
+  messages?: (Msg | string)[];
   page?: string;
   lat?: number;
   lon?: number;
   kind?: "tunnel";
+}
+/** A message as the tools return it: dayNote is set when "i dag" in it is from an earlier day. */
+interface Msg {
+  text: string;
+  updated?: string;
+  dayNote?: string;
 }
 interface Result {
   passes?: Pass[];
@@ -52,6 +58,7 @@ const T = {
     page: "Se på vegvesen.no",
     none: "Ingen avvik akkurat nå.",
     source: "Kilde: Statens vegvesen. Pilot, kan være opptil 15 minutter bak.",
+    day: (d: string) => `Skrevet ${d}, så «i dag» og «i morgen» gjelder den dagen.`,
   },
   en: {
     title: "Mountain passes",
@@ -67,6 +74,7 @@ const T = {
     page: "Open on vegvesen.no",
     none: "No problems right now.",
     source: "Source: Statens vegvesen. Pilot, can be up to 15 minutes behind. Messages are in Norwegian, as published.",
+    day: (d: string) => `Written ${d}, so “i dag” (today) and “i morgen” (tomorrow) mean that day.`,
   },
 };
 
@@ -86,8 +94,15 @@ const layer = L.layerGroup().addTo(map);
 
 const app = new App({ name: "vegmcp pass map", version: "0.1.0" }, {}, { autoResize: true });
 
-function msgText(m: { text: string } | string) {
+function msgText(m: Msg | string) {
   return typeof m === "string" ? m : m.text;
+}
+/** A line under the messages when one says "i dag" or "i morgen" and was written on an earlier day. */
+function dayLine(ms: (Msg | string)[] | undefined) {
+  const m = ms?.find((x): x is Msg => typeof x !== "string" && !!x.dayNote && !!x.updated);
+  if (!m?.updated) return "";
+  const d = new Intl.DateTimeFormat(lang === "nb" ? "nb-NO" : "en-GB", { timeZone: "Europe/Oslo", weekday: "long", day: "numeric", month: "long" }).format(new Date(m.updated));
+  return `<div class="msg day">${esc(t.day(d))}</div>`;
 }
 function esc(s: string) {
   return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -150,7 +165,7 @@ function render(r: Result, trip: boolean) {
         .map(
           (p, i) =>
             `<li data-i="${i}"><i style="background:${COLORS[p.state]}"></i><b>${esc(p.name)}</b> <span class="road">${esc(p.road)}${p.kind === "tunnel" ? ` · ${esc(t.tunnel)}` : ""}</span><span class="state">${esc(t.states[p.state])}</span>${
-              p.messages?.length ? `<div class="msg" lang="nb">${esc(p.messages.map(msgText).join(" · "))}</div>` : ""
+              (p.messages?.length ? `<div class="msg" lang="nb">${esc(p.messages.map(msgText).join(" · "))}</div>` : "") + dayLine(p.messages)
             }</li>`,
         )
         .join("")
@@ -167,7 +182,7 @@ function select(p: Pass) {
   const d = $("detail");
   d.hidden = false;
   d.innerHTML = `<b>${esc(p.name)}</b> <span class="road">${esc(p.road)}</span> · ${esc(t.states[p.state])}${
-    p.messages?.length ? `<div class="msg" lang="nb">${esc(p.messages.map(msgText).join(" · "))}</div>` : ""
+    (p.messages?.length ? `<div class="msg" lang="nb">${esc(p.messages.map(msgText).join(" · "))}</div>` : "") + dayLine(p.messages)
   }${p.page ? `<button id="open">${esc(t.page)}</button>` : ""}`;
   d.querySelector("#open")?.addEventListener("click", () => openPage(p.page));
 }
