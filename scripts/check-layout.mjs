@@ -81,7 +81,7 @@ const signSlack = (fontPx, dpr) => 2 + 0.03 * fontPx * dpr;
 // box's sides fall in that picture (device pixels, from the layout). Finds how thick the band is
 // drawn at the top and the bottom, then the first and last rows with the number in them, and returns
 // those in device pixels.
-async function measureSign([url, { field, ink, outerTop, outerBottom, left, right }]) {
+async function measureSign([url, { field, ink, outerTop, outerBottom, band, left, right }]) {
   const img = new Image();
   img.src = url;
   await img.decode();
@@ -96,20 +96,21 @@ async function measureSign([url, { field, ink, outerTop, outerBottom, left, righ
   const x0 = Math.ceil(left), x1 = Math.floor(right);
   const inkIn = (y) => { let n = 0; for (let x = x0; x < x1; x++) if (isInk(x, y)) n++; return n; };
   // The band has the number's colour and runs right across the content box, so a row that is
-  // (nearly) all number colour is band. Find where the band is drawn at the top and the bottom,
-  // starting from the layout's border edge, and stepping over a row of rim first if the browser
-  // has put the edge a pixel out.
-  const full = (y) => inkIn(y) >= 0.9 * (x1 - x0);
-  let y = Math.round(outerTop) - 1, n = 0;
-  while (y < h && !full(y) && n++ < 3) y++;
-  const bandTopStart = y;
-  while (y < h && full(y)) y++;
-  const top = y, bandTop = y - bandTopStart;
-  y = Math.round(outerBottom); n = 0;
-  while (y > top && !full(y) && n++ < 3) y--;
-  const bandBottomEnd = y;
-  while (y > top && full(y)) y--;
-  const bottom = y + 1, bandBottom = bandBottomEnd - y;
+  // (nearly) all number colour is band, or page background outside the rim. Group those rows into
+  // runs and take, at each end, the run nearest to where the layout puts the band: the rim keeps
+  // the page background at least a pixel away, and a browser may draw the box a pixel or two off
+  // its layout position.
+  const full = (y) => y >= 0 && y < h && inkIn(y) >= 0.9 * (x1 - x0);
+  const runs = [];
+  for (let y = Math.floor(outerTop) - 8; y <= Math.ceil(outerBottom) + 8; y++) {
+    if (!full(y)) continue;
+    const last = runs[runs.length - 1];
+    if (last && last.end === y) last.end = y + 1; else runs.push({ start: y, end: y + 1 });
+  }
+  const nearest = (at) => runs.reduce((best, r) => (!best || Math.abs((r.start + r.end) / 2 - at) < Math.abs((best.start + best.end) / 2 - at) ? r : best), null);
+  const upper = nearest(outerTop + band / 2), lower = nearest(outerBottom - band / 2);
+  if (!upper || !lower || upper === lower) return { found: false, sketch: `no band found, runs ${runs.map((r) => `${r.start}-${r.end - 1}`).join(" ")}` };
+  const top = upper.end, bottom = lower.start, bandTop = upper.end - upper.start, bandBottom = lower.end - lower.start;
   let first = -1, last = -1;
   const rows = [];
   for (let yy = top; yy < bottom; yy++) {
@@ -422,7 +423,7 @@ try {
         if (!count) problems.push("no road number signs on the page");
         for (let i = 0; i < count; i++) {
           const el = list.nth(i);
-          await el.scrollIntoViewIfNeeded();
+          await el.evaluate((e) => e.scrollIntoView({ block: "center", inline: "nearest" }));
           // Wait until the sign stops moving (a scroll still settling, or a late layout shift),
           // so the picture and the layout agree on where it is.
           await el.evaluate(async (e) => {
@@ -461,7 +462,7 @@ try {
           const cx = 0, cy = 0;
           const shot = await page.screenshot({ animations: "disabled" });
           const geo = {
-            outerTop: (info.rect.y - cy) * dpr, outerBottom: (info.rect.y + info.rect.h - cy) * dpr,
+            outerTop: (info.rect.y - cy) * dpr, outerBottom: (info.rect.y + info.rect.h - cy) * dpr, band: bt * dpr,
             left: (info.rect.x + bl + info.padX[0] - cx) * dpr, right: (info.rect.x + info.rect.w - br - info.padX[1] - cx) * dpr,
           };
           const after = await el.evaluate((e) => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top }; });
@@ -470,7 +471,7 @@ try {
             continue;
           }
           const m = await page.evaluate(measureSign, ["data:image/png;base64," + shot.toString("base64"), { field: info.field, ink: info.ink, ...geo }]);
-          if (!m.found) { problems.push(`${where}: no number found inside it`); continue; }
+          if (!m.found) { problems.push(`${where}: no band or no number found in its picture (${m.sketch})`); continue; }
           if (Math.abs(m.bandTop - m.bandBottom) > 1)
             problems.push(`${where}: its band is drawn ${m.bandTop} device px thick at the top and ${m.bandBottom} at the bottom (${m.sketch})`);
           if (Math.abs(m.above - m.below) > signSlack(info.size, dpr))
