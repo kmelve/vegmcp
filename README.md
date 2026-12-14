@@ -22,7 +22,7 @@ vegmcp is an independent project. It is not made by or affiliated with Statens v
 | `heavy_vehicles` | Winter rules for vehicles over 3,500 kg (chains, tread, winter tyres, chain fines, convoy driving, road lists, traffic phone) in English, Norwegian, Polish or Lithuanian, each with its Statens vegvesen source, plus the Trucker's guide in that language. With a pass: its heavy-vehicle status and, from NVDB, the weight class, longest vehicle and lowest height. Returns chat-ready text first, then the JSON |
 | `report_problem` | Lets an agent report a tool that failed, was missing or was confusing. Only there when monitoring is on (see below) |
 
-`mountain_pass_status`, `trip_check` and `tunnel_status` also carry an [MCP Apps](https://modelcontextprotocol.io/extensions/apps) view. Apps that support it show a map in the chat (Kartverket topo tiles, CC BY 4.0). Other apps get the same data as JSON.
+`mountain_pass_status`, `trip_check` and `tunnel_status` also carry an [MCP Apps](https://modelcontextprotocol.io/extensions/apps) view. Apps that support it show a map in the chat (Kartverket topo tiles, CC BY 4.0). `pass_profile` carries the climb and bends drawings from the pass pages: the altitude profile with the steepest 500 m from each side, the climb in words, and the road seen from above with its hairpins, in Norwegian, English, Polish or Lithuanian after the app's language. Other apps get the same data as JSON.
 
 Every result carries the source, the time the data was read and Statens vegvesen's terms. Message text stays in Norwegian, as published, because the terms don't allow translating it. The assistant can explain road, status and times in your language.
 
@@ -152,7 +152,7 @@ Only if you need it. `scripts/pilot-publish.ts` reads the pages once and uploads
 - `agent/lib/` sources (DATEX, pilot, demo, hybrid), the DATEX parser, the pass and tunnel queries, the answer cache, the request limits, the MCP Events extension (`events.ts`, `events-endpoint.ts`, `webhooks.ts`) and the optional Sentry monitoring (`monitoring.ts`).
 - `agent/tools/` one file per tool.
 - `bin/stdio.ts` the same tools over stdio.
-- `ui/pass-map/` the map view. `npm run build:ui` bundles it into `agent/lib/ui/pass-map-html.ts` (generated, committed).
+- `ui/pass-map/` the map view and `ui/pass-profile/` the climb and bends view. `npm run build:ui` bundles them into `agent/lib/ui/pass-map-html.ts` and `agent/lib/ui/pass-profile-html.ts` (generated, committed). The profile view draws with `agent/lib/profile-draw.ts`, the same code as the pass pages.
 - `web/` the Astro site: Norwegian at `/`, English at `/en/`, an about page (`/om/` and `/en/about/`), a privacy page (`/personvern/` and `/en/privacy/`), a page per pass and tunnel, install steps for nine apps (with the name, description and icon to copy for ChatGPT), WebMCP and MCP discovery files. The front page board is rendered on the server from `/mcp` and refreshed in the browser. Visitor-facing text lives in `web/src/content/`.
 - `vercel.ts` one Vercel project: the site at `/`, MCP at `/mcp`.
 - `server.json` the entry for the [MCP Registry](https://registry.modelcontextprotocol.io/) (remote only). `docs/directories.md` has the listing copy for the registry, Claude and ChatGPT, and what's left before submitting.
