@@ -3,7 +3,10 @@
 // badge breaks onto a second line, if the header's two halves land on separate rows, or if a
 // header link is shorter than a 44 px tap target. Then it opens the pages with a hero scene from a
 // phone up to 3440 px wide and fails if the scene cuts the far peaks off or the landscape stops
-// short of either side.
+// short of either side. Last it checks the depth order of every kind of road scene (the dev page
+// /dev/scenes and the pages with a scene): the layers come in the order web/src/lib/scene-layers.ts
+// gives, and every vehicle sits in the layer of its lane, so the far lane never covers the near one
+// and no car drives in front of the near posts, the snow bank or the barrier.
 //
 //   BASE_URL=http://localhost:4321 node scripts/check-layout.mjs
 //
@@ -39,6 +42,32 @@ const WIDE = [360, 1440, 1800, 2560, 3440];
 const SCENE_PAGES = ["/", "/fjell/haukelifjell", "/en/pass/sognefjellet", "/tunnel/oslofjordtunnelen"];
 const PEAK_Y = 60; // the highest far peak, in the scene's own units
 const LAND = [-2640, 2640]; // how far the mirrored landscape reaches
+// The depth order, back to front, as web/src/lib/scene-layers.ts has it (test/scene-layers.test.ts
+// keeps the two lists the same).
+const LAYERS = ["far-side", "lane-far", "lane-near", "verge", "near-side", "foreground"];
+const LAYER_OF = { far: "lane-far", near: "lane-near", verge: "verge" };
+const LAYER_PAGES = ["/dev/scenes", ...SCENE_PAGES];
+
+// Runs in the page. Returns how many vehicles it checked and a list of problems in plain words.
+function inspectLayers([layers, layerOf]) {
+  const problems = [];
+  let vehicles = 0;
+  for (const svg of document.querySelectorAll("svg.scene")) {
+    const where = svg.closest("[data-scene]")?.getAttribute("data-scene") ?? "the scene";
+    const order = [...svg.querySelectorAll("[data-layer]")].map((g) => g.getAttribute("data-layer"));
+    if (order.join() !== layers.join()) problems.push(`${where}: the layers are ${order.join(", ") || "missing"}, not ${layers.join(", ")}`);
+    for (const g of svg.querySelectorAll("[data-layer]")) if (g.parentElement?.closest("[data-layer]")) problems.push(`${where}: layer ${g.getAttribute("data-layer")} sits inside another layer`);
+    for (const v of svg.querySelectorAll("[data-vehicle]")) {
+      vehicles++;
+      const kind = v.getAttribute("data-vehicle"), lane = v.getAttribute("data-lane");
+      const want = layerOf[lane];
+      const got = v.closest("[data-layer]")?.getAttribute("data-layer");
+      if (!want) problems.push(`${where}: a ${kind} has no lane (data-lane="${lane}")`);
+      else if (got !== want) problems.push(`${where}: a ${kind} in the ${lane} lane is drawn in ${got ?? "no layer"}, not ${want}`);
+    }
+  }
+  return { vehicles, problems };
+}
 
 // Runs in the page. Returns a list of problems in plain words.
 function inspectScene([peakY, land]) {
@@ -198,8 +227,32 @@ try {
 } finally {
   await wide.close();
 }
+const depth = await chromium.launch();
+try {
+  const page = await depth.newPage({ viewport: { width: 390, height: 800 }, reducedMotion: "reduce" });
+  for (const path of LAYER_PAGES) {
+    const res = await page.goto(BASE + path, { waitUntil: "load", timeout: 60_000 });
+    if (!res || res.status() !== 200) {
+      failures++;
+      console.log(`✗ ${path} (layers): HTTP ${res?.status()}`);
+      continue;
+    }
+    const { vehicles, problems } = await page.evaluate(inspectLayers, [LAYERS, LAYER_OF]);
+    if (path === "/dev/scenes" && vehicles === 0) problems.push("no vehicles to check");
+    if (problems.length) {
+      failures += problems.length;
+      console.log(`✗ ${path} (layers)`);
+      for (const p of problems) console.log(`    ${p}`);
+    } else {
+      console.log(`✓ ${path} (layers, ${vehicles} vehicles)`);
+    }
+  }
+  await page.close();
+} finally {
+  await depth.close();
+}
 if (failures) {
   console.log(`\n${failures} layout problem${failures === 1 ? "" : "s"}. The rules are in AGENTS.md under "Mobile first".`);
   process.exit(1);
 }
-console.log("\nAll pages fit at " + WIDTHS.join(", ") + " px, and the scenes show their peaks at " + WIDE.join(", ") + " px.");
+console.log("\nAll pages fit at " + WIDTHS.join(", ") + " px, the scenes show their peaks at " + WIDE.join(", ") + " px, and every vehicle drives in its own layer.");

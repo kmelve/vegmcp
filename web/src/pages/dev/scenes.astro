@@ -1,0 +1,41 @@
+---
+// Every kind of road scene on one page, for the layer check in scripts/check-layout.mjs: each kind
+// of traffic with each place a lorry can be, on a pass and at a tunnel. It exists only for the
+// layout check (VEGMCP_WEB_FIXTURES=1 and no DATABASE_URL); anywhere else it is a 404.
+// The scenes share element ids, so only the first one moves; the check reads the order of what is
+// drawn, not where it moves to.
+export const prerender = false;
+import RoadScene from "../../components/RoadScene.astro";
+import type { Scene, Traffic } from "../../lib/scene";
+
+const on = process.env.VEGMCP_WEB_FIXTURES === "1" && !process.env.DATABASE_URL;
+if (!on) return new Response(null, { status: 404 });
+
+const base: Scene = {
+  traffic: "flowing", barrier: false, warning: false, roadBuried: false, snowyGround: true,
+  precip: "none", intensity: 0, wind: 0, clouds: 1, fog: false, thunder: false,
+  light: "night", dark: true, sunAlt: -10, lamp: null, truck: "none", chains: true,
+};
+const TRAFFIC: Traffic[] = ["flowing", "slow", "convoy", "periodic", "stopped", "none"];
+const TRUCKS: Scene["truck"][] = ["drive", "queue", "wait", "none"];
+const scenes = (["pass", "tunnel"] as const).flatMap((kind) =>
+  TRAFFIC.flatMap((traffic) =>
+    TRUCKS.map((truck) => ({
+      kind,
+      name: `${kind} ${traffic} ${truck}`,
+      scene: { ...base, traffic, truck, barrier: traffic === "stopped" || traffic === "periodic", warning: traffic === "slow" } as Scene,
+    })),
+  ),
+);
+---
+<html lang="en">
+  <head><meta charset="utf-8" /><meta name="robots" content="noindex" /><title>Road scenes</title></head>
+  <body>
+    {scenes.map((s) => (
+      <section data-scene={s.name}>
+        <h2>{s.name}</h2>
+        <RoadScene scene={s.scene} kind={s.kind} />
+      </section>
+    ))}
+  </body>
+</html>

@@ -9,8 +9,10 @@
 // a lay-by its hazard lights blink. While it drives, its wheels turn: spin is the seconds one turn
 // takes at the speed it drives (RoadScene works it out); waiting, the wheels hold still. With
 // reduced motion the page pauses the whole scene, wheels included.
-interface Props { chains: boolean; lit: boolean; hazard?: boolean; spin?: number }
-const { chains, lit, hazard = false, spin } = Astro.props;
+// coupled: the front of a road train (components/TrainRear.astro draws the rest): a coupling at
+// the back of the semi-trailer, and the rear lights move to the last trailer.
+interface Props { chains: boolean; lit: boolean; hazard?: boolean; spin?: number; coupled?: boolean }
+const { chains, lit, hazard = false, spin, coupled = false } = Astro.props;
 // Three spokes on the hub, so a turning wheel shows that it turns.
 const SPOKES = [0, 120, 240].map((a) => [Math.cos((a * Math.PI) / 180) * 1.5, Math.sin((a * Math.PI) / 180) * 1.5]);
 const steer = 8.2;
@@ -39,7 +41,8 @@ const wheels = [steer, ...drive, ...trailer];
   <path d="M5.6 -20.2 L10.2 -20.2 L11.6 -18 L11.6 -13.4 L5.6 -13.4 Z" fill="#d0ebff" opacity=".9" />
   <path d="M3.9 -5 A4.3 4.3 0 0 1 12.5 -5 Z" fill="#343a40" />
   <rect x="11" y="-9" width="1.8" height="1.8" fill="#fff3bf" />
-  {(lit || hazard) && <rect x="-54.6" y="-12.2" width="1.6" height="1.8" fill="#ff6b6b" />}
+  {coupled && <rect x="-56.2" y="-6.6" width="2.6" height="1.4" fill="#343a40" />}
+  {(lit || hazard) && !coupled && <rect x="-54.6" y="-12.2" width="1.6" height="1.8" fill="#ff6b6b" />}
   {hazard && (
     <g fill="#ff922b">
       <rect x="11.2" y="-11.6" width="1.6" height="1.6" />

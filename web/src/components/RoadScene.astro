@@ -12,8 +12,13 @@
 // Without JavaScript the SVG still moves and the snow is a still field.
 // An articulated lorry drives with the cars (with snow chains on a snowy pass), waits at the end of
 // the queue at a lowered barrier, or stands in a lay-by with hazard lights when heavy vehicles may not cross.
+// Where lorries drive, a road train drives too: tractor, semi-trailer, dolly and a second
+// semi-trailer (components/TrainRear.astro), bending where the road bends.
+// Everything is drawn in the depth order of lib/scene-layers.ts, which the layout check enforces.
 import type { Scene } from "../lib/scene";
 import Lorry from "./Lorry.astro";
+import TrainRear from "./TrainRear.astro";
+import { laneOf, type Vehicle } from "../lib/scene-layers";
 import { drawnRoad, END_SHOULDER, SPAN, START_BANK, TILES, tiledLine, tileTransform, viewBoxFor } from "../lib/scene-wide";
 interface Props { scene: Scene; kind: "pass" | "tunnel" }
 const { scene: s, kind } = Astro.props;
@@ -66,25 +71,40 @@ const bank = s.snowyGround ? "#ffffff" : "#b8c4b0";
 const bankIn = s.snowyGround ? "#dbe6f0" : "#a3ae9c";
 
 const cars = ["#c92a2a", "#f1f3f5", "#1c7ed6", "#343a40", "#2b8a3e", "#f08c00"];
-type Mover = { fill: string; dur: number; begin: number; back: boolean; plow?: boolean; lorry?: boolean };
+type Mover = { fill: string; dur: number; begin: number; back: boolean; kind: Vehicle };
+const car = (fill: string, dur: number, begin: number, back = false): Mover => ({ fill, dur, begin, back, kind: "car" });
 // The lorry drives in a gap between the cars going its way, at their speed, so none drives through it.
-const lorry = (dur: number, begin: number): Mover[] => (s.truck === "drive" ? [{ fill: "", dur, begin, back: false, lorry: true }] : []);
+const lorry = (dur: number, begin: number): Mover[] => (s.truck === "drive" ? [{ fill: "", dur, begin, back: false, kind: "lorry" }] : []);
+// A road train: the lorry's tractor and semi-trailer, then a dolly and a second semi-trailer. The
+// back half (TrainRear) is its own mover on the same road, as far behind the front as the coupling
+// at the back of the first trailer (56.2 at 1:1, drawn at 1.35), so the train bends where the road
+// bends. It gets the widest gap between the cars going its way.
+const COUPLING = 56.2 * 1.35;
+const train = (dur: number, begin: number): Mover[] =>
+  s.truck === "drive"
+    ? [
+        { fill: "", dur, begin, back: false, kind: "road-train" },
+        { fill: "", dur, begin: r3(begin + COUPLING / (roadLength / dur)), back: false, kind: "road-train-rear" },
+      ]
+    : [];
 const movers: Mover[] =
   s.traffic === "flowing"
     ? [
-        ...[0, 1, 2].map((i) => ({ fill: cars[i], dur: 18, begin: -i * 6.2, back: false })),
-        ...[3, 4].map((i) => ({ fill: cars[i], dur: 20, begin: -(i - 3) * 9 - 3, back: true })),
+        ...[0, 1, 2].map((i) => car(cars[i], 18, -i * 6.2)),
+        ...[3, 4].map((i) => car(cars[i], 20, -(i - 3) * 9 - 3, true)),
         ...lorry(18, -3.1),
+        ...train(18, -9.3),
       ]
     : s.traffic === "slow"
       ? [
-          { fill: cars[0], dur: 34, begin: -4, back: false },
-          { fill: cars[2], dur: 34, begin: -21, back: false },
-          { fill: cars[3], dur: 38, begin: -12, back: true },
+          car(cars[0], 34, -4),
+          car(cars[2], 34, -21),
+          car(cars[3], 38, -12, true),
           ...lorry(34, -12.5),
+          ...train(34, -29.5),
         ]
       : s.traffic === "convoy"
-        ? [{ fill: "", dur: 30, begin: -7, back: false, plow: true }, ...[0, 1, 2, 3, 4].map((i) => ({ fill: cars[i], dur: 30, begin: -6 + i, back: false })), ...lorry(30, -0.5)]
+        ? [{ fill: "", dur: 30, begin: -7, back: false, kind: "plow" }, ...[0, 1, 2, 3, 4].map((i) => car(cars[i], 30, -6 + i)), ...lorry(30, -0.5)]
         : [];
 // Cars waiting at the barrier, nose to tail: three when the lorry waits behind them, so the whole
 // articulated lorry fits in what a 360 px phone shows of the scene, four otherwise.
@@ -131,10 +151,10 @@ const fair = [[180, 30, 1], [660, 34, 1.1], [980, 22, 0.8]] as const;
 const heavy = [[40, 22, 1.2], [460, 28, 1.6], [820, 20, 1.2], [1080, 30, 1.7]] as const;
 const fogBanks = [[160, 128], [520, 140], [900, 124], [1220, 136]] as const;
 const nightShade = s.light === "night" ? 0.45 : s.light === "twilight" ? 0.22 : 0;
-const poles = tunnel ? [] : Array.from({ length: 12 }, (_, i) => 60 + i * 108).flatMap((x) => [
-  { x: x + 4, y: roadY(x) - 12, h: 26 },
-  { x, y: roadY(x) + 25, h: 22 },
-]);
+// Marker posts on both sides of the road: the far ones behind all traffic, the near ones in front.
+const postXs = tunnel ? [] : Array.from({ length: 12 }, (_, i) => 60 + i * 108);
+const farPoles = postXs.map((x) => ({ x: x + 4, y: roadY(x) - 12, h: 26 }));
+const nearPoles = postXs.map((x) => ({ x, y: roadY(x) + 25, h: 22 }));
 ---
 <svg class="scene road-scene" viewBox={viewBoxFor(tunnel ? "right" : "mid")} preserveAspectRatio={tunnel ? "xMaxYMax slice" : "xMidYMax slice"} aria-hidden="true" data-precip={s.precip} data-amount={s.intensity} data-wind={s.wind}>
   <defs>
@@ -229,135 +249,185 @@ const poles = tunnel ? [] : Array.from({ length: 12 }, (_, i) => 60 + i * 108).f
   {s.roadBuried
     ? <path d={DRAWN} fill="none" stroke="#d6e2ee" stroke-width="3" stroke-dasharray="40 60" opacity=".8" />
     : <path d={DRAWN} fill="none" stroke="#f5c400" stroke-width="2" stroke-dasharray="18 14" />}
-  {poles.map((p) => (
-    <g>
-      <rect x={p.x} y={p.y - p.h} width="3.5" height={p.h} fill="#f1f4f7" stroke="#c3d0db" stroke-width=".6" />
-      <rect x={p.x} y={p.y - p.h} width="3.5" height={p.h * 0.35} fill="#e8501f" />
-      {lit && <rect x={p.x - 0.3} y={p.y - p.h * 0.55} width="4.1" height="3.2" fill="#fff3bf" />}
-    </g>
-  ))}
-  {s.warning && (
-    <g transform={`translate(${warnX} ${roadY(warnX) - 18})`}>
-      <rect x="-1.5" y="-6" width="3" height="20" fill="#868e96" />
-      <path d="M0 -26 L13 -4 L-13 -4 Z" fill="#ffffff" stroke="#e03131" stroke-width="3" stroke-linejoin="round" />
-      <rect x="-1.2" y="-19" width="2.4" height="8" fill="#212529" /><circle cx="0" cy="-8.3" r="1.3" fill="#212529" />
-    </g>
-  )}
-  {queue.map((c) => (
-    <g transform={`translate(${c.x} ${roadY(c.x)}) rotate(${angleAt(c.x)})`}>
-      <g transform="translate(0 5) scale(1.35)">
-        {lit && <ellipse cx="22" cy="-7" rx="14" ry="4" fill="url(#rs-beam)" />}
-        <path d="M-11 -3.5 L-11 -8 Q-10.5 -10 -7.5 -10 L-4 -14 L4.5 -14 L8.5 -10 L11 -9 L11 -3.5 Z" fill={c.fill} />
-        <path d="M-3 -13 L4 -13 L7 -10.2 L-5.2 -10.2 Z" fill="#d0ebff" opacity=".9" />
-        <rect x="-11" y="-8.5" width="2" height="1.8" fill="#ff6b6b" />
-        <circle cx="-6" cy="-3" r="2.7" fill="#212529" /><circle cx="6" cy="-3" r="2.7" fill="#212529" />
-      </g>
-    </g>
-  ))}
-  {s.truck === "queue" && (
-    <g transform={`translate(${queueLorryX} ${roadY(queueLorryX)}) rotate(${angleAt(queueLorryX)})`}>
-      <g transform="translate(0 5) scale(1.35)"><Lorry chains={s.chains} lit={lit} /></g>
-    </g>
-  )}
-  <g class="traffic">
-    {movers.map((m) => (
+  {/* From back to front, in the order lib/scene-layers.ts names: what stands on the far side of the
+      road, the far lane, the near lane, the lay-by, the near side, and the ground in front. */}
+  <g data-layer="far-side">
+    {farPoles.map((p) => (
       <g>
-        <g transform={m.back ? "translate(0 -1) scale(-1.35 1.35)" : "translate(0 5) scale(1.35)"}>
-          {m.lorry ? <Lorry chains={s.chains} lit={lit} spin={wheelTurn(m.dur)} /> : m.plow ? (
-            <>
-              <rect x="-15" y="-13" width="23" height="10" rx="1.5" fill="#f59f00" />
-              <rect x="7" y="-16" width="10" height="13" rx="2" fill="#e8590c" />
-              <rect x="10.5" y="-14" width="5" height="4.5" rx=".8" fill="#d0ebff" />
-              <path d="M17 -10 L25 -2 L17 -2 Z" fill="#495057" />
-              <rect x="9" y="-19.5" width="6" height="3.5" rx="1" fill="#ffd43b"><animate attributeName="opacity" values="1;.15;1" dur=".7s" repeatCount="indefinite" /></rect>
-              <circle cx="-9" cy="-2" r="3.2" fill="#212529" /><circle cx="11" cy="-2" r="3.2" fill="#212529" />
-            </>
-          ) : (
-            <>
-              {lit && <ellipse cx="22" cy="-7" rx="14" ry="4" fill="url(#rs-beam)" />}
-              <path d="M-11 -3.5 L-11 -8 Q-10.5 -10 -7.5 -10 L-4 -14 L4.5 -14 L8.5 -10 L11 -9 L11 -3.5 Z" fill={m.fill} />
-              <path d="M-3 -13 L4 -13 L7 -10.2 L-5.2 -10.2 Z" fill="#d0ebff" opacity=".9" />
-              <rect x="9.5" y="-8.5" width="2" height="1.8" fill="#fff3bf" />
-              {lit && <rect x="-11" y="-8.5" width="2" height="1.8" fill="#ff6b6b" />}
-              <circle cx="-6" cy="-3" r="2.7" fill="#212529" /><circle cx="6" cy="-3" r="2.7" fill="#212529" />
-            </>
-          )}
-        </g>
-        {m.back
-          ? <animateMotion dur={`${m.dur}s`} begin={`${m.begin}s`} repeatCount="indefinite" rotate="auto" keyPoints="1;0" keyTimes="0;1" calcMode="linear"><mpath href="#rs-road" /></animateMotion>
-          : <animateMotion dur={`${m.dur}s`} begin={`${m.begin}s`} repeatCount="indefinite" rotate="auto"><mpath href="#rs-road" /></animateMotion>}
+        <rect x={p.x} y={p.y - p.h} width="3.5" height={p.h} fill="#f1f4f7" stroke="#c3d0db" stroke-width=".6" />
+        <rect x={p.x} y={p.y - p.h} width="3.5" height={p.h * 0.35} fill="#e8501f" />
+        {lit && <rect x={p.x - 0.3} y={p.y - p.h * 0.55} width="4.1" height="3.2" fill="#fff3bf" />}
       </g>
     ))}
+    {s.warning && (
+      <g transform={`translate(${warnX} ${roadY(warnX) - 18})`}>
+        <rect x="-1.5" y="-6" width="3" height="20" fill="#868e96" />
+        <path d="M0 -26 L13 -4 L-13 -4 Z" fill="#ffffff" stroke="#e03131" stroke-width="3" stroke-linejoin="round" />
+        <rect x="-1.2" y="-19" width="2.4" height="8" fill="#212529" /><circle cx="0" cy="-8.3" r="1.3" fill="#212529" />
+      </g>
+    )}
   </g>
-  {periodic.length > 0 && (
-    <g class="traffic periodic">
-      {periodic.map((c) => (
-        <g>
-          <g transform="translate(0 5) scale(1.35)">
-            {lit && <ellipse cx="22" cy="-7" rx="14" ry="4" fill="url(#rs-beam)" />}
-            <path d="M-11 -3.5 L-11 -8 Q-10.5 -10 -7.5 -10 L-4 -14 L4.5 -14 L8.5 -10 L11 -9 L11 -3.5 Z" fill={c.fill} />
-            <path d="M-3 -13 L4 -13 L7 -10.2 L-5.2 -10.2 Z" fill="#d0ebff" opacity=".9" />
-            <rect x="9.5" y="-8.5" width="2" height="1.8" fill="#fff3bf" />
-            <rect x="-11" y="-8.5" width="2" height="1.8" fill="#ff6b6b" />
-            <circle cx="-6" cy="-3" r="2.7" fill="#212529" /><circle cx="6" cy="-3" r="2.7" fill="#212529" />
+  <g data-layer="lane-far">
+    <g class="traffic">
+      {movers.filter((m) => m.back).map((m) => (
+        <g data-vehicle={m.kind} data-lane={laneOf(m.back)}>
+          <g transform={m.back ? "translate(0 -1) scale(-1.35 1.35)" : "translate(0 5) scale(1.35)"}>
+            {m.kind === "lorry" || m.kind === "road-train" ? <Lorry chains={s.chains} lit={lit} spin={wheelTurn(m.dur)} coupled={m.kind === "road-train"} /> : m.kind === "road-train-rear" ? <TrainRear lit={lit} spin={wheelTurn(m.dur)} /> : m.kind === "plow" ? (
+              <>
+                <rect x="-15" y="-13" width="23" height="10" rx="1.5" fill="#f59f00" />
+                <rect x="7" y="-16" width="10" height="13" rx="2" fill="#e8590c" />
+                <rect x="10.5" y="-14" width="5" height="4.5" rx=".8" fill="#d0ebff" />
+                <path d="M17 -10 L25 -2 L17 -2 Z" fill="#495057" />
+                <rect x="9" y="-19.5" width="6" height="3.5" rx="1" fill="#ffd43b"><animate attributeName="opacity" values="1;.15;1" dur=".7s" repeatCount="indefinite" /></rect>
+                <circle cx="-9" cy="-2" r="3.2" fill="#212529" /><circle cx="11" cy="-2" r="3.2" fill="#212529" />
+              </>
+            ) : (
+              <>
+                {lit && <ellipse cx="22" cy="-7" rx="14" ry="4" fill="url(#rs-beam)" />}
+                <path d="M-11 -3.5 L-11 -8 Q-10.5 -10 -7.5 -10 L-4 -14 L4.5 -14 L8.5 -10 L11 -9 L11 -3.5 Z" fill={m.fill} />
+                <path d="M-3 -13 L4 -13 L7 -10.2 L-5.2 -10.2 Z" fill="#d0ebff" opacity=".9" />
+                <rect x="9.5" y="-8.5" width="2" height="1.8" fill="#fff3bf" />
+                {lit && <rect x="-11" y="-8.5" width="2" height="1.8" fill="#ff6b6b" />}
+                <circle cx="-6" cy="-3" r="2.7" fill="#212529" /><circle cx="6" cy="-3" r="2.7" fill="#212529" />
+              </>
+            )}
           </g>
-          <animateMotion dur={`${CYCLE}s`} repeatCount="indefinite" rotate="auto" calcMode="linear" keyPoints={c.keyPoints} keyTimes={c.keyTimes}><mpath href="#rs-road" /></animateMotion>
+          {m.back
+            ? <animateMotion dur={`${m.dur}s`} begin={`${m.begin}s`} repeatCount="indefinite" rotate="auto" keyPoints="1;0" keyTimes="0;1" calcMode="linear"><mpath href="#rs-road" /></animateMotion>
+            : <animateMotion dur={`${m.dur}s`} begin={`${m.begin}s`} repeatCount="indefinite" rotate="auto"><mpath href="#rs-road" /></animateMotion>}
         </g>
       ))}
     </g>
-  )}
-  {/* Ground in front of the road's two ends, so on a wide screen the traffic drives out from behind
-      a snow bank on the left and away behind the hillside on the right (lib/scene-wide.ts). A tunnel
-      ends in its mouth instead. */}
-  {[START_BANK, ...(tunnel ? [] : [END_SHOULDER])].map((d) => (
-    <g>
-      <path d={d} fill="url(#rs-near)" />
-      <path d={d} fill="none" stroke={shadow} stroke-width="1.5" />
-      {nightShade > 0 && <path d={d} fill="#0d2a4a" opacity={nightShade} />}
+  </g>
+  <g data-layer="lane-near">
+    {queue.map((c) => (
+      <g data-vehicle="car" data-lane="near" transform={`translate(${c.x} ${roadY(c.x)}) rotate(${angleAt(c.x)})`}>
+        <g transform="translate(0 5) scale(1.35)">
+          {lit && <ellipse cx="22" cy="-7" rx="14" ry="4" fill="url(#rs-beam)" />}
+          <path d="M-11 -3.5 L-11 -8 Q-10.5 -10 -7.5 -10 L-4 -14 L4.5 -14 L8.5 -10 L11 -9 L11 -3.5 Z" fill={c.fill} />
+          <path d="M-3 -13 L4 -13 L7 -10.2 L-5.2 -10.2 Z" fill="#d0ebff" opacity=".9" />
+          <rect x="-11" y="-8.5" width="2" height="1.8" fill="#ff6b6b" />
+          <circle cx="-6" cy="-3" r="2.7" fill="#212529" /><circle cx="6" cy="-3" r="2.7" fill="#212529" />
+        </g>
+      </g>
+    ))}
+    {s.truck === "queue" && (
+      <g data-vehicle="lorry" data-lane="near" transform={`translate(${queueLorryX} ${roadY(queueLorryX)}) rotate(${angleAt(queueLorryX)})`}>
+        <g transform="translate(0 5) scale(1.35)"><Lorry chains={s.chains} lit={lit} /></g>
+      </g>
+    )}
+    <g class="traffic">
+      {movers.filter((m) => !m.back).map((m) => (
+        <g data-vehicle={m.kind} data-lane={laneOf(m.back)}>
+          <g transform={m.back ? "translate(0 -1) scale(-1.35 1.35)" : "translate(0 5) scale(1.35)"}>
+            {m.kind === "lorry" || m.kind === "road-train" ? <Lorry chains={s.chains} lit={lit} spin={wheelTurn(m.dur)} coupled={m.kind === "road-train"} /> : m.kind === "road-train-rear" ? <TrainRear lit={lit} spin={wheelTurn(m.dur)} /> : m.kind === "plow" ? (
+              <>
+                <rect x="-15" y="-13" width="23" height="10" rx="1.5" fill="#f59f00" />
+                <rect x="7" y="-16" width="10" height="13" rx="2" fill="#e8590c" />
+                <rect x="10.5" y="-14" width="5" height="4.5" rx=".8" fill="#d0ebff" />
+                <path d="M17 -10 L25 -2 L17 -2 Z" fill="#495057" />
+                <rect x="9" y="-19.5" width="6" height="3.5" rx="1" fill="#ffd43b"><animate attributeName="opacity" values="1;.15;1" dur=".7s" repeatCount="indefinite" /></rect>
+                <circle cx="-9" cy="-2" r="3.2" fill="#212529" /><circle cx="11" cy="-2" r="3.2" fill="#212529" />
+              </>
+            ) : (
+              <>
+                {lit && <ellipse cx="22" cy="-7" rx="14" ry="4" fill="url(#rs-beam)" />}
+                <path d="M-11 -3.5 L-11 -8 Q-10.5 -10 -7.5 -10 L-4 -14 L4.5 -14 L8.5 -10 L11 -9 L11 -3.5 Z" fill={m.fill} />
+                <path d="M-3 -13 L4 -13 L7 -10.2 L-5.2 -10.2 Z" fill="#d0ebff" opacity=".9" />
+                <rect x="9.5" y="-8.5" width="2" height="1.8" fill="#fff3bf" />
+                {lit && <rect x="-11" y="-8.5" width="2" height="1.8" fill="#ff6b6b" />}
+                <circle cx="-6" cy="-3" r="2.7" fill="#212529" /><circle cx="6" cy="-3" r="2.7" fill="#212529" />
+              </>
+            )}
+          </g>
+          {m.back
+            ? <animateMotion dur={`${m.dur}s`} begin={`${m.begin}s`} repeatCount="indefinite" rotate="auto" keyPoints="1;0" keyTimes="0;1" calcMode="linear"><mpath href="#rs-road" /></animateMotion>
+            : <animateMotion dur={`${m.dur}s`} begin={`${m.begin}s`} repeatCount="indefinite" rotate="auto"><mpath href="#rs-road" /></animateMotion>}
+        </g>
+      ))}
     </g>
-  ))}
-  {/* In front of the road, so drawn after the traffic. */}
-  {s.truck === "wait" && (
-    <g transform={`translate(${layByX} ${roadY(layByX) + 17})`}>
-      <ellipse cx="-28" cy="4" rx="56" ry="6" fill={bankIn} />
-      <g transform="scale(1.35)"><Lorry chains={s.chains} lit={lit} hazard /></g>
-    </g>
-  )}
-  {tunnel && (
-    <g>
-      <path d={`M${portalX - 40} 260 L${portalX - 20} 150 L${portalX + 40} 96 L${portalX + 120} 74 L1240 92 L1320 80 V260 Z`} fill={s.snowyGround ? "#dfe8f1" : "#8ea08a"} />
-      <path d={`M${portalX + 40} 96 L${portalX + 120} 74 L1240 92 L1200 104 L${portalX + 110} 92 Z`} fill={s.snowyGround ? "#ffffff" : "#a7b7a2"} opacity=".9" />
-      <path d={`M${portalX - 10} ${roadY(portalX) + 10} V${roadY(portalX) - 16} a26 26 0 0 1 52 0 V${roadY(portalX) + 10} Z`} fill="#56636d" />
-      <path d={`M${portalX - 3} ${roadY(portalX) + 10} V${roadY(portalX) - 14} a19 19 0 0 1 38 0 V${roadY(portalX) + 10} Z`} fill="#1d262d" />
-      {!s.barrier && <circle cx={portalX + 16} cy={roadY(portalX) - 22} r="2.6" fill="#40c057" />}
-    </g>
-  )}
-  {s.barrier && (
-    <g transform={`translate(${barrierX} ${roadY(barrierX)})`}>
-      <rect x="10" y="-30" width="5" height="34" fill="#495057" />
-      <g transform="rotate(4 12 -22)">
-        <rect x="-26" y="-24" width="40" height="5" fill="#ffffff" stroke="#adb5bd" stroke-width=".6" />
-        {[-24, -14, -4, 6].map((x) => <rect x={x} y="-24" width="5" height="5" fill="#e03131" />)}
-        {periodic.length > 0 && (
-          <animateTransform attributeName="transform" type="rotate" dur={`${CYCLE}s`} repeatCount="indefinite"
-            values="4 12 -22;4 12 -22;78 12 -22;78 12 -22;4 12 -22;4 12 -22" keyTimes={`0;${GO};${UP};${STOP};${DOWN};1`} />
+    {periodic.length > 0 && (
+      <g class="traffic periodic">
+        {periodic.map((c) => (
+          <g data-vehicle="car" data-lane="near">
+            <g transform="translate(0 5) scale(1.35)">
+              {lit && <ellipse cx="22" cy="-7" rx="14" ry="4" fill="url(#rs-beam)" />}
+              <path d="M-11 -3.5 L-11 -8 Q-10.5 -10 -7.5 -10 L-4 -14 L4.5 -14 L8.5 -10 L11 -9 L11 -3.5 Z" fill={c.fill} />
+              <path d="M-3 -13 L4 -13 L7 -10.2 L-5.2 -10.2 Z" fill="#d0ebff" opacity=".9" />
+              <rect x="9.5" y="-8.5" width="2" height="1.8" fill="#fff3bf" />
+              <rect x="-11" y="-8.5" width="2" height="1.8" fill="#ff6b6b" />
+              <circle cx="-6" cy="-3" r="2.7" fill="#212529" /><circle cx="6" cy="-3" r="2.7" fill="#212529" />
+            </g>
+            <animateMotion dur={`${CYCLE}s`} repeatCount="indefinite" rotate="auto" calcMode="linear" keyPoints={c.keyPoints} keyTimes={c.keyTimes}><mpath href="#rs-road" /></animateMotion>
+          </g>
+        ))}
+      </g>
+    )}
+  </g>
+  <g data-layer="verge">
+      {s.truck === "wait" && (
+      <g data-vehicle="lorry" data-lane="verge" transform={`translate(${layByX} ${roadY(layByX) + 17})`}>
+        <ellipse cx="-28" cy="4" rx="56" ry="6" fill={bankIn} />
+        <g transform="scale(1.35)"><Lorry chains={s.chains} lit={lit} hazard /></g>
+      </g>
+    )}
+  </g>
+  <g data-layer="near-side">
+    {nearPoles.map((p) => (
+      <g>
+        <rect x={p.x} y={p.y - p.h} width="3.5" height={p.h} fill="#f1f4f7" stroke="#c3d0db" stroke-width=".6" />
+        <rect x={p.x} y={p.y - p.h} width="3.5" height={p.h * 0.35} fill="#e8501f" />
+        {lit && <rect x={p.x - 0.3} y={p.y - p.h * 0.55} width="4.1" height="3.2" fill="#fff3bf" />}
+      </g>
+    ))}
+  </g>
+  <g data-layer="foreground">
+    {/* Ground in front of the road's two ends, so on a wide screen the traffic drives out from behind
+        a snow bank on the left and away behind the hillside on the right (lib/scene-wide.ts). A tunnel
+        ends in its mouth instead. */}
+    {[START_BANK, ...(tunnel ? [] : [END_SHOULDER])].map((d) => (
+      <g>
+        <path d={d} fill="url(#rs-near)" />
+        <path d={d} fill="none" stroke={shadow} stroke-width="1.5" />
+        {nightShade > 0 && <path d={d} fill="#0d2a4a" opacity={nightShade} />}
+      </g>
+    ))}
+    {tunnel && (
+      <g>
+        <path d={`M${portalX - 40} 260 L${portalX - 20} 150 L${portalX + 40} 96 L${portalX + 120} 74 L1240 92 L1320 80 V260 Z`} fill={s.snowyGround ? "#dfe8f1" : "#8ea08a"} />
+        <path d={`M${portalX + 40} 96 L${portalX + 120} 74 L1240 92 L1200 104 L${portalX + 110} 92 Z`} fill={s.snowyGround ? "#ffffff" : "#a7b7a2"} opacity=".9" />
+        <path d={`M${portalX - 10} ${roadY(portalX) + 10} V${roadY(portalX) - 16} a26 26 0 0 1 52 0 V${roadY(portalX) + 10} Z`} fill="#56636d" />
+        <path d={`M${portalX - 3} ${roadY(portalX) + 10} V${roadY(portalX) - 14} a19 19 0 0 1 38 0 V${roadY(portalX) + 10} Z`} fill="#1d262d" />
+        {!s.barrier && <circle cx={portalX + 16} cy={roadY(portalX) - 22} r="2.6" fill="#40c057" />}
+      </g>
+    )}
+    {s.barrier && (
+      <g transform={`translate(${barrierX} ${roadY(barrierX)})`}>
+        <rect x="10" y="-30" width="5" height="34" fill="#495057" />
+        <g transform="rotate(4 12 -22)">
+          <rect x="-26" y="-24" width="40" height="5" fill="#ffffff" stroke="#adb5bd" stroke-width=".6" />
+          {[-24, -14, -4, 6].map((x) => <rect x={x} y="-24" width="5" height="5" fill="#e03131" />)}
+          {periodic.length > 0 && (
+            <animateTransform attributeName="transform" type="rotate" dur={`${CYCLE}s`} repeatCount="indefinite"
+              values="4 12 -22;4 12 -22;78 12 -22;78 12 -22;4 12 -22;4 12 -22" keyTimes={`0;${GO};${UP};${STOP};${DOWN};1`} />
+          )}
+        </g>
+        {periodic.length > 0 ? (
+          <g>
+            <rect x="15.5" y="-56" width="11" height="24" rx="2.5" fill="#212529" />
+            <circle cx="21" cy="-50" r="3.6" fill="#ff3b30">
+              <animate attributeName="opacity" values="1;.15;1" keyTimes={`0;${GO};${STOP}`} calcMode="discrete" dur={`${CYCLE}s`} repeatCount="indefinite" />
+            </circle>
+            <circle cx="21" cy="-38" r="3.6" fill="#40c057" opacity=".15">
+              <animate attributeName="opacity" values=".15;1;.15" keyTimes={`0;${GO};${STOP}`} calcMode="discrete" dur={`${CYCLE}s`} repeatCount="indefinite" />
+            </circle>
+          </g>
+        ) : (
+          <circle cx="12.5" cy="-33" r="3.6" fill="#ff3b30"><animate attributeName="opacity" values="1;.2;1" dur="1.1s" repeatCount="indefinite" /></circle>
         )}
       </g>
-      {periodic.length > 0 ? (
-        <g>
-          <rect x="15.5" y="-56" width="11" height="24" rx="2.5" fill="#212529" />
-          <circle cx="21" cy="-50" r="3.6" fill="#ff3b30">
-            <animate attributeName="opacity" values="1;.15;1" keyTimes={`0;${GO};${STOP}`} calcMode="discrete" dur={`${CYCLE}s`} repeatCount="indefinite" />
-          </circle>
-          <circle cx="21" cy="-38" r="3.6" fill="#40c057" opacity=".15">
-            <animate attributeName="opacity" values=".15;1;.15" keyTimes={`0;${GO};${STOP}`} calcMode="discrete" dur={`${CYCLE}s`} repeatCount="indefinite" />
-          </circle>
-        </g>
-      ) : (
-        <circle cx="12.5" cy="-33" r="3.6" fill="#ff3b30"><animate attributeName="opacity" values="1;.2;1" dur="1.1s" repeatCount="indefinite" /></circle>
-      )}
-    </g>
-  )}
+    )}
+  </g>
   {/* The foot of the scene fades into the page below it, so it ends without a line. */}
   <rect x={SPAN.x} y="236" width={SPAN.width} height="24" fill="url(#rs-foot)" />
   {stillFlakes.length > 0 && (
