@@ -17,7 +17,7 @@ type Field = { label: string; value: string };
 type Download = { label: string; href: string; file: string };
 type Client = { id: string; name: string; note: string; steps: string[]; fields?: Field[]; download?: Download };
 type Card = { title: string; text: string };
-type DevKey = "claudeCode" | "cursor" | "vscode" | "codex" | "gemini" | "many" | "other";
+type DevKey = "claudeCode" | "cursor" | "vscode" | "vscodeInsiders" | "lmStudio" | "codex" | "gemini" | "many" | "other";
 
 export type Copy = {
   lang: Lang;
@@ -152,8 +152,10 @@ export const copy: Record<Lang, Copy> = {
       claudeCode: { name: "Claude Code", note: "Kjør i terminalen" },
       cursor: { name: "Cursor", note: "Åpner Cursor og legger til serveren" },
       vscode: { name: "VS Code", note: "GitHub Copilot i agentmodus" },
+      vscodeInsiders: { name: "VS Code Insiders", note: "Åpner VS Code Insiders og legger til serveren" },
       codex: { name: "Codex", note: "Terminal, app og IDE-utvidelse deler oppsettet" },
       gemini: { name: "Gemini CLI", note: "Kjør i terminalen" },
+      lmStudio: { name: "LM Studio", note: "Åpner LM Studio og legger til serveren" },
       many: { name: "Mange apper på én gang", note: "Windsurf, Zed, OpenCode, Claude Desktop og flere, med add-mcp" },
       other: { name: "Andre MCP-klienter", note: "Konfigurasjon for en Streamable HTTP-server" },
     },
@@ -270,8 +272,10 @@ export const copy: Record<Lang, Copy> = {
       claudeCode: { name: "Claude Code", note: "Run in your terminal" },
       cursor: { name: "Cursor", note: "Opens Cursor and adds the server" },
       vscode: { name: "VS Code", note: "GitHub Copilot in agent mode" },
+      vscodeInsiders: { name: "VS Code Insiders", note: "Opens VS Code Insiders and adds the server" },
       codex: { name: "Codex", note: "The CLI, app and IDE extension share one setup" },
       gemini: { name: "Gemini CLI", note: "Run in your terminal" },
+      lmStudio: { name: "LM Studio", note: "Opens LM Studio and adds the server" },
       many: { name: "Many apps at once", note: "Windsurf, Zed, OpenCode, Claude Desktop and more, with add-mcp" },
       other: { name: "Other MCP clients", note: "Config for a Streamable HTTP server" },
     },
@@ -388,8 +392,10 @@ export const copy: Record<Lang, Copy> = {
       claudeCode: { name: "Claude Code", note: "Uruchom w terminalu" },
       cursor: { name: "Cursor", note: "Otwiera Cursor i dodaje serwer" },
       vscode: { name: "VS Code", note: "GitHub Copilot w trybie agenta" },
+      vscodeInsiders: { name: "VS Code Insiders", note: "Otwiera VS Code Insiders i dodaje serwer" },
       codex: { name: "Codex", note: "CLI, aplikacja i rozszerzenie IDE mają jedną konfigurację" },
       gemini: { name: "Gemini CLI", note: "Uruchom w terminalu" },
+      lmStudio: { name: "LM Studio", note: "Otwiera LM Studio i dodaje serwer" },
       many: { name: "Wiele aplikacji naraz", note: "Windsurf, Zed, OpenCode, Claude Desktop i inne, przez add-mcp" },
       other: { name: "Inne klienty MCP", note: "Konfiguracja serwera Streamable HTTP" },
     },
@@ -506,8 +512,10 @@ export const copy: Record<Lang, Copy> = {
       claudeCode: { name: "Claude Code", note: "Paleiskite terminale" },
       cursor: { name: "Cursor", note: "Atidaro Cursor ir prideda serverį" },
       vscode: { name: "VS Code", note: "GitHub Copilot agento režimu" },
+      vscodeInsiders: { name: "VS Code Insiders", note: "Atidaro VS Code Insiders ir prideda serverį" },
       codex: { name: "Codex", note: "CLI, programėlė ir IDE plėtinys turi vieną nustatymą" },
       gemini: { name: "Gemini CLI", note: "Paleiskite terminale" },
+      lmStudio: { name: "LM Studio", note: "Atidaro LM Studio ir prideda serverį" },
       many: { name: "Daug programėlių iš karto", note: "Windsurf, Zed, OpenCode, Claude Desktop ir kitos, per add-mcp" },
       other: { name: "Kiti MCP klientai", note: "Streamable HTTP serverio konfigūracija" },
     },

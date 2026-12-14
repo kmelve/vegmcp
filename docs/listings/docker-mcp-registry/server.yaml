@@ -1,0 +1,19 @@
+# Ready to copy into servers/vegmcp/server.yaml in a fork of github.com/docker/mcp-registry.
+# Check the field names against `task remote-wizard` before opening the pull request.
+name: vegmcp
+type: remote
+meta:
+  category: travel
+  tags:
+    - norway
+    - roads
+    - mountain-passes
+    - traffic
+    - weather
+about:
+  title: vegmcp
+  description: Live status of Norwegian mountain passes, tunnels and traffic messages from Statens vegvesen.
+  icon: https://vegmcp.no/icon-512.png
+remote:
+  transport_type: streamable-http
+  url: https://vegmcp.no/mcp

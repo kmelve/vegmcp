@@ -53,6 +53,8 @@ const stateOf = (s: string) => (s in t.board.states ? s : "unknown");
 // Install links, built from the server address at build time.
 const cursorHref = `cursor://anysphere.cursor-deeplink/mcp/install?name=vegmcp&config=${encodeURIComponent(Buffer.from(JSON.stringify({ url: mcpUrl })).toString("base64"))}`;
 const vscodeHref = `vscode:mcp/install?${encodeURIComponent(JSON.stringify({ name: "vegmcp", type: "http", url: mcpUrl }))}`;
+const vscodeInsidersHref = vscodeHref.replace(/^vscode:/, "vscode-insiders:");
+const lmStudioHref = `lmstudio://add_mcp?name=vegmcp&config=${encodeURIComponent(Buffer.from(JSON.stringify({ url: mcpUrl })).toString("base64"))}`;
 const cmds = {
   claudeCode: `claude mcp add --transport http vegmcp ${mcpUrl}`,
   vscode: `code --add-mcp '${JSON.stringify({ name: "vegmcp", type: "http", url: mcpUrl })}'`,
@@ -65,8 +67,10 @@ const devCmds: [keyof typeof d, string | null, string | null][] = [
   ["claudeCode", cmds.claudeCode, null],
   ["cursor", null, cursorHref],
   ["vscode", cmds.vscode, vscodeHref],
+  ["vscodeInsiders", null, vscodeInsidersHref],
   ["codex", cmds.codex, null],
   ["gemini", cmds.gemini, null],
+  ["lmStudio", null, lmStudioHref],
   ["many", cmds.many, null],
   ["other", cmds.other, null],
 ];
