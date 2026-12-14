@@ -76,11 +76,12 @@ const SIGN_WIDTHS = [390, 1920];
 // font size, so 3% covers it twice over at any size).
 const signSlack = (fontPx, dpr) => 2 + 0.03 * fontPx * dpr;
 
-// Runs in the page with a picture of the viewport (a data URL at the page's
-// device pixel ratio), its field and number colours, and where the field's top and bottom and the
-// content box's sides fall in that picture (device pixels, from the layout). Finds the first and last
-// rows with the number in them and returns the space above and below it in device pixels.
-async function measureSign([url, { field, ink, top, bottom, left, right }]) {
+// Runs in the page with a picture of the viewport (a data URL at the page's device pixel ratio),
+// the sign's field and number colours, and where its border box's top and bottom and its content
+// box's sides fall in that picture (device pixels, from the layout). Finds how thick the band is
+// drawn at the top and the bottom, then the first and last rows with the number in them, and returns
+// those in device pixels.
+async function measureSign([url, { field, ink, outerTop, outerBottom, left, right }]) {
   const img = new Image();
   img.src = url;
   await img.decode();
@@ -92,26 +93,34 @@ async function measureSign([url, { field, ink, top, bottom, left, right }]) {
   const px = g.getImageData(0, 0, w, h).data;
   const d = (i, k) => (px[i] - k[0]) ** 2 + (px[i + 1] - k[1]) ** 2 + (px[i + 2] - k[2]) ** 2;
   const isInk = (x, y) => { const i = (y * w + x) * 4; return d(i, ink) < d(i, field); };
-  // The field's edges come from the layout, not the picture: the band and the rim around it have
-  // the same colours as the number and the field, so reading them off the pixels is unreliable.
-  // Only the columns of the content box are scanned, so the band is never mistaken for the number.
+  const x0 = Math.ceil(left), x1 = Math.floor(right);
+  const inkIn = (y) => { let n = 0; for (let x = x0; x < x1; x++) if (isInk(x, y)) n++; return n; };
+  // The band has the number's colour and runs right across the content box, so a row that is
+  // (nearly) all number colour is band. Find where the band is drawn at the top and the bottom,
+  // starting from the layout's border edge, and stepping over a row of rim first if the browser
+  // has put the edge a pixel out.
+  const full = (y) => inkIn(y) >= 0.9 * (x1 - x0);
+  let y = Math.round(outerTop) - 1, n = 0;
+  while (y < h && !full(y) && n++ < 3) y++;
+  const bandTopStart = y;
+  while (y < h && full(y)) y++;
+  const top = y, bandTop = y - bandTopStart;
+  y = Math.round(outerBottom); n = 0;
+  while (y > top && !full(y) && n++ < 3) y--;
+  const bandBottomEnd = y;
+  while (y > top && full(y)) y--;
+  const bottom = y + 1, bandBottom = bandBottomEnd - y;
   let first = -1, last = -1;
-  for (let y = Math.ceil(top); y < Math.floor(bottom); y++) {
-    for (let x = Math.ceil(left); x < Math.floor(right); x++) {
-      if (isInk(x, y)) { if (first < 0) first = y; last = y; break; }
-    }
-  }
-  const above = Math.round((first - top) * 10) / 10, below = Math.round((bottom - last - 1) * 10) / 10;
-  // For the log: how many number pixels each row holds, and the colours at the middle of the sign.
   const rows = [];
-  for (let y = Math.floor(top); y < Math.ceil(bottom); y++) {
-    let n = 0;
-    for (let x = Math.ceil(left); x < Math.floor(right); x++) if (isInk(x, y)) n++;
-    rows.push(n);
+  for (let yy = top; yy < bottom; yy++) {
+    const k = inkIn(yy);
+    rows.push(k);
+    if (k) { if (first < 0) first = yy; last = yy; }
   }
-  const mid = ((Math.round((top + bottom) / 2) * w + Math.round(left + 1)) * 4);
-  const r1 = (v) => Math.round(v * 10) / 10;
-  return { above, below, found: first >= 0, sketch: `field ${r1(top)}-${r1(bottom)}, content ${r1(left)}-${r1(right)} of ${w}x${h}, number ${first}-${last}, field colour ${field}, ink ${ink}, left middle ${[px[mid], px[mid + 1], px[mid + 2]]}, ink per row ${rows.join(" ")}` };
+  return {
+    above: first - top, below: bottom - last - 1, bandTop, bandBottom, found: first >= 0,
+    sketch: `band ${bandTop} rows at the top and ${bandBottom} at the bottom, field rows ${top}-${bottom - 1}, number ${first}-${last}, number pixels per row ${rows.join(" ")}`,
+  };
 }
 
 // Runs in the page. Lists every visible h1 and h2 whose left edge is off the header's by more than 2 px.
@@ -452,7 +461,7 @@ try {
           const cx = 0, cy = 0;
           const shot = await page.screenshot({ animations: "disabled" });
           const geo = {
-            top: (info.rect.y + bt - cy) * dpr, bottom: (info.rect.y + info.rect.h - bb - cy) * dpr,
+            outerTop: (info.rect.y - cy) * dpr, outerBottom: (info.rect.y + info.rect.h - cy) * dpr,
             left: (info.rect.x + bl + info.padX[0] - cx) * dpr, right: (info.rect.x + info.rect.w - br - info.padX[1] - cx) * dpr,
           };
           const after = await el.evaluate((e) => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top }; });
@@ -462,6 +471,8 @@ try {
           }
           const m = await page.evaluate(measureSign, ["data:image/png;base64," + shot.toString("base64"), { field: info.field, ink: info.ink, ...geo }]);
           if (!m.found) { problems.push(`${where}: no number found inside it`); continue; }
+          if (Math.abs(m.bandTop - m.bandBottom) > 1)
+            problems.push(`${where}: its band is drawn ${m.bandTop} device px thick at the top and ${m.bandBottom} at the bottom (${m.sketch})`);
           if (Math.abs(m.above - m.below) > signSlack(info.size, dpr))
             problems.push(`${where}: ${m.above} device px above the number and ${m.below} below, so it is not in the middle (${m.sketch})`);
         }
