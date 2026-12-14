@@ -1,5 +1,8 @@
 ---
-import { drawnRoad, END_SHOULDER, SPAN, START_BANK, TILES, tileTransform, viewBoxFor } from "../lib/scene-wide";
+import { SPAN, TILES, tileTransform, viewBoxFor, W } from "../lib/scene-wide";
+import { postsBetween, ROAD, roadY, trip } from "../lib/scene-road";
+import { SCALE } from "../lib/vehicles";
+import Vehicle from "../components/Vehicle.astro";
 import Message from "../components/Message.astro";
 import { copy, REPO_URL, AUTHOR, PASS_NAMES, type Lang } from "../content/copy";
 import WebMcp from "../components/WebMcp.astro";
@@ -75,27 +78,15 @@ const devCmds: [keyof typeof d, string | null, string | null][] = [
   ["many", cmds.many, null],
   ["other", cmds.other, null],
 ];
-// Cars behind the plow in the hero's convoy: colour and head start on the loop.
-const convoy = ["#c92a2a", "#f1f3f5", "#1c7ed6", "#343a40", "#2b8a3e"].map((fill, i) => ({ fill, begin: `${-6 + i}s` }));
-// The hero road, as a cubic Bézier in two parts (the "S" part mirrors the first control point).
-const ROAD = "M-20 252 C 260 214, 520 238, 760 222 S 1160 206, 1340 226";
-const DRAWN = drawnRoad(ROAD);
-const roadSegs: [number, number][][] = [
-  [[-20, 252], [260, 214], [520, 238], [760, 222]],
-  [[760, 222], [1000, 206], [1160, 206], [1340, 226]],
-];
-const bez = (q: [number, number][], t: number, k: 0 | 1) =>
-  (1 - t) ** 3 * q[0][k] + 3 * (1 - t) ** 2 * t * q[1][k] + 3 * (1 - t) * t ** 2 * q[2][k] + t ** 3 * q[3][k];
-// Road centre height at a given x (x grows with t on both parts, so bisect).
-const roadY = (x: number) => {
-  const q = x <= 760 ? roadSegs[0] : roadSegs[1];
-  let lo = 0, hi = 1;
-  for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (bez(q, m, 0) < x) lo = m; else hi = m; }
-  return bez(q, (lo + hi) / 2, 1);
-};
+// Kolonnekjøring: a plow leads five cars over the pass, timed for the drawn canvas (30 s across it)
+// and carried over the whole long road by lib/scene-road.ts, so a wide screen sees it too.
+const convoy = [
+  { kind: "plow" as const, fill: "", begin: -7 },
+  ...["#c92a2a", "#f1f3f5", "#1c7ed6", "#343a40", "#2b8a3e"].map((fill, i) => ({ kind: "car" as const, fill, begin: -6 + i })),
+].flatMap((v) => trip(30, v.begin).map((t) => ({ ...v, ...t })));
 // Snow poles in pairs, one on each side of the road at the same spot: the far one a little smaller.
 // The far ones stand behind the convoy and the near ones in front of it (lib/scene-layers.ts).
-const postXs = Array.from({ length: 12 }, (_, i) => 60 + i * 108);
+const postXs = postsBetween(-W, 2 * W);
 const farPoles = postXs.map((x) => ({ x: x + 4, y: roadY(x) - 12, h: 26 }));
 const nearPoles = postXs.map((x) => ({ x, y: roadY(x) + 25, h: 22 }));
 // Still snow for browsers without JavaScript: a fixed field of flakes in two depths.
@@ -198,11 +189,10 @@ const snowNear = flakes(220, 1.6, 2.8);
         </g>
         {TILES.map((k) => <use href="#nearland" transform={tileTransform(k)} />)}
         {/* Ploughed snow banks either side of the road, then the road itself. */}
-        <path d={DRAWN} fill="none" stroke="#ffffff" stroke-width="30" stroke-linecap="round" />
-        <path d={DRAWN} fill="none" stroke="#dbe6f0" stroke-width="20" stroke-linecap="round" />
-        <path id="road" d={ROAD} fill="none" stroke="none" />
-        <path d={DRAWN} fill="none" stroke="#8796a1" stroke-width="16" stroke-linecap="round" />
-        <path d={DRAWN} fill="none" stroke="#f5c400" stroke-width="2" stroke-dasharray="18 14" />
+        <path d={ROAD} fill="none" stroke="#ffffff" stroke-width="30" stroke-linecap="round" />
+        <path d={ROAD} fill="none" stroke="#dbe6f0" stroke-width="20" stroke-linecap="round" />
+        <path id="road" data-road d={ROAD} fill="none" stroke="#8796a1" stroke-width="16" stroke-linecap="round" />
+        <path d={ROAD} fill="none" stroke="#f5c400" stroke-width="2" stroke-dasharray="18 14" />
         {/* From back to front, in the order lib/scene-layers.ts names. Nothing drives in the far lane here. */}
         <g data-layer="far-side">
           {farPoles.map((p) => (
@@ -240,30 +230,10 @@ const snowNear = flakes(220, 1.6, 2.8);
           </g>
           {/* Kolonnekjøring: a plow leads a short column of cars over the pass, on a loop. */}
           <g class="convoy">
-            <g data-vehicle="plow" data-lane="near">
-              <g transform="translate(0 5) scale(1.35)">
-                <rect x="-15" y="-13" width="23" height="10" rx="1.5" fill="#f59f00" />
-                <rect x="7" y="-16" width="10" height="13" rx="2" fill="#e8590c" />
-                <rect x="10.5" y="-14" width="5" height="4.5" rx=".8" fill="#d0ebff" />
-                <path d="M17 -10 L25 -2 L17 -2 Z" fill="#495057" />
-                <rect x="9" y="-19.5" width="6" height="3.5" rx="1" fill="#ffd43b">
-                  <animate attributeName="opacity" values="1;.15;1" dur=".7s" repeatCount="indefinite" />
-                </rect>
-                <circle cx="-9" cy="-2" r="3.2" fill="#212529" />
-                <circle cx="11" cy="-2" r="3.2" fill="#212529" />
-              </g>
-              <animateMotion dur="30s" begin="-7s" repeatCount="indefinite" rotate="auto"><mpath href="#road" /></animateMotion>
-            </g>
-            {convoy.map((c) => (
-              <g data-vehicle="car" data-lane="near">
-                <g transform="translate(0 5) scale(1.35)">
-                  <path d="M-11 -3.5 L-11 -8 Q-10.5 -10 -7.5 -10 L-4 -14 L4.5 -14 L8.5 -10 L11 -9 L11 -3.5 Z" fill={c.fill} />
-                  <path d="M-3 -13 L4 -13 L7 -10.2 L-5.2 -10.2 Z" fill="#d0ebff" opacity=".9" />
-                  <rect x="9.5" y="-8.5" width="2" height="1.8" fill="#fff3bf" />
-                  <circle cx="-6" cy="-3" r="2.7" fill="#212529" />
-                  <circle cx="6" cy="-3" r="2.7" fill="#212529" />
-                </g>
-                <animateMotion dur="30s" begin={c.begin} repeatCount="indefinite" rotate="auto"><mpath href="#road" /></animateMotion>
+            {convoy.map((v) => (
+              <g data-vehicle={v.kind} data-lane="near">
+                <g transform={`translate(0 5) scale(${SCALE})`}><Vehicle kind={v.kind} fill={v.fill} /></g>
+                <animateMotion dur={`${v.dur}s`} begin={`${v.begin}s`} repeatCount="indefinite" rotate="auto"><mpath href="#road" /></animateMotion>
               </g>
             ))}
           </g>
@@ -278,11 +248,6 @@ const snowNear = flakes(220, 1.6, 2.8);
           ))}
         </g>
         <g data-layer="foreground">
-          {/* Ground in front of the road's two ends, so on a wide screen the convoy drives out from behind a
-              snow bank and away behind the hillside; then the foot of the scene fades into the page. */}
-          {[START_BANK, END_SHOULDER].map((d) => (
-            <g><path d={d} fill="url(#near)" /><path d={d} fill="none" stroke="#c9d9ea" stroke-width="1.5" /></g>
-          ))}
         </g>
         <rect x={SPAN.x} y="236" width={SPAN.width} height="24" fill="url(#foot)" />
         {/* Still flakes for browsers without JavaScript; the canvas below takes over when it starts. */}
@@ -328,7 +293,7 @@ const snowNear = flakes(220, 1.6, 2.8);
                 ))
               : <li class="empty">{t.board.loading}</li>}
           </ul>
-          <p class="sub"><a href={ROAD_PATH[lang].pass}>{roadCopy[lang].boardMore}</a> <a href={ROAD_PATH[lang].tunnel}>{roadCopy[lang].boardTunnels}</a></p>
+          <ul class="board-more"><li><a href={ROAD_PATH[lang].pass}>{roadCopy[lang].boardMore}</a></li><li><a href={ROAD_PATH[lang].tunnel}>{roadCopy[lang].boardTunnels}</a></li></ul>
         </div>
       </section>
 
@@ -481,7 +446,7 @@ const snowNear = flakes(220, 1.6, 2.8);
         const road = document.getElementById("road");
         if (scene && flock && road && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
           const len = road.getTotalLength();
-          const pts = Array.from({ length: 141 }, (_, i) => road.getPointAtLength((len * i) / 140));
+          const pts = Array.from({ length: 601 }, (_, i) => road.getPointAtLength((len * i) / 600));
           const yAt = (x) => pts.reduce((a, p) => (Math.abs(p.x - x) < Math.abs(a.x - x) ? p : a)).y;
           const sheep = [...flock.querySelectorAll(".sheep")];
           const vehicles = [...scene.querySelectorAll(".convoy > g")];
@@ -495,7 +460,7 @@ const snowNear = flakes(220, 1.6, 2.8);
           const cross = () => {
             if (document.hidden) return later();
             const r = scene.getBoundingClientRect();
-            const lo = Math.max(40, toScene(r.left) + 50), hi = Math.min(1280, toScene(r.right) - 60);
+            const lo = Math.max(-1280, toScene(r.left) + 50), hi = Math.min(2600, toScene(r.right) - 60);
             const cars = vehicles.map((v) => { const b = v.getBoundingClientRect(); return toScene(b.left + b.width / 2); });
             let x = null;
             for (let i = 0; i < 12 && x === null; i++) {

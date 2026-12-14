@@ -30,12 +30,12 @@ export default defineSchedule({
         } catch (err) {
           await report(err, "datex-last-good");
         }
-        // Measure two more passes' climb and bends from NVDB, so pass pages have them (agent/lib/profile.ts).
+        // Measure four more passes' climb and bends from NVDB, so pass pages have them (agent/lib/profile.ts).
         try {
           const { getMessages } = await import("../lib/datex");
           const { profileTargets } = await import("../lib/queries");
           const { warmProfiles } = await import("../lib/profile");
-          const done = await warmProfiles(profileTargets(await getMessages()), 2);
+          const done = await warmProfiles(profileTargets(await getMessages()), 4);
           if (done.length) console.log(`profiles: measured ${done.join(", ")}`);
         } catch (err) {
           await report(err, "pass-profiles");

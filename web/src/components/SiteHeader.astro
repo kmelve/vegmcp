@@ -1,20 +1,35 @@
 ---
-// The header on every page: the brand with its pilot badge, a link to the about page and the
-// language menu. One component so the pages can't drift apart. On phones the about link
+// The header on every page: the brand with its pilot badge, links to the mountain pass and
+// tunnel lists, a link to the about page and the language menu. On wide screens the two list
+// links sit in the header row; below 900 px they move to a row of their own under it (.roadnav),
+// so the header row stays short enough for a phone. One component so the pages can't drift apart. On phones the about link
 // shortens to its short label and the menu shows only the language code, so the row never
 // wraps; site.css has the rules, and scripts/check-layout.mjs fails CI if any header link breaks
 // onto a second line.
 import { copy } from "../content/copy";
 import { about, ABOUT_PATH } from "../content/about";
+import { roadCopy } from "../content/roads";
 import { LANGS, LANG_CODE, LANG_LABEL, LANG_NAME, PAGE_PATH, type Lang } from "../content/langs";
 interface Props { lang: Lang; alternates?: Partial<Record<Lang, string>>; showAbout?: boolean }
 const { lang, alternates = {}, showAbout = true } = Astro.props;
 const t = copy[lang];
 const hrefOf = (l: Lang) => alternates[l] ?? PAGE_PATH[l].home;
+// The list a page belongs to (the list itself or one of its pass or tunnel pages) is marked as current.
+const here = Astro.url.pathname.replace(/\/$/, "");
+const inList = (kind: "pass" | "tunnel") => {
+  const base = PAGE_PATH[lang][kind].replace(/\/$/, "");
+  return here === base || here.startsWith(base + "/");
+};
+const roads = (["pass", "tunnel"] as const).map((kind) => ({
+  href: PAGE_PATH[lang][kind],
+  label: roadCopy[lang].navLabel[kind],
+  current: inList(kind) ? ("page" as const) : undefined,
+}));
 ---
 <div class="top">
   <a class="brand" href={PAGE_PATH[lang].home}><img src="/favicon.svg" width="30" height="30" alt="" /> vegmcp <span class="pill">{t.badge}</span></a>
   <nav class="nav">
+    {roads.map((r) => <a class="road-link" href={r.href} aria-current={r.current}>{r.label}</a>)}
     {showAbout && (
       <a href={ABOUT_PATH[lang]} aria-label={about[lang].h1}><span class="long">{about[lang].h1}</span><span class="short" aria-hidden="true">{about[lang].navShort}</span></a>
     )}
@@ -28,6 +43,9 @@ const hrefOf = (l: Lang) => alternates[l] ?? PAGE_PATH[l].home;
     </details>
   </nav>
 </div>
+<nav class="roadnav" aria-label={`${roadCopy[lang].navLabel.pass}, ${roadCopy[lang].navLabel.tunnel}`}>
+  {roads.map((r) => <a href={r.href} aria-current={r.current}>{r.label}</a>)}
+</nav>
 <script>
   // Close the language menu on Escape or a tap outside it.
   for (const menu of document.querySelectorAll<HTMLDetailsElement>("[data-lang-menu]")) {

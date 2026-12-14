@@ -1,0 +1,42 @@
+---
+// One vehicle in a hero scene, the same drawing wherever it drives: the pass and tunnel pages
+// (components/RoadScene.astro) and the front page (layouts/Page.astro). Nose to the right, wheels
+// near y = 0 (the lorries' exactly on it), at 1:1; the scene scales it (lib/vehicles.ts) and moves it.
+//   car             lit: headlight beam and rear lights after dark; brake: rear lights on while it
+//                   waits; lamp: the front lamp (off for a car waiting at a barrier)
+//   plow            the orange plow that leads a convoy, its beacon blinking
+//   lorry           an articulated lorry: the tractor and its semi-trailer (part picks one half)
+//   road-train      the same, coupled to the second half of a road train
+//   semi-trailer    a lorry's semi-trailer on its own, from its kingpin
+//   road-train-rear the second half of a road train (components/TrainRear.astro)
+import Lorry from "./Lorry.astro";
+import TrainRear from "./TrainRear.astro";
+import Wheels from "./Wheels.astro";
+import { CAR_WHEEL } from "../lib/vehicles";
+type Kind = "car" | "plow" | "lorry" | "road-train" | "semi-trailer" | "road-train-rear";
+interface Props { kind: Kind; fill?: string; lit?: boolean; brake?: boolean; lamp?: boolean; chains?: boolean; spin?: number; hazard?: boolean; whole?: boolean; coupled?: boolean }
+const { kind, fill = "#c92a2a", lit = false, brake = false, lamp = true, chains = false, spin, hazard = false, whole = false, coupled = false } = Astro.props;
+---
+{kind === "car" && (
+  <g class="car">
+    {lit && <ellipse cx="22" cy="-7" rx="14" ry="4" fill="url(#rs-beam)" />}
+    <path d="M-11 -3.5 L-11 -8 Q-10.5 -10 -7.5 -10 L-4 -14 L4.5 -14 L8.5 -10 L11 -9 L11 -3.5 Z" fill={fill} />
+    <path d="M-3 -13 L4 -13 L7 -10.2 L-5.2 -10.2 Z" fill="#d0ebff" opacity=".9" />
+    {lamp && <rect x="9.5" y="-8.5" width="2" height="1.8" fill="#fff3bf" />}
+    {(lit || brake) && <rect x="-11" y="-8.5" width="2" height="1.8" fill="#ff6b6b" />}
+    <Wheels xs={[-6, 6]} r={CAR_WHEEL} axle={-3} spin={spin} />
+  </g>
+)}
+{kind === "plow" && (
+  <g class="plow">
+    <rect x="-15" y="-13" width="23" height="10" rx="1.5" fill="#f59f00" />
+    <rect x="7" y="-16" width="10" height="13" rx="2" fill="#e8590c" />
+    <rect x="10.5" y="-14" width="5" height="4.5" rx=".8" fill="#d0ebff" />
+    <path d="M17 -10 L25 -2 L17 -2 Z" fill="#495057" />
+    <rect x="9" y="-19.5" width="6" height="3.5" rx="1" fill="#ffd43b"><animate attributeName="opacity" values="1;.15;1" dur=".7s" repeatCount="indefinite" /></rect>
+    <Wheels xs={[-9, 11]} axle={-2} spin={spin} />
+  </g>
+)}
+{(kind === "lorry" || kind === "road-train") && <Lorry chains={chains} lit={lit} hazard={hazard} spin={spin} coupled={kind === "road-train"} part={whole ? "whole" : "tractor"} />}
+{kind === "semi-trailer" && <Lorry chains={chains} lit={lit} spin={spin} coupled={coupled} part="trailer" />}
+{kind === "road-train-rear" && <TrainRear lit={lit} spin={spin} />}

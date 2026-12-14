@@ -1,5 +1,6 @@
 // The climb and bends section on pass pages (layouts/Road.astro), in Norwegian, English, Polish and Lithuanian.
 import type { Side } from "../../../agent/lib/profile";
+import type { ClimbGap } from "../lib/profile";
 
 const nbNum = (n: number) => String(n).replace(".", ",");
 const enNum = (n: number) => String(n);
@@ -34,6 +35,12 @@ export const passClimb = {
     source:
       "Kilde: vegnettet i [NVDB](https://nvdb.no/), Statens vegvesens vegdatabase (NLOD). Se vegen i [Vegkart](https://vegkart.atlas.vegvesen.no/). Stigningen er snitt over 500 m, så korte bakker kan være brattere. En hårnålssving er en sving på 150 grader eller mer innenfor 160 m.",
     credit: "Stigning og svinger: NVDB, Statens vegvesen (NLOD).",
+    gap: {
+      "no-ends": "Vi kan ikke måle stigningen og svingene her ennå: dataene vi leser fra Statens vegvesen sier ikke hvor strekningen begynner og slutter.",
+      "no-road-line": "NVDB, Statens vegvesens vegdatabase, hadde ingen sammenhengende veglinje mellom endene av strekningen sist vi prøvde, så stigningen og svingene mangler. Vi prøver igjen hver uke.",
+      "not-measured": "Vi har ikke målt denne fjellovergangen ennå. Vi måler noen hvert kvarter, så se igjen senere.",
+      "unavailable": "Vi fikk ikke hentet stigningen og svingene akkurat nå. Prøv igjen om litt.",
+    } as Record<ClimbGap, string>,
   },
   en: {
     h: "Climb and bends",
@@ -61,6 +68,12 @@ export const passClimb = {
     source:
       "Source: the road network in [NVDB](https://nvdb.no/), Statens vegvesen's road database (NLOD). See the road in [Vegkart](https://vegkart.atlas.vegvesen.no/). Grades are averaged over 500 m, so short hills can be steeper. A hairpin is a bend of 150 degrees or more within 160 m.",
     credit: "Climb and bends: NVDB, Statens vegvesen (NLOD).",
+    gap: {
+      "no-ends": "We can't measure the climb and bends here yet: the data we read from Statens vegvesen doesn't say where the stretch starts and ends.",
+      "no-road-line": "NVDB, Statens vegvesen's road database, had no connected road line between the ends of the stretch when we last tried, so the climb and bends are missing. We try again every week.",
+      "not-measured": "We haven't measured this pass yet. We measure a few every 15 minutes, so check back later.",
+      "unavailable": "We couldn't load the climb and bends just now. Try again in a little while.",
+    } as Record<ClimbGap, string>,
   },
   pl: {
     h: "Podjazd i zakręty",
@@ -88,6 +101,12 @@ export const passClimb = {
     source:
       "Źródło: sieć dróg w [NVDB](https://nvdb.no/), bazie danych dróg Statens vegvesen (NLOD). Zobacz drogę w [Vegkart](https://vegkart.atlas.vegvesen.no/). Nachylenie to średnia na 500 m, więc krótkie podjazdy mogą być bardziej strome. Zakręt o 180 stopni (serpentyna) to zakręt o 150 stopni lub więcej na odcinku 160 m.",
     credit: "Podjazd i zakręty: NVDB, Statens vegvesen (NLOD).",
+    gap: {
+      "no-ends": "Nie możemy jeszcze zmierzyć podjazdu i zakrętów: dane, które czytamy od Statens vegvesen, nie mówią, gdzie odcinek się zaczyna i kończy.",
+      "no-road-line": "Przy ostatniej próbie NVDB, baza danych dróg Statens vegvesen, nie miała ciągłej linii drogi między końcami odcinka, więc brakuje podjazdu i zakrętów. Próbujemy ponownie co tydzień.",
+      "not-measured": "Nie zmierzyliśmy jeszcze tej przełęczy. Co 15 minut mierzymy kilka, więc zajrzyj później.",
+      "unavailable": "Nie udało się teraz wczytać podjazdu i zakrętów. Spróbuj za chwilę.",
+    } as Record<ClimbGap, string>,
   },
   lt: {
     h: "Kilimas ir posūkiai",
@@ -115,5 +134,11 @@ export const passClimb = {
     source:
       "Šaltinis: kelių tinklas [NVDB](https://nvdb.no/), Statens vegvesen kelių duomenų bazėje (NLOD). Kelią galite pamatyti [Vegkart](https://vegkart.atlas.vegvesen.no/). Nuolydis yra 500 m vidurkis, todėl trumpi įkalnės ruožai gali būti statesni. Serpantinas yra 150 laipsnių ar didesnis posūkis 160 m atkarpoje.",
     credit: "Kilimas ir posūkiai: NVDB, Statens vegvesen (NLOD).",
+    gap: {
+      "no-ends": "Kol kas negalime išmatuoti kilimo ir posūkių: Statens vegvesen duomenyse, kuriuos skaitome, nenurodyta, kur atkarpa prasideda ir baigiasi.",
+      "no-road-line": "Paskutinį kartą bandant NVDB, Statens vegvesen kelių duomenų bazėje, nebuvo ištisinės kelio linijos tarp atkarpos galų, todėl kilimo ir posūkių nėra. Bandome iš naujo kas savaitę.",
+      "not-measured": "Šios perėjos dar neišmatavome. Kas 15 minučių išmatuojame po kelias, tad užsukite vėliau.",
+      "unavailable": "Šiuo metu nepavyko įkelti kilimo ir posūkių. Bandykite po kurio laiko.",
+    } as Record<ClimbGap, string>,
   },
 };

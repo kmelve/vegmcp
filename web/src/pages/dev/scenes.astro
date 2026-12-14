@@ -3,9 +3,10 @@
 // of traffic with each place a lorry can be, on a pass and at a tunnel. It exists only for the
 // layout check (VEGMCP_WEB_FIXTURES=1 and no DATABASE_URL); anywhere else it is a 404.
 // The scenes share element ids, so only the first one moves; the check reads the order of what is
-// drawn, not where it moves to.
+// drawn, not where it moves to. ?only=<name> shows one scene, moving, for the scene screenshots.
 export const prerender = false;
 import RoadScene from "../../components/RoadScene.astro";
+import "../../styles/site.css";
 import type { Scene, Traffic } from "../../lib/scene";
 
 const on = process.env.VEGMCP_WEB_FIXTURES === "1" && !process.env.DATABASE_URL;
@@ -18,7 +19,8 @@ const base: Scene = {
 };
 const TRAFFIC: Traffic[] = ["flowing", "slow", "convoy", "periodic", "stopped", "none"];
 const TRUCKS: Scene["truck"][] = ["drive", "queue", "wait", "none"];
-const scenes = (["pass", "tunnel"] as const).flatMap((kind) =>
+const only = Astro.url.searchParams.get("only");
+const all = (["pass", "tunnel"] as const).flatMap((kind) =>
   TRAFFIC.flatMap((traffic) =>
     TRUCKS.map((truck) => ({
       kind,
@@ -27,6 +29,7 @@ const scenes = (["pass", "tunnel"] as const).flatMap((kind) =>
     })),
   ),
 );
+const scenes = only ? all.filter((s) => s.name === only) : all;
 ---
 <html lang="en">
   <head><meta charset="utf-8" /><meta name="robots" content="noindex" /><title>Road scenes</title></head>
@@ -34,7 +37,7 @@ const scenes = (["pass", "tunnel"] as const).flatMap((kind) =>
     {scenes.map((s) => (
       <section data-scene={s.name}>
         <h2>{s.name}</h2>
-        <RoadScene scene={s.scene} kind={s.kind} />
+        {only ? <div class="hero"><RoadScene scene={s.scene} kind={s.kind} /></div> : <RoadScene scene={s.scene} kind={s.kind} />}
       </section>
     ))}
   </body>

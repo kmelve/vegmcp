@@ -51,5 +51,14 @@ jobs:
       - run: npm run check:layout
         env:
           BASE_URL: http://localhost:4321
+          SCENE_SHOTS: scene-shots
+      # Pictures of the hero scenes from 360 to 3440 px wide, to look at a scene change.
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: scene-shots
+          path: scene-shots
+          retention-days: 7
+          if-no-files-found: ignore
       - if: failure()
         run: cat astro-dev.log
