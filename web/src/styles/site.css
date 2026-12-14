@@ -239,7 +239,7 @@ footer p:last-child { margin-bottom: 0; }
    The number sits in the middle of the sign: text-box trims the line to the capitals' top and the
    baseline, so the space above and below them is the same padding whatever font has loaded.
    The band, the rim and the padding are whole pixels, so no side comes out a hair thicker than
-   another. scripts/check-layout.mjs measures the signs and fails if either drifts. */
+   another. scripts/check-layout.mjs measures the signs in Chromium and Firefox and fails if either drifts. */
 .sign { display: inline-block; font-weight: 800; line-height: 1; letter-spacing: 0; white-space: nowrap;
   text-box: trim-both cap alphabetic;
   padding: .3em .38em; padding: round(.3em, 1px) round(.38em, 1px);

@@ -14,9 +14,9 @@
 // In CI it runs against `astro dev` with VEGMCP_WEB_FIXTURES=1, so the pass and tunnel pages
 // have made-up rows to show (web/src/lib/roads.ts). Their messages include a long bare address
 // and long compound words, as real Vegvesen messages do, so the front page board and the pass
-// and tunnel pages are checked with them. Needs Playwright's Chromium:
-// `npx playwright install chromium`.
-import { chromium } from "playwright";
+// and tunnel pages are checked with them. Needs Playwright's Chromium, and Firefox for the signs:
+// `npx playwright install chromium firefox`.
+import { chromium, firefox } from "playwright";
 
 const BASE = (process.env.BASE_URL ?? "http://localhost:4321").replace(/\/$/, "");
 const WIDTHS = [360, 390, 768];
@@ -66,17 +66,19 @@ const SHOT_PAGES = [...SCENE_PAGES, ...["pass flowing drive", "tunnel flowing dr
 // Road number signs (.sign): the number must sit in the middle of the sign and the white band (the
 // black one on a fylkesveg sign) must be the same on all four sides. They used to sit a little high,
 // with a thicker band at the bottom. Checked on these pages, on a phone and a desktop, at twice the
-// pixels so half a pixel shows, and again as a browser without text-box draws them (Firefox today).
+// pixels so half a pixel shows, in Chromium and in Firefox, so the @supports fallback for a browser
+// without text-box is measured as a real browser draws it, not as Chromium imitates it.
 const SIGN_PAGES = ["/", "/fjell/", "/tunnel/", "/fjell/haukelifjell", "/en/pass/sognefjellet", "/pl/przelecze/haukelifjell", "/lt/tuneliai/oslofjordtunnelen"];
 const SIGN_WIDTHS = [390, 1920];
-const SIGN_SLACK = 1.5; // device pixels, about the overshoot of a round figure like 6 or 3
-const NO_TEXT_BOX = ".sign { text-box: normal !important; padding-top: .25em !important; padding-bottom: .05em !important; }";
+// Allowed difference between the space above and below the number, in device pixels: one for the
+// baseline, which the browser puts on a whole pixel, plus the overshoot of round figures like 3, 5 and
+// 6 below the baseline (about 1.2% of the font size, so 3% covers it twice over at any size).
+const signSlack = (fontPx, dpr) => 1.5 + 0.03 * fontPx * dpr;
 
-// Runs in the page with a picture of one sign (a data URL of its border box, at the page's device
-// pixel ratio), its field and number colours, and how far in from each side (device pixels) the
-// straight part of the band starts. Finds the field's top and bottom edge in that column, then the
-// first and last rows with the number in them, and returns the space above and below the number in
-// device pixels, with the edges it found for the log.
+// Runs in the page with a picture of one sign (a data URL taken from whole CSS pixels at the page's
+// device pixel ratio), its field and number colours, and where the field's top and bottom and the
+// content box's sides fall in that picture (device pixels, from the layout). Finds the first and last
+// rows with the number in them and returns the space above and below it in device pixels.
 async function measureSign([url, { field, ink, top, bottom, left, right }]) {
   const img = new Image();
   img.src = url;
@@ -375,23 +377,24 @@ try {
 } finally {
   await depth.close();
 }
-const signs = await chromium.launch();
+for (const [engine, type] of [["Chromium", chromium], ["Firefox", firefox]]) {
+const signs = await type.launch();
 try {
   for (const width of SIGN_WIDTHS) {
     const page = await signs.newPage({ viewport: { width, height: 900 }, deviceScaleFactor: 2, reducedMotion: "reduce" });
     for (const path of SIGN_PAGES) {
-      for (const fallback of [false, true]) {
+      {
         const res = await page.goto(BASE + path, { waitUntil: "load", timeout: 60_000 });
         if (!res || res.status() !== 200) {
           failures++;
-          console.log(`✗ ${width}px ${path} (signs): HTTP ${res?.status()}`);
-          break;
+          console.log(`✗ ${width}px ${path} (signs, ${engine}): HTTP ${res?.status()}`);
+          continue;
         }
-        if (fallback) await page.addStyleTag({ content: NO_TEXT_BOX });
         await page.evaluate(() => document.fonts.ready);
-        // The padding without text-box is worked out for Overpass, so that pass means nothing in another font.
-        if (fallback && !(await page.evaluate(() => document.fonts.check("800 13px Overpass")))) {
-          console.log(`- ${width}px ${path} (signs, without text-box): skipped, Overpass did not load`);
+        // The padding is worked out for Overpass, so a pass in another font means nothing.
+        if (!(await page.evaluate(() => document.fonts.check("800 13px Overpass")))) {
+          failures++;
+          console.log(`✗ ${width}px ${path} (signs, ${engine}): Overpass did not load`);
           continue;
         }
         const problems = [];
@@ -410,10 +413,10 @@ try {
               text: e.textContent.trim(), field: rgb(cs.backgroundColor), ink: rgb(cs.color), bandColour: rgb(cs.borderTopColor),
               band: [cs.borderTopWidth, cs.borderRightWidth, cs.borderBottomWidth, cs.borderLeftWidth].map(px),
               pad: [px(cs.paddingTop), px(cs.paddingBottom)], padX: [px(cs.paddingLeft), px(cs.paddingRight)], trim: CSS.supports("text-box: trim-both cap alphabetic") && cs.textBoxTrim !== "none",
-              radius: px(cs.borderTopLeftRadius), rect: { x: r.left, y: r.top, w: r.width, h: r.height },
+              radius: px(cs.borderTopLeftRadius), size: px(cs.fontSize), rect: { x: r.left, y: r.top, w: r.width, h: r.height },
             };
           });
-          const where = `the ${info.text} sign${fallback ? " (without text-box)" : ""}`;
+          const where = `the ${info.text} sign${info.trim ? "" : " (without text-box)"}`;
           const [bt, br, bb, bl] = info.band;
           if (Math.max(...info.band) - Math.min(...info.band) > 0.01 || info.band.some((v) => Math.abs(v - Math.round(v)) > 0.01))
             problems.push(`${where}: its band is ${info.band.join("/")} px (top/right/bottom/left), not the same whole pixels all round`);
@@ -430,15 +433,15 @@ try {
           };
           const m = await page.evaluate(measureSign, ["data:image/png;base64," + shot.toString("base64"), { field: info.field, ink: info.ink, ...geo }]);
           if (!m.found) { problems.push(`${where}: no number found inside it`); continue; }
-          if (Math.abs(m.above - m.below) > SIGN_SLACK)
+          if (Math.abs(m.above - m.below) > signSlack(info.size, dpr))
             problems.push(`${where}: ${m.above} device px above the number and ${m.below} below, so it is not in the middle (${m.sketch})`);
         }
         if (problems.length) {
           failures += problems.length;
-          console.log(`✗ ${width}px ${path} (signs${fallback ? ", without text-box" : ""})`);
+          console.log(`✗ ${width}px ${path} (signs, ${engine})`);
           for (const p of problems) console.log(`    ${p}`);
         } else {
-          console.log(`✓ ${width}px ${path} (signs${fallback ? ", without text-box" : ""}, ${count})`);
+          console.log(`✓ ${width}px ${path} (signs, ${engine}, ${count})`);
         }
       }
     }
@@ -446,6 +449,7 @@ try {
   }
 } finally {
   await signs.close();
+}
 }
 if (failures) {
   console.log(`\n${failures} layout problem${failures === 1 ? "" : "s"}. The rules are in AGENTS.md under "Mobile first".`);

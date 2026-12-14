@@ -39,7 +39,7 @@ jobs:
       - run: npm ci
       - run: npm ci
         working-directory: web
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps chromium firefox
       - name: Start the site with test data
         working-directory: web
         env:
