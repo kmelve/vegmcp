@@ -35,6 +35,12 @@ const PAGES = [
   "/pl/tunele/", "/lt/tuneliai/oslofjordtunnelen",
 ];
 const TAP = 44;
+// Desktop widths: every page still fits, and every heading starts on the header's left edge, so no
+// section sits centred or indented on its own while the rest of the page lines up (it used to:
+// the questions on the front page and the text on the about pages were centred at 1920 px).
+const DESK = [1280, 1920, 2560];
+// With SCENE_SHOTS set, a picture of each of these whole pages is saved at every DESK width too.
+const DESK_SHOTS = ["/", "/om/", "/fjell/", "/fjell/haukelifjell", "/tunnel/oslofjordtunnelen", "/lastebil/", "/pl/"];
 // Wide screens: the hero scene must show the whole far range, peaks included, and the landscape
 // and the road must reach both sides of the screen (web/src/lib/scene-wide.ts, scene-road.ts). Above 1320 px it used to scale
 // up and cut the peaks off, so only the valleys showed.
@@ -55,6 +61,21 @@ const LAYER_PAGES = ["/dev/scenes", ...SCENE_PAGES];
 // at 360 px and at 3440 px without a browser of one's own. Each is held at 9 s, as reduced motion has it.
 const SHOTS = process.env.SCENE_SHOTS;
 const SHOT_PAGES = [...SCENE_PAGES, ...["pass flowing drive", "tunnel flowing drive", "pass periodic none", "tunnel convoy drive", "pass stopped queue"].map((n) => `/dev/scenes?only=${encodeURIComponent(n)}`)];
+
+// Runs in the page. Lists every visible h1 and h2 whose left edge is off the header's by more than 2 px.
+function inspectAlign() {
+  const top = document.querySelector(".top");
+  if (!top) return ["no header (.top) on the page"];
+  const left = top.getBoundingClientRect().left;
+  const problems = [];
+  for (const h of document.querySelectorAll("h1, h2")) {
+    if (h.closest(".top")) continue;
+    const r = h.getBoundingClientRect();
+    if (!r.width || getComputedStyle(h).visibility === "hidden") continue;
+    if (Math.abs(r.left - left) > 2) problems.push(`the heading "${h.textContent.trim().slice(0, 40)}" starts at ${Math.round(r.left)} px, not on the header's edge at ${Math.round(left)} px`);
+  }
+  return problems;
+}
 
 // Runs in the page. Returns how many vehicles it checked and a list of problems in plain words.
 function inspectLayers([layers, layerOf, wheels]) {
@@ -228,6 +249,37 @@ try {
 } finally {
   await browser.close();
 }
+const desk = await chromium.launch();
+try {
+  for (const width of DESK) {
+    const page = await desk.newPage({ viewport: { width, height: 900 }, reducedMotion: "reduce" });
+    for (const path of PAGES) {
+      const res = await page.goto(BASE + path, { waitUntil: "load", timeout: 60_000 });
+      if (!res || res.status() >= 400) {
+        failures++;
+        console.log(`✗ ${width}px ${path}: HTTP ${res?.status()}`);
+        continue;
+      }
+      await page.evaluate(() => document.fonts.ready);
+      if (SHOTS && DESK_SHOTS.includes(path)) {
+        const { mkdirSync } = await import("node:fs");
+        mkdirSync(SHOTS, { recursive: true });
+        await page.screenshot({ path: `${SHOTS}/page-${width}-${path.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || "home"}.png`, fullPage: true });
+      }
+      const problems = [...(await page.evaluate(inspect, TAP)), ...(await page.evaluate(inspectAlign))];
+      if (problems.length) {
+        failures += problems.length;
+        console.log(`✗ ${width}px ${path}`);
+        for (const p of problems) console.log(`    ${p}`);
+      } else {
+        console.log(`✓ ${width}px ${path}`);
+      }
+    }
+    await page.close();
+  }
+} finally {
+  await desk.close();
+}
 const wide = await chromium.launch();
 try {
   for (const width of WIDE) {
@@ -282,4 +334,4 @@ if (failures) {
   console.log(`\n${failures} layout problem${failures === 1 ? "" : "s"}. The rules are in AGENTS.md under "Mobile first".`);
   process.exit(1);
 }
-console.log("\nAll pages fit at " + WIDTHS.join(", ") + " px, the scenes show their peaks at " + WIDE.join(", ") + " px, and every vehicle drives in its own layer.");
+console.log("\nAll pages fit at " + [...WIDTHS, ...DESK].join(", ") + " px with their headings on the header's edge from " + DESK[0] + " px, the scenes show their peaks at " + WIDE.join(", ") + " px, and every vehicle drives in its own layer.");

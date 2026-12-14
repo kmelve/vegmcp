@@ -9,7 +9,7 @@
 //   lane-near  everything driving or standing in the near lane (queues at a barrier included)
 //   verge      a lorry parked in the lay-by on the near side
 //   near-side  the posts on the near side of the road
-//   foreground the barrier and the tunnel mouth
+//   foreground the barrier and the hillside right of the tunnel mouth (the mouth itself is far-side)
 //
 // Every vehicle in a scene is a group with data-vehicle (what it is) and data-lane (far, near or
 // verge), inside the group with the matching data-layer. scripts/check-layout.mjs renders every
