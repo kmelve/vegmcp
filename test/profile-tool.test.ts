@@ -26,6 +26,7 @@ test("pass_profile gives the climb from each side, the hairpins and the source, 
   assert.ok("gentler" in r && r.gentler?.id === "hardangervidda");
   assert.match(r.text, /A gentler pass for the same trip: Hardangervidda/);
   assert.equal(toolContent("pass_profile", r)[0].text, r.text);
+  assert.doesNotMatch(r.text, /\.\./, "no double full stops after a summary");
 
   // From Hardangervidda's side, Haukelifjell is steeper, so no gentler pass is named.
   const h = await q.passProfile({ pass: "Hardangervidda" }, undefined, nvdb(0.5), { live: false });

@@ -643,6 +643,9 @@ export async function heavyVehicles(
   return { ...result, text: heavyText(result) };
 }
 
+// Pass summaries already end with a full stop, so trim it before adding one of our own.
+const sentence = (s: string) => s.replace(/[.\s]+$/, "");
+
 function fmtNum(n: number) {
   return String(n).replace(".", ",");
 }
@@ -659,7 +662,7 @@ function heavyText(r: {
 }): string {
   const lines: string[] = [];
   if (r.pass) {
-    lines.push(`${r.pass.name} (${r.pass.road}): ${r.pass.summary}.${r.pass.heavyVehicles ? ` Heavy vehicles: ${r.pass.heavyVehicles}.` : ""}`);
+    lines.push(`${r.pass.name} (${r.pass.road}): ${sentence(r.pass.summary)}.${r.pass.heavyVehicles ? ` Heavy vehicles: ${r.pass.heavyVehicles}.` : ""}`);
     const d = r.roadData;
     if (d) {
       const parts = [
@@ -777,7 +780,7 @@ function profileText(r: {
   alternativesNote?: string;
   profileSource: { url: string };
 }): string {
-  const lines = [`${r.pass.name} (${r.pass.road}): ${r.pass.summary}.`];
+  const lines = [`${r.pass.name} (${r.pass.road}): ${sentence(r.pass.summary)}.`];
   const p = r.profile;
   if (p) {
     lines.push(`Highest point ${p.highestM} m above sea level; lowest ${p.lowestM} m.`);
@@ -789,7 +792,7 @@ function profileText(r: {
   } else if (r.profileUnavailable) lines.push(r.profileUnavailable);
   if (r.gentler) {
     const g = r.gentler;
-    lines.push(`A gentler pass for the same trip: ${g.name} (${g.road}), steepest 500 m at ${pct(g.steepestPct)}, ${g.hairpins} hairpin bends. It's ${g.summary.charAt(0).toLowerCase()}${g.summary.slice(1)}.`);
+    lines.push(`A gentler pass for the same trip: ${g.name} (${g.road}), steepest 500 m at ${pct(g.steepestPct)}, ${g.hairpins} hairpin bends. It's ${sentence(g.summary.charAt(0).toLowerCase() + g.summary.slice(1))}.`);
   } else if (r.alternativesNote) lines.push(r.alternativesNote);
   lines.push(`Road line and heights: NVDB, Statens vegvesen (NLOD): ${r.profileSource.url}. Grades are averaged over 500 m, so short ramps can be steeper.`);
   if (r.pass.page) lines.push(`Statens vegvesen's page: ${r.pass.page}`);
