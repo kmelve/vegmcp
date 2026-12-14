@@ -77,7 +77,7 @@ const NO_TEXT_BOX = ".sign { text-box: normal !important; padding-top: .25em !im
 // straight part of the band starts. Finds the field's top and bottom edge in that column, then the
 // first and last rows with the number in them, and returns the space above and below the number in
 // device pixels, with the edges it found for the log.
-async function measureSign([url, { field, ink, side }]) {
+async function measureSign([url, { field, ink, top, bottom, left, right }]) {
   const img = new Image();
   img.src = url;
   await img.decode();
@@ -88,21 +88,18 @@ async function measureSign([url, { field, ink, side }]) {
   g.drawImage(img, 0, 0);
   const px = g.getImageData(0, 0, w, h).data;
   const d = (i, k) => (px[i] - k[0]) ** 2 + (px[i + 1] - k[1]) ** 2 + (px[i + 2] - k[2]) ** 2;
-  const isField = (x, y) => { const i = (y * w + x) * 4; return d(i, field) < d(i, ink); };
-  // The picture can start a pixel or two out, in the rim around the band, which has the field's
-  // colour on the green signs: so step past any of that, then past the band, to reach the field.
-  let top = 0, bottom = h - 1;
-  while (top < h && isField(side, top)) top++;
-  while (top < h && !isField(side, top)) top++;
-  while (bottom > top && isField(side, bottom)) bottom--;
-  while (bottom > top && !isField(side, bottom)) bottom--;
+  const isInk = (x, y) => { const i = (y * w + x) * 4; return d(i, ink) < d(i, field); };
+  // The field's edges come from the layout, not the picture: the band and the rim around it have
+  // the same colours as the number and the field, so reading them off the pixels is unreliable.
+  // Only the columns of the content box are scanned, so the band is never mistaken for the number.
   let first = -1, last = -1;
-  for (let y = top; y <= bottom; y++) {
-    for (let x = side + 1; x < w - side - 1; x++) {
-      if (!isField(x, y)) { if (first < 0) first = y; last = y; break; }
+  for (let y = Math.ceil(top); y < Math.floor(bottom); y++) {
+    for (let x = Math.ceil(left); x < Math.floor(right); x++) {
+      if (isInk(x, y)) { if (first < 0) first = y; last = y; break; }
     }
   }
-  return { above: first - top, below: bottom - last, found: first >= 0, sketch: `field ${top}-${bottom} of ${h}, number ${first}-${last}` };
+  const above = Math.round((first - top) * 10) / 10, below = Math.round((bottom - last - 1) * 10) / 10;
+  return { above, below, found: first >= 0, sketch: `field ${top}-${bottom} of ${h}, number ${first}-${last}` };
 }
 
 // Runs in the page. Lists every visible h1 and h2 whose left edge is off the header's by more than 2 px.
@@ -412,7 +409,7 @@ try {
             return {
               text: e.textContent.trim(), field: rgb(cs.backgroundColor), ink: rgb(cs.color), bandColour: rgb(cs.borderTopColor),
               band: [cs.borderTopWidth, cs.borderRightWidth, cs.borderBottomWidth, cs.borderLeftWidth].map(px),
-              pad: [px(cs.paddingTop), px(cs.paddingBottom)], trim: CSS.supports("text-box: trim-both cap alphabetic") && cs.textBoxTrim !== "none",
+              pad: [px(cs.paddingTop), px(cs.paddingBottom)], padX: [px(cs.paddingLeft), px(cs.paddingRight)], trim: CSS.supports("text-box: trim-both cap alphabetic") && cs.textBoxTrim !== "none",
               radius: px(cs.borderTopLeftRadius), rect: { x: r.left, y: r.top, w: r.width, h: r.height },
             };
           });
@@ -422,11 +419,16 @@ try {
             problems.push(`${where}: its band is ${info.band.join("/")} px (top/right/bottom/left), not the same whole pixels all round`);
           if (info.trim && Math.abs(info.pad[0] - info.pad[1]) > 0.01)
             problems.push(`${where}: ${info.pad[0]} px padding above and ${info.pad[1]} px below`);
-          // Look for the field's edges in a column just past the rounded corners, where the band is straight.
+          // A picture from whole CSS pixels at device scale 2, so the layout's edges land on known device rows.
           const dpr = 2;
-          const side = Math.ceil((Math.max(info.radius, bl) + 1) * dpr);
-          const shot = await el.screenshot({ animations: "disabled" });
-          const m = await page.evaluate(measureSign, ["data:image/png;base64," + shot.toString("base64"), { field: info.field, ink: info.ink, side }]);
+          const cx = Math.floor(info.rect.x) - 2, cy = Math.floor(info.rect.y) - 2;
+          const cw = Math.ceil(info.rect.x + info.rect.w) + 2 - cx, ch = Math.ceil(info.rect.y + info.rect.h) + 2 - cy;
+          const shot = await page.screenshot({ clip: { x: cx, y: cy, width: cw, height: ch }, animations: "disabled" });
+          const geo = {
+            top: (info.rect.y + bt - cy) * dpr, bottom: (info.rect.y + info.rect.h - bb - cy) * dpr,
+            left: (info.rect.x + bl + info.padX[0] - cx) * dpr, right: (info.rect.x + info.rect.w - br - info.padX[1] - cx) * dpr,
+          };
+          const m = await page.evaluate(measureSign, ["data:image/png;base64," + shot.toString("base64"), { field: info.field, ink: info.ink, ...geo }]);
           if (!m.found) { problems.push(`${where}: no number found inside it`); continue; }
           if (Math.abs(m.above - m.below) > SIGN_SLACK)
             problems.push(`${where}: ${m.above} device px above the number and ${m.below} below, so it is not in the middle (${m.sketch})`);
