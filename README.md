@@ -2,8 +2,12 @@
 
 An MCP server for Norwegian road status: mountain passes, convoy driving, closures, tunnels and traffic messages from Statens vegvesen. Ask your AI assistant "can I drive over Haukelifjell tonight?" and it gets the answer from the official source, with a map where the app supports it.
 
-- **Use it:** add `https://vegmcp.no/mcp` as a connector in Claude, ChatGPT, Cursor, VS Code or any MCP client. No sign-in, no API key. In Claude Code: `claude mcp add --transport http vegmcp https://vegmcp.no/mcp`. [vegmcp.no](https://vegmcp.no/en/) has steps for nine apps.
+- **Use it:** add `https://vegmcp.no/mcp` as a connector in Claude, ChatGPT, Cursor, VS Code or any MCP client. No sign-in, no API key. In Claude Code: `claude mcp add --transport http vegmcp https://vegmcp.no/mcp`. [vegmcp.no](https://vegmcp.no/en/) has steps for more than a dozen apps.
 - **Read about it:** [vegmcp.no](https://vegmcp.no) (Norwegian) and [vegmcp.no/en](https://vegmcp.no/en/) (English).
+
+[![Install in Cursor](https://img.shields.io/badge/Cursor-Install_vegmcp-000000?logo=cursor&logoColor=white)](https://cursor.com/en/install-mcp?name=vegmcp&config=eyJ1cmwiOiJodHRwczovL3ZlZ21jcC5uby9tY3AifQ%3D%3D)
+[![Install in VS Code](https://img.shields.io/badge/VS_Code-Install_vegmcp-0098FF?logo=visualstudiocode&logoColor=white)](https://insiders.vscode.dev/redirect/mcp/install?name=vegmcp&config=%7B%22type%22%3A%22http%22%2C%22url%22%3A%22https%3A%2F%2Fvegmcp.no%2Fmcp%22%7D)
+[![Install in VS Code Insiders](https://img.shields.io/badge/VS_Code_Insiders-Install_vegmcp-24bfa5?logo=visualstudiocode&logoColor=white)](https://insiders.vscode.dev/redirect/mcp/install?name=vegmcp&config=%7B%22type%22%3A%22http%22%2C%22url%22%3A%22https%3A%2F%2Fvegmcp.no%2Fmcp%22%7D&quality=insiders)
 
 vegmcp is an independent project. It is not made by or affiliated with Statens vegvesen.
 
@@ -153,7 +157,7 @@ Only if you need it. `scripts/pilot-publish.ts` reads the pages once and uploads
 - `agent/tools/` one file per tool.
 - `bin/stdio.ts` the same tools over stdio.
 - `ui/pass-map/` the map view. `npm run build:ui` bundles it into `agent/lib/ui/pass-map-html.ts` (generated, committed).
-- `web/` the Astro site: Norwegian at `/`, English at `/en/`, an about page (`/om/` and `/en/about/`), a privacy page (`/personvern/` and `/en/privacy/`), a page per pass and tunnel, install steps for nine apps (with the name, description and icon to copy for ChatGPT), WebMCP and MCP discovery files. The front page board is rendered on the server from `/mcp` and refreshed in the browser. Visitor-facing text lives in `web/src/content/`.
+- `web/` the Astro site: Norwegian at `/`, English at `/en/`, an about page (`/om/` and `/en/about/`), a privacy page (`/personvern/` and `/en/privacy/`), a page per pass and tunnel, install steps and one-click install links for more than a dozen apps (with the name, description and icon to copy for ChatGPT), WebMCP and MCP discovery files. The front page board is rendered on the server from `/mcp` and refreshed in the browser. Visitor-facing text lives in `web/src/content/`.
 - `vercel.ts` one Vercel project: the site at `/`, MCP at `/mcp`.
 - `server.json` the entry for the [MCP Registry](https://registry.modelcontextprotocol.io/) (remote only). `docs/directories.md` has the listing copy for the registry, Claude and ChatGPT, and what's left before submitting.
 - `test/` Node's test runner on sample data.
