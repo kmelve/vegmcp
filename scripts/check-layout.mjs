@@ -404,6 +404,19 @@ try {
         for (let i = 0; i < count; i++) {
           const el = list.nth(i);
           await el.scrollIntoViewIfNeeded();
+          // Wait until the sign stops moving (a scroll still settling, or a late layout shift),
+          // so the picture and the layout agree on where it is.
+          await el.evaluate(async (e) => {
+            const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
+            let last = "";
+            for (let n = 0; n < 30; n++) {
+              await frame();
+              const r = e.getBoundingClientRect();
+              const now = `${r.left},${r.top},${r.width},${r.height}`;
+              if (now === last) return;
+              last = now;
+            }
+          });
           const info = await el.evaluate((e) => {
             const cs = getComputedStyle(e);
             const rgb = (v) => (v.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
@@ -431,6 +444,11 @@ try {
             top: (info.rect.y + bt - cy) * dpr, bottom: (info.rect.y + info.rect.h - bb - cy) * dpr,
             left: (info.rect.x + bl + info.padX[0] - cx) * dpr, right: (info.rect.x + info.rect.w - br - info.padX[1] - cx) * dpr,
           };
+          const after = await el.evaluate((e) => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top }; });
+          if (Math.abs(after.x - info.rect.x) > 0.01 || Math.abs(after.y - info.rect.y) > 0.01) {
+            problems.push(`${where}: it moved while its picture was taken (${info.rect.y} to ${after.y}), so it could not be measured`);
+            continue;
+          }
           const m = await page.evaluate(measureSign, ["data:image/png;base64," + shot.toString("base64"), { field: info.field, ink: info.ink, ...geo }]);
           if (!m.found) { problems.push(`${where}: no number found inside it`); continue; }
           if (Math.abs(m.above - m.below) > signSlack(info.size, dpr))
