@@ -10,8 +10,8 @@
 // place now: day, twilight or night, with headlights and reflectors on the marker posts after
 // dark. With reduced motion the page pauses the SVG at 9 s and the canvas draws one still frame.
 // Without JavaScript the SVG still moves and the snow is a still field.
-// A lorry drives with the cars (with snow chains on a snowy pass), waits at the end of the queue at
-// a lowered barrier, or stands in a lay-by with hazard lights when heavy vehicles may not cross.
+// An articulated lorry drives with the cars (with snow chains on a snowy pass), waits at the end of
+// the queue at a lowered barrier, or stands in a lay-by with hazard lights when heavy vehicles may not cross.
 import type { Scene } from "../lib/scene";
 import Lorry from "./Lorry.astro";
 interface Props { scene: Scene; kind: "pass" | "tunnel" }
@@ -79,11 +79,13 @@ const movers: Mover[] =
       : s.traffic === "convoy"
         ? [{ fill: "", dur: 30, begin: -7, back: false, plow: true }, ...[0, 1, 2, 3, 4].map((i) => ({ fill: cars[i], dur: 30, begin: -6 + i, back: false })), ...lorry(30, -0.5)]
         : [];
-// Cars waiting at the barrier, nose to tail.
-const queue = s.traffic === "stopped" ? [0, 1, 2, 3].map((i) => ({ x: barrierX - 34 - i * 30, fill: cars[i] })) : [];
-// The lorry at the end of that queue, and the lay-by where it waits when only lorries are stopped.
-// Both stay inside what a 360 px phone shows of the scene.
-const queueLorryX = barrierX - 163;
+// Cars waiting at the barrier, nose to tail: three when the lorry waits behind them, so the whole
+// articulated lorry fits in what a 360 px phone shows of the scene, four otherwise.
+const queued = s.truck === "queue" ? [0, 1, 2] : [0, 1, 2, 3];
+const queue = s.traffic === "stopped" ? queued.map((i) => ({ x: barrierX - 34 - i * 30, fill: cars[i] })) : [];
+// The lorry at the end of that queue, its nose a few pixels behind the last car, and the lay-by
+// where it waits when only lorries are stopped. Both stay inside what a 360 px phone shows.
+const queueLorryX = barrierX - 131;
 const layByX = tunnel ? 760 : 360;
 
 // A pass that closes in periods: one cycle of CYCLE seconds. The light is red and the arm down
@@ -291,7 +293,7 @@ const poles = tunnel ? [] : Array.from({ length: 12 }, (_, i) => 60 + i * 108).f
   {/* In front of the road, so drawn after the traffic. */}
   {s.truck === "wait" && (
     <g transform={`translate(${layByX} ${roadY(layByX) + 17})`}>
-      <ellipse cx="-22" cy="4" rx="46" ry="6" fill={bankIn} />
+      <ellipse cx="-28" cy="4" rx="56" ry="6" fill={bankIn} />
       <g transform="scale(1.35)"><Lorry chains={s.chains} lit={lit} hazard /></g>
     </g>
   )}
