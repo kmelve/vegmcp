@@ -6,9 +6,13 @@
 // so it keeps its place in a queue. On a snowy pass it wears snow chains where Statens vegvesen
 // asks for them on a combination with twin drive wheels: the steering axle, one drive axle and one
 // trailer axle (agent/lib/heavy-rules.ts, "chains-count"). After dark it has headlights; parked in
-// a lay-by its hazard lights blink.
-interface Props { chains: boolean; lit: boolean; hazard?: boolean }
-const { chains, lit, hazard = false } = Astro.props;
+// a lay-by its hazard lights blink. While it drives, its wheels turn: spin is the seconds one turn
+// takes at the speed it drives (RoadScene works it out); waiting, the wheels hold still. With
+// reduced motion the page pauses the whole scene, wheels included.
+interface Props { chains: boolean; lit: boolean; hazard?: boolean; spin?: number }
+const { chains, lit, hazard = false, spin } = Astro.props;
+// Three spokes on the hub, so a turning wheel shows that it turns.
+const SPOKES = [0, 120, 240].map((a) => [Math.cos((a * Math.PI) / 180) * 1.5, Math.sin((a * Math.PI) / 180) * 1.5]);
 const steer = 8.2;
 const drive = [-5.6, -11.8];
 const trailer = [-49.2, -43, -36.8];
@@ -46,8 +50,10 @@ const wheels = [steer, ...drive, ...trailer];
   {wheels.map((x) => (
     <g>
       <circle cx={x} cy="-3" r="2.9" fill="#212529" />
-      <circle cx={x} cy="-3" r=".9" fill="#868e96" />
+      <circle cx={x} cy="-3" r="1.6" fill="#868e96" />
+      {SPOKES.map(([dx, dy]) => <line x1={x} y1="-3" x2={x + dx} y2={-3 + dy} stroke="#343a40" stroke-width=".45" />)}
       {chains && chained.has(x) && <circle cx={x} cy="-3" r="2.75" fill="none" stroke="#ced4da" stroke-width=".9" stroke-dasharray="1.1 .9" />}
+      {spin && <animateTransform attributeName="transform" type="rotate" from={`0 ${x} -3`} to={`360 ${x} -3`} dur={`${spin}s`} repeatCount="indefinite" />}
     </g>
   ))}
 </g>
