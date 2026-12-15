@@ -6,6 +6,9 @@ import postgres from "postgres";
 import { formPostAllowed } from "../../hosts.mjs";
 import Stats from "../layouts/Stats.astro";
 import StatsView from "../components/StatsView.astro";
+import { hasClimb, loadClimb } from "../lib/profile";
+import { cardContext } from "../lib/stats-context";
+import type { CardContext } from "../lib/stats-cards";
 import {
   attempts, CLOSED_REASON, COOKIE_DAYS, daysOf, decide, loadStats, PRIVATE_HEADERS, STATS_COOKIE, secretState, statsSecret, visitorKey, type Stats as Counts,
 } from "../lib/stats";
@@ -76,6 +79,19 @@ if (decision.kind === "show") {
 } else {
   Astro.response.status = decision.status;
 }
+
+// Road signs and height profiles for the share cards. A slow or missing profile leaves a plain ridge.
+let cards: CardContext = {};
+if (stats) {
+  try {
+    cards = await cardContext(stats, async (name) => {
+      const c = await loadClimb(Astro.url, name);
+      return hasClimb(c) ? c.profile : undefined;
+    });
+  } catch (err) {
+    console.error("stats: card context failed", (err as Error).message);
+  }
+}
 ---
 <Stats title="vegmcp stats">
   <h1>vegmcp stats</h1>
@@ -90,7 +106,7 @@ if (decision.kind === "show") {
   ) : failed || !stats ? (
     <p class="sub">The counts couldn't be read just now. Try again in a minute.</p>
   ) : (
-    <StatsView stats={stats} base={BASE} cardLang={Astro.url.searchParams.get("cards") === "en" ? "en" : "nb"} all={Astro.url.searchParams.get("all") === "1"} />
+    <StatsView stats={stats} base={BASE} cardLang={Astro.url.searchParams.get("cards") === "en" ? "en" : "nb"} all={Astro.url.searchParams.get("all") === "1"} cardContext={cards} />
   )}
   {decision.kind === "show" && (
     <form class="stats-out" method="post" action={BASE}>
