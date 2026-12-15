@@ -20,6 +20,19 @@ test("the stats page refuses everyone until a long enough password is set", () =
   }
 });
 
+test("a closed stats page says why without giving the value away", () => {
+  assert.equal(s.secretState({}), "unset");
+  assert.equal(s.secretState({ VEGMCP_STATS_PASSWORD: "   \n" }), "unset");
+  assert.equal(s.secretState({ VEGMCP_STATS_PASSWORD: "short-pass" }), "short");
+  assert.equal(s.secretState({ VEGMCP_STATS_PASSWORD: SECRET }), "ok");
+  // A pasted value with a line break at the end still opens the page, with the break left off.
+  assert.equal(s.statsSecret({ VEGMCP_STATS_PASSWORD: `${SECRET}\n` }), SECRET);
+  for (const why of Object.values(s.CLOSED_REASON)) {
+    assert.ok(why.includes("VEGMCP_STATS_PASSWORD"));
+    assert.ok(!/\d+ characters? long|short-pass/.test(why));
+  }
+});
+
 test("a right password signs in with a cookie that isn't the password", () => {
   const d = s.decide(base({ method: "POST", form: { password: SECRET } }));
   assert.equal(d.kind, "signed-in");
