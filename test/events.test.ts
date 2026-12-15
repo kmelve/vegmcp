@@ -6,6 +6,8 @@ import { PGlite } from "@electric-sql/pglite";
 // since the tests pass their own in-memory database.
 process.env.VEGMCP_DEMO = "1";
 process.env.DATABASE_URL = "postgres://unused.invalid/db";
+// No usage counts written to the fake address; test/usage.test.ts covers them.
+process.env.VEGMCP_USAGE = "off";
 const { SCHEMA } = await import("../agent/lib/history");
 const ev = await import("../agent/lib/events");
 const { answerEvents } = await import("../agent/lib/events-endpoint");

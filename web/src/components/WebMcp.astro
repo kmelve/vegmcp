@@ -12,7 +12,8 @@
       const rpc = async (method, params) => {
         const res = await fetch("/mcp", {
           method: "POST",
-          headers: { "content-type": "application/json", accept: "application/json, text/event-stream" },
+          // Tells the server an assistant in the browser asked, not the page itself (agent/lib/usage.ts).
+          headers: { "content-type": "application/json", accept: "application/json, text/event-stream", "x-vegmcp-from": "webmcp" },
           body: JSON.stringify({ jsonrpc: "2.0", id: ++id, method, params }),
         });
         const txt = await res.text();

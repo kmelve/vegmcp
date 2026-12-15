@@ -1,0 +1,51 @@
+// Prints vegmcp's usage counts for the last few days: most asked-about passes, roads and
+// tunnels, calls per client, visitors per day and why people ask (intent). See agent/lib/usage.ts.
+//   npm run usage -- [days]
+// Reads DATABASE_URL from .env.local or .env. Assistants only; vegmcp.no's own pages are left out.
+// The same views (usage_top_items, usage_by_client, usage_visitors_per_day, usage_intents) work
+// in Neon's SQL editor.
+
+import postgres from "postgres";
+
+const days = Math.max(1, Math.min(90, Number(process.argv[2] ?? 7) || 7));
+const url = process.env.DATABASE_URL;
+if (!url) {
+  console.error("Set DATABASE_URL (in .env.local) to the history database.");
+  process.exit(1);
+}
+const sql = postgres(url, { max: 1, prepare: false, idle_timeout: 5, connect_timeout: 15 });
+const since = sql`current_date - ${days - 1}::int`;
+
+const table = (title: string, rows: Record<string, unknown>[]) => {
+  console.log(`\n${title}`);
+  if (!rows.length) return console.log("  (nothing yet)");
+  console.table(rows);
+};
+
+try {
+  table(
+    `Most asked-about passes, roads and tunnels, last ${days} days`,
+    await sql`select item_kind as kind, item as name, sum(calls)::int as calls, sum(visitors)::int as visitor_days
+      from usage_top_items where day >= ${since} group by item_kind, item order by calls desc limit 25`,
+  );
+  table(
+    "Calls per client",
+    await sql`select client, sum(calls)::int as calls, sum(visitors)::int as visitor_days
+      from usage_by_client where day >= ${since} group by client order by calls desc limit 20`,
+  );
+  table("Visitors and calls per day", await sql`select day::text, visitors, calls from usage_visitors_per_day where day >= ${since} order by day`);
+  table(
+    "Why people ask (intent)",
+    await sql`select intent, sum(calls)::int as calls from usage_intents where day >= ${since} group by intent order by calls desc`,
+  );
+  table(
+    "Calls per tool",
+    await sql`select tool, sum(calls)::int as calls from usage_calls where source = 'assistant' and day >= ${since} group by tool order by calls desc`,
+  );
+  table(
+    "Client versions seen",
+    await sql`select client, client_version as version, count(distinct visitor)::int as visitor_days from usage_sessions where day >= ${since} group by client, client_version order by visitor_days desc limit 20`,
+  );
+} finally {
+  await sql.end({ timeout: 5 });
+}

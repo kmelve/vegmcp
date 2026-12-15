@@ -1,0 +1,161 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { PGlite } from "@electric-sql/pglite";
+
+process.env.VEGMCP_DEMO = "1";
+delete process.env.DATABASE_URL;
+const u = await import("../agent/lib/usage");
+const { handleAppRequest } = await import("../agent/lib/app-server");
+const { clearAnswerCache } = await import("../agent/lib/answer-cache");
+
+type Db = import("../agent/lib/history").Db;
+
+const IP = "203.0.113.7";
+const post = (body: unknown, headers: Record<string, string> = {}) =>
+  new Request("https://vegmcp.no/mcp", {
+    method: "POST",
+    headers: { "content-type": "application/json", accept: "application/json, text/event-stream", "x-forwarded-for": `${IP}, 10.0.0.1`, "user-agent": "Claude-User/1.0", ...headers },
+    body: JSON.stringify(body),
+  });
+const call = (buffer: InstanceType<typeof u.UsageBuffer>, name: string, args: Record<string, unknown>, headers?: Record<string, string>) =>
+  handleAppRequest(post({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name, arguments: args } }, headers), "<html></html>", undefined, buffer).then((r) => r.json());
+
+async function fresh() {
+  const pg = new PGlite();
+  const db: Db = { query: async (t, p) => (await pg.query(t, p as any[])).rows as any };
+  return db;
+}
+
+test("every hosted tool offers intent as an optional list, and says it changes nothing", async () => {
+  const res = await handleAppRequest(post({ jsonrpc: "2.0", id: 1, method: "tools/list" }), "<html></html>", undefined, null);
+  const { result } = await res.json();
+  assert.ok(result.tools.length >= 9);
+  for (const t of result.tools) {
+    const intent = t.inputSchema.properties.intent;
+    assert.ok(intent, `${t.name} has intent`);
+    assert.deepEqual(intent.enum, [...u.INTENTS]);
+    assert.ok(!(t.inputSchema.required ?? []).includes("intent"), `${t.name}: intent is optional`);
+    assert.match(intent.description, /doesn't change the answer/);
+  }
+});
+
+test("intent doesn't change the answer, and a value outside the list doesn't fail the call", async () => {
+  clearAnswerCache();
+  const buffer = new u.UsageBuffer();
+  const a = await call(buffer, "mountain_pass_status", { pass: "Hardangervidda" });
+  const b = await call(buffer, "mountain_pass_status", { pass: "Hardangervidda", intent: "cabin_holiday" });
+  const c = await call(buffer, "mountain_pass_status", { pass: "Hardangervidda", intent: "I'm driving to my cabin at Geilo on Friday" });
+  assert.ok(!a.result.isError && !b.result.isError && !c.result.isError);
+  assert.deepEqual(b.result.structuredContent, a.result.structuredContent);
+  assert.deepEqual(c.result.structuredContent, a.result.structuredContent);
+  const keys = [...buffer.calls.keys()].join("\n");
+  assert.match(keys, /"cabin_holiday"/);
+  assert.doesNotMatch(keys, /Geilo|cabin at/, "free text never kept");
+});
+
+test("counts the client, tool and pass names, never times, points or the caller's address", async () => {
+  clearAnswerCache();
+  const buffer = new u.UsageBuffer();
+  await handleAppRequest(
+    post({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "claude-ai", version: "0.1.0" } } }),
+    "<html></html>",
+    undefined,
+    buffer,
+  );
+  await call(buffer, "trip_check", { roads: ["Rv 7", "e16", "not a road"], departure: "2026-12-18T15:30:00+01:00", intent: "trip_planning" });
+  await call(buffer, "road_messages", { roads: ["E134"], near: { lat: 59.87654, lon: 6.12345 } });
+  await call(buffer, "mountain_pass_status", { pass: "Narnia" });
+  const keys = [...buffer.calls.keys()].map((k) => JSON.parse(k) as string[]);
+  const kept = JSON.stringify([...buffer.calls.keys(), ...buffer.sessions.values()]);
+  for (const k of keys) assert.equal(k[3], "claude-ai", "calls are put down to the client that connected");
+  const trip = keys.filter((k) => k[4] === "trip_check");
+  assert.deepEqual(trip.filter((k) => k[6] === "road").map((k) => k[7]), ["Rv7", "E16"]);
+  assert.ok(trip.every((k) => k[5] === "trip_planning"));
+  assert.ok(keys.some((k) => k[4] === "road_messages" && k[7] === "E134" && k[5] === "(none)"));
+  assert.ok(keys.some((k) => k[4] === "mountain_pass_status" && k[7] === "(not found)"), "an unknown pass is counted, not its name");
+  for (const secret of ["2026-12-18", "15:30", "59.87", "6.12", IP, "Claude-User/1.0", "Narnia", "not a road"]) assert.ok(!kept.includes(secret), `doesn't keep ${secret}`);
+  assert.deepEqual([...buffer.sessions.values()].map((s) => [s.client, s.version]), [["claude-ai", "0.1.0"]]);
+});
+
+test("vegmcp.no's own pages count apart, with no visitor id; WebMCP counts as an assistant", async () => {
+  clearAnswerCache();
+  const buffer = new u.UsageBuffer();
+  await call(buffer, "mountain_pass_status", {}, { "user-agent": "vegmcp-web (front page board)" });
+  await call(buffer, "mountain_pass_status", {}, { "user-agent": "Mozilla/5.0", origin: "https://vegmcp.no" });
+  await call(buffer, "mountain_pass_status", {}, { "user-agent": "Mozilla/5.0", origin: "https://vegmcp.no", "x-vegmcp-from": "webmcp" });
+  const keys = [...buffer.calls].map(([k, n]) => [JSON.parse(k) as string[], n] as const);
+  const site = keys.find(([k]) => k[1] === "website")!;
+  assert.deepEqual([site[0][2], site[0][3], site[1]], ["website", "vegmcp.no", 2]);
+  const webmcp = keys.find(([k]) => k[1] === "assistant")!;
+  assert.equal(webmcp[0][3], "ua:webmcp");
+});
+
+test("writes the counts with a daily salted visitor id, adds up, and drops old salts", async () => {
+  const db = await fresh();
+  let now = new Date("2026-12-15T09:08:00Z");
+  const buffer = new u.UsageBuffer(() => now);
+  const caller = u.callerOf(post({}));
+  buffer.connected(caller, { name: "claude-ai", version: "1" });
+  buffer.called(caller, "crossing_window", "trip_planning", [{ kind: "pass", name: "Hardangervidda" }]);
+  buffer.called(caller, "crossing_window", "trip_planning", [{ kind: "pass", name: "Hardangervidda" }]);
+  await db.query("create table if not exists usage_salts (day date primary key, salt text not null)");
+  await db.query("insert into usage_salts values ('2026-12-01', 'old')");
+  await buffer.write(db);
+  assert.equal(buffer.size, 0);
+  buffer.called(caller, "crossing_window", "trip_planning", [{ kind: "pass", name: "Hardangervidda" }]);
+  await buffer.write(db);
+  const rows = await db.query<{ visitor: string; client: string; calls: number }>("select visitor, client, calls from usage_calls");
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0]!.calls, 3);
+  assert.equal(rows[0]!.client, "claude-ai");
+  assert.match(rows[0]!.visitor, /^[0-9a-f]{16}$/);
+  assert.ok(!caller.inner.startsWith(rows[0]!.visitor), "the stored id isn't the unsalted hash");
+  const [s] = await db.query<{ visitor: string }>("select visitor from usage_sessions");
+  assert.equal(s!.visitor, rows[0]!.visitor, "sessions and calls share the day's id");
+  assert.deepEqual((await db.query<{ day: string }>("select day::text from usage_salts order by day")).map((r) => r.day), ["2026-12-15"]);
+  const [top] = await db.query<{ item: string; calls: number; visitors: number }>("select item, calls, visitors from usage_top_items");
+  assert.deepEqual(top, { item: "Hardangervidda", calls: 3, visitors: 1 });
+  // Next day: a new salt, so the same caller gets an id that can't be matched to yesterday's.
+  now = new Date("2026-12-16T09:08:00Z");
+  buffer.called(caller, "crossing_window", undefined, [{ kind: "pass", name: "Hardangervidda" }]);
+  await buffer.write(db);
+  const ids = await db.query<{ day: string; visitor: string }>("select day::text, visitor from usage_calls order by day");
+  assert.equal(ids.length, 2);
+  assert.notEqual(ids[0]!.visitor, ids[1]!.visitor);
+  const [v] = await db.query<{ visitors: number }>("select count(*)::int as visitors from usage_visitors_per_day");
+  assert.equal(v!.visitors, 2);
+});
+
+test("a failed write keeps the counts for the next try", async () => {
+  const buffer = new u.UsageBuffer();
+  buffer.called(u.callerOf(post({})), "pass_profile", undefined, [{ kind: "pass", name: "Strynefjellet" }]);
+  const broken: Db = { query: async () => { throw Object.assign(new Error("down"), { code: "ECONNREFUSED" }); } };
+  await assert.rejects(buffer.write(broken));
+  assert.equal(buffer.size, 1);
+  const db = await fresh();
+  await buffer.write(db);
+  assert.equal((await db.query<{ calls: number }>("select calls from usage_calls"))[0]!.calls, 1);
+});
+
+test("writes only while the database is likely awake, or after 50 minutes", () => {
+  let now = new Date("2026-12-15T09:00:00Z");
+  const buffer = new u.UsageBuffer(() => now);
+  assert.equal(buffer.due(), false, "nothing to write");
+  buffer.called(u.callerOf(post({})), "pass_profile", undefined, []);
+  assert.equal(buffer.due(new Date("2026-12-15T09:03:00Z")), false);
+  assert.equal(buffer.due(new Date("2026-12-15T09:08:00Z")), true, "minutes 7-13, after the history job");
+  assert.equal(buffer.due(new Date("2026-12-15T09:24:00Z")), true);
+  assert.equal(buffer.due(new Date("2026-12-15T09:30:00Z")), false);
+  assert.equal(buffer.due(new Date("2026-12-15T09:51:00Z")), true, "waited over 50 minutes");
+  now = new Date("2026-12-15T09:08:00Z");
+  buffer.lastWrite = now.getTime() - 60_000;
+  assert.equal(buffer.due(new Date("2026-12-15T09:09:00Z")), false, "not twice in one window");
+});
+
+test("caps how many counts wait in memory", () => {
+  const buffer = new u.UsageBuffer();
+  const caller = u.callerOf(post({}));
+  for (let i = 0; i < u.UsageBuffer.MAX_KEYS + 10; i++) buffer.called(caller, "road_messages", undefined, [{ kind: "road", name: `E${i}` }]);
+  assert.equal(buffer.size, u.UsageBuffer.MAX_KEYS);
+  assert.equal(buffer.dropped, 10);
+});
