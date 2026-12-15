@@ -6,7 +6,7 @@ import postgres from "postgres";
 import Stats from "../layouts/Stats.astro";
 import StatsView from "../components/StatsView.astro";
 import {
-  attempts, COOKIE_DAYS, daysOf, decide, loadStats, PRIVATE_HEADERS, STATS_COOKIE, statsSecret, visitorKey, type Stats as Counts,
+  attempts, CLOSED_REASON, COOKIE_DAYS, daysOf, decide, loadStats, PRIVATE_HEADERS, STATS_COOKIE, secretState, statsSecret, visitorKey, type Stats as Counts,
 } from "../lib/stats";
 
 const BASE = "/stats/";
@@ -31,7 +31,12 @@ const decision = decide({
   attempts,
 });
 
-if (decision.kind === "refuse") return new Response("Not found", { status: 404, headers: { ...PRIVATE_HEADERS, "content-type": "text/plain" } });
+if (decision.kind === "refuse") {
+  const state = secretState();
+  const reason = state === "ok" ? "Not found" : CLOSED_REASON[state];
+  console.warn(`stats: ${reason}`);
+  return new Response(`Not found. ${reason}\n`, { status: 404, headers: { ...PRIVATE_HEADERS, "content-type": "text/plain; charset=utf-8" } });
+}
 const cookieOpts = { path: BASE, httpOnly: true, secure: true, sameSite: "strict" as const };
 if (decision.kind === "signed-in") {
   Astro.cookies.set(STATS_COOKIE, decision.token, { ...cookieOpts, maxAge: COOKIE_DAYS * 86400 });

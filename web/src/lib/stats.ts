@@ -15,11 +15,26 @@ export const MIN_LENGTH = 12;
 export const DAY_CHOICES = [1, 7, 30, 90] as const;
 export const COOKIE_DAYS = 30;
 
+export type SecretState = "unset" | "short" | "ok";
+
+/** Whether the password in the environment can open the page. Says nothing of the value. Spaces
+ * and line breaks at either end are ignored, since a pasted value often carries one. */
+export function secretState(env: Record<string, string | undefined> = process.env): SecretState {
+  const v = (env[STATS_ENV] ?? "").trim();
+  return !v ? "unset" : v.length < MIN_LENGTH ? "short" : "ok";
+}
+
 /** The password from the environment, or null when it isn't set or is too short. */
 export function statsSecret(env: Record<string, string | undefined> = process.env): string | null {
-  const v = env[STATS_ENV];
-  return v && v.length >= MIN_LENGTH ? v : null;
+  return secretState(env) === "ok" ? (env[STATS_ENV] ?? "").trim() : null;
 }
+
+/** Why the page is closed, for the owner reading the 404 and the function log. Never the value
+ * or its length. */
+export const CLOSED_REASON: Record<Exclude<SecretState, "ok">, string> = {
+  unset: `The stats page is off: ${STATS_ENV} isn't set for this deployment. Set it in Vercel and redeploy.`,
+  short: `The stats page is off: ${STATS_ENV} is shorter than ${MIN_LENGTH} characters. Pick a longer one in Vercel and redeploy.`,
+};
 
 const digest = (s: string) => createHash("sha256").update(s, "utf8").digest();
 /** Compares in constant time; hashing first makes both sides the same length. */
