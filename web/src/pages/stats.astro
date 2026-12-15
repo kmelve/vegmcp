@@ -22,9 +22,6 @@ if (Astro.request.method === "POST" && !formPostAllowed(Astro.request.headers)) 
 
 let form: { password?: string; action?: string } | undefined;
 if (Astro.request.method === "POST") {
-  // Which host headers reach the web service behind the router (no cookies or form data).
-  const h = Astro.request.headers;
-  console.info("stats: post", JSON.stringify({ host: h.get("host"), forwardedHost: h.get("x-forwarded-host"), urlHost: Astro.url.host }));
   try {
     const data = await Astro.request.formData();
     form = { password: String(data.get("password") ?? ""), action: String(data.get("action") ?? "") };

@@ -69,8 +69,8 @@ test("astro.config.mjs uses the allowed domains", () => {
   assert.match(readFileSync("web/astro.config.mjs", "utf8"), /security:\s*\{\s*allowedDomains:\s*ALLOWED_DOMAINS\b/);
 });
 
-// #79's allowed domains were not enough behind vercel.ts's service router, so Astro's own
-// check is off and stats.astro uses formPostAllowed, which only reads the browser's Origin.
+// The stats page sends Referrer-Policy: no-referrer, so browsers post with Origin: null and
+// Astro's own check refused the sign-in. It is off, and stats.astro uses formPostAllowed.
 const hdrs = (o: Record<string, string>) => new Headers(o);
 
 test("a sign-in post from the site itself is allowed, whatever host the service sees", () => {
@@ -84,6 +84,10 @@ test("posts from other sites, look-alikes and plain http are refused", () => {
     "https://evil.example", "https://vegmcp.no.evil.example", "https://evilvegmcp.no",
     "http://vegmcp.no", "https://vegmcp.no:8443", "https://a.b.vercel.app", "https://vercel.app",
   ]) assert.equal(formPostAllowed(hdrs({ origin })), false, origin);
+});
+
+test("the stats page's no-referrer policy makes browsers send Origin: null; same-origin posts still go through", () => {
+  assert.equal(formPostAllowed(hdrs({ origin: "null", "sec-fetch-site": "same-origin" })), true);
 });
 
 test("without an Origin, only the browser's same-origin flag lets a post through", () => {

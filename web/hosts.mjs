@@ -1,16 +1,16 @@
 // The hosts the site answers on, and the check on form posts that uses them.
 //
-// The stats sign-in (src/pages/stats.astro) is the site's only form post. Astro's own check
-// on form posts compares the browser's Origin with the address Astro works out for the
-// request, and that address comes from the Host and X-Forwarded-Host headers. vegmcp.no runs
-// as one Vercel project with two services (vercel.ts): the router hands each request on to
-// the web service, and the host headers the web service sees aren't reliably the visitor's.
-// Listing the hosts in security.allowedDomains (#79) was not enough: production still refused
-// the sign-in with "Cross-site POST form submissions are forbidden".
+// The stats sign-in (src/pages/stats.astro) is the site's only form post. The stats page
+// sends Referrer-Policy: no-referrer, and with that policy the browser sends "Origin: null"
+// on the sign-in post. Astro's own check compares the Origin with the page's own origin, so
+// it refused every sign-in with "Cross-site POST form submissions are forbidden". (#79 added
+// security.allowedDomains first; that was not the cause, since Vercel passes the visitor's
+// host through, but it is still the right list for Astro to trust.)
 //
 // So Astro's check is off (astro.config.mjs, checkOrigin: false) and stats.astro calls
-// formPostAllowed instead. It never looks at the host headers: it checks the Origin the
-// browser sends against this list. test/hosts.test.ts covers it.
+// formPostAllowed instead: a real Origin must be one of the hosts below, and an Origin of
+// "null" or none falls back to the browser's Sec-Fetch-Site: same-origin. test/hosts.test.ts
+// covers it.
 //
 // vercel.app covers the preview and deployment addresses (one label under vercel.app, such as
 // vegmcp-git-claude-stats-knut-melvrs-projects.vercel.app); Vercel only routes those to this
