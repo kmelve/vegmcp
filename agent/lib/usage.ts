@@ -302,7 +302,7 @@ export class UsageBuffer {
       if (sessionRows.size)
         await db.query(
           `insert into usage_sessions (day, visitor, client, client_version)
-           select day, visitor, client, client_version from jsonb_to_recordset($1::jsonb) as r(day date, visitor text, client text, client_version text)
+           select day, visitor, client, client_version from jsonb_to_recordset($1::text::jsonb) as r(day date, visitor text, client text, client_version text)
            on conflict do nothing`,
           [JSON.stringify(sorted(sessionRows))],
         );
@@ -310,7 +310,7 @@ export class UsageBuffer {
         await db.query(
           `insert into usage_calls (day, source, visitor, client, tool, intent, item_kind, item, calls)
            select day, source, visitor, client, tool, intent, item_kind, item, calls
-           from jsonb_to_recordset($1::jsonb) as r(day date, source text, visitor text, client text, tool text, intent text, item_kind text, item text, calls int)
+           from jsonb_to_recordset($1::text::jsonb) as r(day date, source text, visitor text, client text, tool text, intent text, item_kind text, item text, calls int)
            on conflict (day, source, visitor, client, tool, intent, item_kind, item) do update set calls = usage_calls.calls + excluded.calls`,
           [JSON.stringify(sorted(callRows))],
         );
