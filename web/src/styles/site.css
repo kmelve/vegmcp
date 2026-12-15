@@ -95,6 +95,9 @@ section.band { padding-block: clamp(40px, 6vw, 80px); }
 .btn { display: inline-flex; align-items: center; min-height: max(48px, var(--tap)); padding: 0 20px; border-radius: 8px; font-weight: 800; text-decoration: none; }
 .btn.primary { background: #fff; color: var(--sign); }
 .btn.ghost { color: #fff; background: rgba(255,255,255,.14); }
+button.btn { border: 0; font: inherit; font-weight: 800; cursor: pointer; }
+/* The 404 page: six passes at most (the nearest once the visitor has shared a position), the rest behind "all passes". */
+.lost-list li:nth-child(n+7) { display: none; }
 .scene { display: block; width: 100%; height: clamp(150px, 22vw, 260px); }
 /* Falling snow over the scene (scripts/snow.ts). It covers the scene exactly and takes no clicks. */
 .hero { position: relative; }

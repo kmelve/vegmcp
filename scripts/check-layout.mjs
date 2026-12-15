@@ -35,7 +35,12 @@ const PAGES = [
   "/pl/przelecze/", "/lt/perejos/", "/pl/przelecze/haukelifjell", "/lt/perejos/haukelifjell",
   "/pl/tunele/", "/lt/tuneliai/oslofjordtunnelen",
   "/dev/stats",
+  // The 404 page (web/src/pages/404.astro), in Norwegian and in English, and for a pass that doesn't exist.
+  "/finnes-ikke/", "/en/nowhere/", "/fjell/finnes-ikke",
 ];
+// Pages that must answer 404 (and still lay out like any other page).
+const NOT_FOUND = new Set(["/finnes-ikke/", "/en/nowhere/", "/fjell/finnes-ikke"]);
+const expected = (path) => (NOT_FOUND.has(path) ? 404 : 200);
 const TAP = 44;
 // Desktop widths: every page still fits, and every heading starts on the header's left edge, so no
 // section sits centred or indented on its own while the rest of the page lines up (it used to:
@@ -57,7 +62,7 @@ const LAYER_OF = { far: "lane-far", near: "lane-near", verge: "verge" };
 // How many wheels each kind of vehicle shows (web/src/lib/vehicles.ts; test/scene-layers.test.ts
 // keeps the two the same). A lorry drawn whole shows its tractor's and its trailer's.
 const WHEELS = {"car":2,"plow":2,"lorry":3,"road-train":3,"semi-trailer":3,"road-train-rear":5};
-const LAYER_PAGES = ["/dev/scenes", ...SCENE_PAGES];
+const LAYER_PAGES = ["/dev/scenes", ...SCENE_PAGES, "/finnes-ikke/"];
 // With SCENE_SHOTS set to a folder, the check also saves a picture of the hero scene on these pages
 // at every WIDE width (the workflow keeps them for a week), so a change to the scenes can be seen
 // at 360 px and at 3440 px without a browser of one's own. Each is held at 9 s, as reduced motion has it.
@@ -295,7 +300,7 @@ try {
     for (const path of PAGES) {
       const res = await page.goto(BASE + path, { waitUntil: "load", timeout: 60_000 });
       const status = res?.status() ?? 0;
-      if (status >= 400) {
+      if (status !== expected(path)) {
         failures++;
         console.log(`✗ ${width}px ${path}: HTTP ${status}`);
         continue;
@@ -323,7 +328,7 @@ try {
     const page = await desk.newPage({ viewport: { width, height: 900 }, reducedMotion: "reduce" });
     for (const path of PAGES) {
       const res = await page.goto(BASE + path, { waitUntil: "load", timeout: 60_000 });
-      if (!res || res.status() >= 400) {
+      if (!res || res.status() !== expected(path)) {
         failures++;
         console.log(`✗ ${width}px ${path}: HTTP ${res?.status()}`);
         continue;
@@ -379,7 +384,7 @@ try {
   const page = await depth.newPage({ viewport: { width: 390, height: 800 }, reducedMotion: "reduce" });
   for (const path of LAYER_PAGES) {
     const res = await page.goto(BASE + path, { waitUntil: "load", timeout: 60_000 });
-    if (!res || res.status() !== 200) {
+    if (!res || res.status() !== expected(path)) {
       failures++;
       console.log(`✗ ${path} (layers): HTTP ${res?.status()}`);
       continue;
