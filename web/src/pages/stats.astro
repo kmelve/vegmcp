@@ -1,0 +1,85 @@
+---
+// vegmcp's usage counts for the owner (lib/stats.ts). Not linked from anywhere, not in the
+// sitemap and never indexed. It is a 404 until VEGMCP_STATS_PASSWORD is set in Vercel.
+export const prerender = false;
+import postgres from "postgres";
+import Stats from "../layouts/Stats.astro";
+import StatsView from "../components/StatsView.astro";
+import {
+  attempts, COOKIE_DAYS, daysOf, decide, loadStats, PRIVATE_HEADERS, STATS_COOKIE, statsSecret, visitorKey, type Stats as Counts,
+} from "../lib/stats";
+
+const BASE = "/stats/";
+for (const [k, v] of Object.entries(PRIVATE_HEADERS)) Astro.response.headers.set(k, v);
+
+let form: { password?: string; action?: string } | undefined;
+if (Astro.request.method === "POST") {
+  try {
+    const data = await Astro.request.formData();
+    form = { password: String(data.get("password") ?? ""), action: String(data.get("action") ?? "") };
+  } catch {
+    form = {};
+  }
+}
+const days = daysOf(Astro.url.searchParams.get("days"));
+const decision = decide({
+  secret: statsSecret(),
+  method: Astro.request.method,
+  cookie: Astro.cookies.get(STATS_COOKIE)?.value,
+  form,
+  key: visitorKey(Astro.request.headers),
+  attempts,
+});
+
+if (decision.kind === "refuse") return new Response("Not found", { status: 404, headers: { ...PRIVATE_HEADERS, "content-type": "text/plain" } });
+const cookieOpts = { path: BASE, httpOnly: true, secure: true, sameSite: "strict" as const };
+if (decision.kind === "signed-in") {
+  Astro.cookies.set(STATS_COOKIE, decision.token, { ...cookieOpts, maxAge: COOKIE_DAYS * 86400 });
+  return Astro.redirect(`${BASE}${Astro.url.search}`, 303);
+}
+if (decision.kind === "signed-out") {
+  Astro.cookies.delete(STATS_COOKIE, cookieOpts);
+  return Astro.redirect(BASE, 303);
+}
+
+let stats: Counts | null = null;
+let failed = false;
+if (decision.kind === "show") {
+  const url = process.env.DATABASE_URL;
+  if (url) {
+    const sql = postgres(url, { max: 1, prepare: false, idle_timeout: 5, connect_timeout: 10, onnotice: () => {} });
+    try {
+      stats = await loadStats({ query: (text, params) => sql.unsafe(text, (params ?? []) as never[]) as never }, days);
+    } catch (err) {
+      console.error("stats: read failed", (err as { code?: string }).code ?? (err as Error).message);
+      failed = true;
+    } finally {
+      await sql.end({ timeout: 5 });
+    }
+  } else failed = true;
+} else {
+  Astro.response.status = decision.status;
+}
+---
+<Stats title="vegmcp stats">
+  <h1>vegmcp stats</h1>
+  {decision.kind === "form" ? (
+    <form class="stats-form" method="post" action={`${BASE}${Astro.url.search}`}>
+      <label for="stats-password">Password</label>
+      <input id="stats-password" name="password" type="password" autocomplete="current-password" required />
+      {decision.error === "wrong" && <p class="stats-error" role="alert">That password didn't match.</p>}
+      {decision.error === "blocked" && <p class="stats-error" role="alert">Too many tries. Wait 15 minutes and try again.</p>}
+      <button type="submit">Open</button>
+    </form>
+  ) : failed || !stats ? (
+    <p class="sub">The counts couldn't be read just now. Try again in a minute.</p>
+  ) : (
+    <StatsView stats={stats} base={BASE} cardLang={Astro.url.searchParams.get("cards") === "en" ? "en" : "nb"} all={Astro.url.searchParams.get("all") === "1"} />
+  )}
+  {decision.kind === "show" && (
+    <form class="stats-out" method="post" action={BASE}>
+      <input type="hidden" name="action" value="signout" />
+      <button type="submit">Sign out on this device</button>
+    </form>
+  )}
+</Stats>

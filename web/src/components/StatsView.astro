@@ -1,0 +1,151 @@
+---
+// The counts on the private stats page (lib/stats.ts). Each list shows a bar for its share of
+// the biggest row, so the order reads at a glance on a phone.
+import { DAY_CHOICES, INTENT_LABEL, type Stats } from "../lib/stats";
+import { cardSvg, insightCards, SHARE_MIN, type CardLang } from "../lib/stats-cards";
+interface Props { stats: Stats; base: string; cardLang?: CardLang; all?: boolean }
+const { stats, base, cardLang = "nb", all = false } = Astro.props;
+// Links keep the other choices on the page.
+const href = (over: { days?: number; cards?: CardLang; all?: boolean }) => {
+  const q = new URLSearchParams({ days: String(over.days ?? stats.days), cards: over.cards ?? cardLang });
+  if (over.all ?? all) q.set("all", "1");
+  return `${base}?${q}`;
+};
+const cards = insightCards(stats, cardLang);
+const keep = (v: number) => all || v >= SHARE_MIN;
+const n = (v: number) => v.toLocaleString("en-GB");
+const KIND: Record<string, string> = { pass: "Pass", road: "Road", tunnel: "Tunnel" };
+const dayLabel = (d: number) => (d === 1 ? "Today" : `${d} days`);
+const fmtDay = (iso: string) =>
+  new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "Europe/Oslo" });
+type Row = { label: string; note?: string; value: number; extra?: string };
+const lists: { id: string; title: string; sub: string; rows: Row[] }[] = [
+  {
+    id: "items", title: "Most asked about", sub: "Passes, roads and tunnels named in assistants' calls.",
+    rows: stats.items.filter((r) => keep(r.calls)).map((r) => ({ label: r.name, note: KIND[r.kind] ?? r.kind, value: r.calls, extra: `${n(r.visitorDays)} visitor-days` })),
+  },
+  {
+    id: "clients", title: "Calls per app", sub: "By the name the app gives when it connects.",
+    rows: stats.clients.filter((r) => keep(r.calls)).map((r) => ({ label: r.client, value: r.calls, extra: `${n(r.visitorDays)} visitor-days` })),
+  },
+  {
+    id: "days", title: "Visitors per day", sub: "Visitors are counted per day, so they can't be added up across days.",
+    rows: stats.perDay.map((r) => ({ label: fmtDay(r.day), value: r.visitors, extra: `${n(r.calls)} calls` })),
+  },
+  {
+    id: "intents", title: "Why they ask", sub: "The optional intent field. Most assistants leave it out.",
+    rows: stats.intents.filter((r) => keep(r.calls)).map((r) => ({ label: INTENT_LABEL[r.intent] ?? r.intent, value: r.calls })),
+  },
+  {
+    id: "tools", title: "Calls per tool", sub: "",
+    rows: stats.tools.map((r) => ({ label: r.tool, value: r.calls })),
+  },
+];
+---
+<nav class="stats-range cluster" aria-label="Period" style="--gap: var(--space-2)">
+  {DAY_CHOICES.map((d) => (
+    <a href={href({ days: d })} aria-current={d === stats.days ? "page" : undefined}>{dayLabel(d)}</a>
+  ))}
+</nav>
+{!stats.ready ? (
+  <p class="sub">Nothing has been counted yet. Counts are saved a few minutes after each quarter hour.</p>
+) : (
+  <>
+    <dl class="stats-totals">
+      <div><dt>Assistant calls</dt><dd>{n(stats.totals.calls)}</dd></div>
+      <div><dt>Visitor-days</dt><dd>{n(stats.totals.visitorDays)}</dd></div>
+      <div><dt>Apps</dt><dd>{n(stats.totals.clients)}</dd></div>
+      <div><dt>Calls from vegmcp.no</dt><dd>{n(stats.totals.websiteCalls)}</dd></div>
+    </dl>
+    <section class="stats-cards stack" aria-labelledby="st-cards" style="--gap: var(--space-3)">
+      <h2 id="st-cards">Cards to share</h2>
+      <p class="sub">Totals only. Anything under {SHARE_MIN} calls and apps without a name are left out, so no card can point to one person.</p>
+      <nav class="stats-range cluster" aria-label="Card language" style="--gap: var(--space-2)">
+        <a href={href({ cards: "nb" })} aria-current={cardLang === "nb" ? "page" : undefined}>Norsk</a>
+        <a href={href({ cards: "en" })} aria-current={cardLang === "en" ? "page" : undefined}>English</a>
+      </nav>
+      {cards.length === 0 ? <p class="sub">Not enough counts in this period for a card yet.</p> : cards.map((c) => (
+        <figure class="stats-card" data-card={c.id}>
+          <div class="stats-card-pic" set:html={cardSvg(c, "wide", cardLang)} />
+          <template data-format="square" set:html={cardSvg(c, "square", cardLang)}></template>
+          <figcaption class="cluster" style="--gap: var(--space-2)">
+            <button type="button" data-share hidden>Share</button>
+            <button type="button" data-png="wide">Download 16:9</button>
+            <button type="button" data-png="square">Download 1:1</button>
+          </figcaption>
+        </figure>
+      ))}
+    </section>
+    {lists.map((list) => {
+      const max = Math.max(1, ...list.rows.map((r) => r.value));
+      return (
+        <section class="stats-list stack" aria-labelledby={`st-${list.id}`} style="--gap: var(--space-2)">
+          <h2 id={`st-${list.id}`}>{list.title}</h2>
+          {list.sub && <p class="sub">{list.sub}</p>}
+          {list.rows.length === 0 ? <p class="sub">Nothing in this period.</p> : (
+            <ol>
+              {list.rows.map((r) => (
+                <li style={`--share: ${(r.value / max) * 100}%`}>
+                  <span class="stats-name">{r.label}{r.note && <span class="stats-note"> {r.note}</span>}</span>
+                  <span class="stats-value">{n(r.value)}</span>
+                  {r.extra && <span class="stats-extra">{r.extra}</span>}
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
+      );
+    })}
+    <p class="sub">
+      {all ? <a href={href({ all: false })}>Hide counts under {SHARE_MIN}</a> : <a href={href({ all: true })}>Show counts under {SHARE_MIN} too</a>}
+    </p>
+  </>
+)}
+<script>
+  // Turns a card's SVG into a PNG in the browser: download it, or share it straight to an app
+  // where the phone offers that. Nothing leaves the page unless Knut picks where it goes.
+  async function png(svg: SVGSVGElement, name: string): Promise<File> {
+    const w = Number(svg.getAttribute("width"));
+    const h = Number(svg.getAttribute("height"));
+    const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)], { type: "image/svg+xml" }));
+    try {
+      const img = new Image();
+      img.src = url;
+      await img.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      canvas.getContext("2d")!.drawImage(img, 0, 0, w, h);
+      const blob = await new Promise<Blob>((ok, fail) => canvas.toBlob((b) => (b ? ok(b) : fail(new Error("no picture"))), "image/png"));
+      return new File([blob], name, { type: "image/png" });
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+  const svgOf = (fig: Element, format: string) =>
+    (format === "square"
+      ? (fig.querySelector("template") as HTMLTemplateElement).content.querySelector("svg")
+      : fig.querySelector(".stats-card-pic svg")) as SVGSVGElement;
+  for (const fig of document.querySelectorAll<HTMLElement>(".stats-card")) {
+    const name = (format: string) => `vegmcp-${fig.dataset.card}-${format}-${new Date().toISOString().slice(0, 10)}.png`;
+    for (const btn of fig.querySelectorAll<HTMLButtonElement>("[data-png]")) {
+      btn.addEventListener("click", async () => {
+        const file = await png(svgOf(fig, btn.dataset.png!), name(btn.dataset.png!));
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(file);
+        a.download = file.name;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      });
+    }
+    const share = fig.querySelector<HTMLButtonElement>("[data-share]")!;
+    const probe = new File([""], "x.png", { type: "image/png" });
+    if (navigator.canShare?.({ files: [probe] })) {
+      share.hidden = false;
+      share.addEventListener("click", async () => {
+        const file = await png(svgOf(fig, "wide"), name("wide"));
+        await navigator.share({ files: [file] }).catch(() => {});
+      });
+    }
+  }
+</script>

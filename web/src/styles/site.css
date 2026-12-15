@@ -389,3 +389,36 @@ footer p:last-child { margin-bottom: 0; }
 .now-msg .sub { margin: 0 0 var(--space-2); }
 .now-msg > p { text-wrap: pretty; overflow-wrap: anywhere; }
 .day-note { border: 1px solid var(--line); border-radius: 10px; padding: var(--space-3) var(--space-4); background: var(--tint); max-width: 60ch; }
+
+/* The private stats page (pages/stats.astro): one column on phones, the four totals two by two,
+   each list row a name, its number and a bar for its share of the biggest row. */
+.stats-page main { padding-block: var(--space-6) var(--space-7); }
+.stats-page main > * { width: 100%; max-width: 760px; }
+.stats-page h1 { font-size: clamp(32px, 7vw, 48px); }
+.stats-page h2 { font-size: 22px; margin: 0; }
+.stats-page .sub { margin: 0; }
+.stats-range a { display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 var(--space-4); border: 1px solid var(--line); border-radius: 99px; font-weight: 600; text-decoration: none; }
+.stats-range a[aria-current=page] { background: var(--sign); color: var(--sign-ink); border-color: var(--sign); }
+.stats-totals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); margin: 0; }
+.stats-totals div { background: var(--tint); border: 1px solid var(--line); border-radius: 12px; padding: var(--space-3) var(--space-4); }
+.stats-totals dt { color: var(--muted); font-size: var(--text-sm); text-wrap: pretty; }
+.stats-totals dd { margin: 0; font-size: 28px; font-weight: 800; font-variant-numeric: tabular-nums; }
+@media (min-width: 640px) { .stats-totals { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.stats-list ol { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.stats-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-3); align-items: baseline; padding: var(--space-2) var(--space-3);
+  border-radius: 8px; background: linear-gradient(to right, color-mix(in srgb, var(--sign) 16%, transparent) var(--share), var(--tint) var(--share)); }
+.stats-name { font-weight: 600; overflow-wrap: anywhere; text-wrap: pretty; }
+.stats-note { color: var(--muted); font-weight: 400; font-size: var(--text-sm); }
+.stats-value { font-weight: 800; font-variant-numeric: tabular-nums; }
+.stats-extra { grid-column: 1 / -1; color: var(--muted); font-size: var(--text-sm); }
+.stats-page .stats-form { display: grid; gap: var(--space-3); max-width: 420px; }
+.stats-form label { font-weight: 600; }
+.stats-form input { min-height: var(--tap); font: inherit; padding: 0 var(--space-3); border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); width: 100%; }
+.stats-form button, .stats-out button { min-height: var(--tap); font: inherit; font-weight: 700; padding: 0 var(--space-5); border: 0; border-radius: 10px; background: var(--sign); color: var(--sign-ink); cursor: pointer; justify-self: start; }
+.stats-out button { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+.stats-error { color: var(--pole); font-weight: 600; margin: 0; }
+/* Share cards: the picture scales to the column, the buttons wrap under it. */
+.stats-card { margin: 0; display: grid; gap: var(--space-2); }
+.stats-card-pic svg { display: block; width: 100%; height: auto; border-radius: 12px; }
+.stats-card button { min-height: var(--tap); font: inherit; font-weight: 600; padding: 0 var(--space-4); border: 1px solid var(--line); border-radius: 99px; background: var(--bg); color: var(--ink); cursor: pointer; }
+.stats-card button[data-share] { background: var(--sign); color: var(--sign-ink); border-color: var(--sign); }

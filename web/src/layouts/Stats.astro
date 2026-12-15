@@ -1,0 +1,29 @@
+---
+// The shell of the private stats pages (pages/stats.astro and its layout check, pages/dev/stats.astro):
+// no site header, no install links, nothing to share, never indexed.
+import "../styles/site.css";
+interface Props { title: string }
+const { title } = Astro.props;
+---
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="referrer" content="no-referrer" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>{title}</title>
+  </head>
+  <body class="stats-page">
+    <header class="hero">
+      <div class="wrap">
+        <div class="top">
+          <a class="brand" href="/"><img src="/favicon.svg" width="30" height="30" alt="" /> vegmcp <span class="pill">Stats</span></a>
+        </div>
+      </div>
+    </header>
+    <main class="wrap stack" style="--gap: var(--space-5)">
+      <slot />
+    </main>
+  </body>
+</html>
