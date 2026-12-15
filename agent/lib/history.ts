@@ -207,7 +207,7 @@ export async function runHistory(signal?: AbortSignal): Promise<RecordResult | n
   // so trying once more on a fresh connection is safe.
   return withRetry(async () => {
     // One connection, so the transaction's statements share it. prepare: false suits Neon's pooled address.
-    const sql = postgres(url, { max: 1, prepare: false, idle_timeout: 5, connect_timeout: 10 });
+    const sql = postgres(url, { max: 1, prepare: false, idle_timeout: 5, connect_timeout: 10, onnotice: () => {} });
     try {
       const db: Db = { query: (text, params) => sql.unsafe(text, (params ?? []) as never[]) as never };
       return await recordHistory(db, now, at);

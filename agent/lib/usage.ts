@@ -203,6 +203,7 @@ export class UsageBuffer {
   lastWrite = 0;
   writing: Promise<unknown> | null = null;
   dropped = 0;
+  schemaDone = false;
   static MAX_KEYS = 5000;
 
   constructor(private now: () => Date = () => new Date()) {}
@@ -266,10 +267,14 @@ export class UsageBuffer {
     const oldest = this.oldest;
     this.oldest = 0;
     try {
-      for (const stmt of USAGE_SCHEMA.split(/;\s*\n/).map((x) => x.trim()).filter(Boolean)) await db.query(stmt);
+      // The tables only need making once per instance.
+      if (!this.schemaDone) {
+        for (const stmt of USAGE_SCHEMA.split(/;\s*\n/).map((x) => x.trim()).filter(Boolean)) await db.query(stmt);
+        this.schemaDone = true;
+      }
       await db.query("begin");
       const today = osloDay(this.now());
-      const days = new Set([...sessions.map((s) => s.day), ...calls.map(([k]) => JSON.parse(k)[0] as string)]);
+      const days = [...new Set([...sessions.map((s) => s.day), ...calls.map(([k]) => JSON.parse(k)[0] as string)])].sort();
       const salts = new Map<string, string>();
       for (const day of days) {
         await db.query("insert into usage_salts (day, salt) values ($1, $2) on conflict (day) do nothing", [day, randomBytes(32).toString("hex")]);
@@ -279,17 +284,36 @@ export class UsageBuffer {
       // Keep today's and yesterday's salt, so counts written just after midnight still match; older ones go.
       await db.query("delete from usage_salts where day < ($1::date - 1)", [today]);
       const visitor = (day: string, inner: string) => (inner === "website" ? "website" : createHash("sha256").update(`${salts.get(day)}|${inner}`).digest("hex").slice(0, 16));
-      for (const s of sessions) {
-        await db.query("insert into usage_sessions (day, visitor, client, client_version) values ($1, $2, $3, $4) on conflict do nothing", [s.day, visitor(s.day, s.inner), s.client, s.version]);
+      // One statement per table, rows in key order: every instance then takes row locks in the same
+      // order, so instances writing at the same minute wait for each other instead of deadlocking.
+      const sessionRows = new Map<string, { day: string; visitor: string; client: string; client_version: string }>();
+      for (const x of sessions) {
+        const row = { day: x.day, visitor: visitor(x.day, x.inner), client: x.client, client_version: x.version };
+        sessionRows.set(JSON.stringify(Object.values(row)), row);
       }
+      const callRows = new Map<string, { day: string; source: string; visitor: string; client: string; tool: string; intent: string; item_kind: string; item: string; calls: number }>();
       for (const [key, n] of calls) {
         const [day, source, inner, client, tool, intent, kind, item] = JSON.parse(key) as string[];
-        await db.query(
-          `insert into usage_calls (day, source, visitor, client, tool, intent, item_kind, item, calls) values ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-           on conflict (day, source, visitor, client, tool, intent, item_kind, item) do update set calls = usage_calls.calls + excluded.calls`,
-          [day, source, visitor(day!, inner!), client, tool, intent, kind, item, n],
-        );
+        const row = { day: day!, source: source!, visitor: visitor(day!, inner!), client: client!, tool: tool!, intent: intent!, item_kind: kind!, item: item!, calls: 0 };
+        const k = JSON.stringify(Object.values(row));
+        callRows.set(k, { ...row, calls: (callRows.get(k)?.calls ?? 0) + n });
       }
+      const sorted = <T>(m: Map<string, T>) => [...m].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([, v]) => v);
+      if (sessionRows.size)
+        await db.query(
+          `insert into usage_sessions (day, visitor, client, client_version)
+           select day, visitor, client, client_version from jsonb_to_recordset($1::jsonb) as r(day date, visitor text, client text, client_version text)
+           on conflict do nothing`,
+          [JSON.stringify(sorted(sessionRows))],
+        );
+      if (callRows.size)
+        await db.query(
+          `insert into usage_calls (day, source, visitor, client, tool, intent, item_kind, item, calls)
+           select day, source, visitor, client, tool, intent, item_kind, item, calls
+           from jsonb_to_recordset($1::jsonb) as r(day date, source text, visitor text, client text, tool text, intent text, item_kind text, item text, calls int)
+           on conflict (day, source, visitor, client, tool, intent, item_kind, item) do update set calls = usage_calls.calls + excluded.calls`,
+          [JSON.stringify(sorted(callRows))],
+        );
       await db.query("commit");
       this.lastWrite = this.now().getTime();
       // Forget which client each caller named once its day is over.
@@ -318,7 +342,15 @@ export function writeUsageIfDue(waitUntil?: (task: Promise<unknown>) => void, fo
   const task = (async () => {
     const { withHistoryDb } = await import("./events-endpoint");
     const { withRetry } = await import("./history");
-    const r = await withRetry(() => withHistoryDb((db) => buffer.write(db)));
+    // Many instances reach the write window at the same minute: spread them out over 20 seconds,
+    // and try once more after a deadlock or a lost connection.
+    if (!force) await new Promise((r) => setTimeout(r, Math.random() * 20_000));
+    const once = () => withRetry(() => withHistoryDb((db) => buffer.write(db)));
+    const r = await once().catch(async (e) => {
+      if ((e as { code?: string })?.code !== "40P01") throw e;
+      await new Promise((r) => setTimeout(r, 1000 + Math.random() * 4000));
+      return once();
+    });
     console.log(`usage: wrote ${r.calls} call counts and ${r.sessions} clients${buffer.dropped ? `, ${buffer.dropped} dropped for space` : ""}`);
     buffer.dropped = 0;
   })()

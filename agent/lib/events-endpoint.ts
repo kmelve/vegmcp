@@ -27,7 +27,8 @@ type WithDb = <T>(fn: (db: Db) => Promise<T>) => Promise<T>;
 /** A short-lived connection to the history log in DATABASE_URL. */
 export const withHistoryDb: WithDb = async (fn) => {
   const { default: postgres } = await import("postgres");
-  const sql = postgres(process.env.DATABASE_URL!, { max: 1, prepare: false, idle_timeout: 5, connect_timeout: 10 });
+  // onnotice: "create table if not exists" and the like log a NOTICE that only fills the logs.
+  const sql = postgres(process.env.DATABASE_URL!, { max: 1, prepare: false, idle_timeout: 5, connect_timeout: 10, onnotice: () => {} });
   try {
     return await fn({ query: (text, params) => sql.unsafe(text, (params ?? []) as never[]) as never });
   } finally {
