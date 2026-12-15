@@ -94,6 +94,28 @@ export function datexUnavailableNote(reason: string, lastGood: number | undefine
 }
 const feedOk = (snap: Snapshot) => !!snap.passFeed && "fetchedAt" in snap.passFeed;
 
+/** "07:52 Norwegian time (14 minutes old)" */
+function readAt(at: number, now: number): string {
+  const minutes = Math.max(1, Math.round((now - at) / 60_000));
+  return `${fmtOsloTime(new Date(at).toISOString())} Norwegian time (${minutes} ${minutes === 1 ? "minute" : "minutes"} old)`;
+}
+
+/**
+ * What pass status rests on when DATEX's mountain pass feed fails, with how old each read is,
+ * for the assistant to pass on.
+ */
+export function passFeedUnavailableNote(f: { error: string; lastGoodAt?: number; pilotAt?: number }, now = Date.now()): string {
+  const failed = `Statens vegvesen's mountain pass feed (DATEX) ${datexFailure(f.error)} just now.`;
+  const reads = [
+    ...(f.lastGoodAt !== undefined ? [`the last feed read, at ${readAt(f.lastGoodAt, now)}`] : []),
+    ...(f.pilotAt !== undefined ? [`vegvesen.no's pass list, read at ${readAt(f.pilotAt, now)}`] : []),
+  ];
+  const from = reads.length ? ` Pass status comes from ${reads.join(", and ")}.` : "";
+  const rule =
+    " Where those reads disagree, or a DATEX closure message for the pass is in force now, we show the pass as closed. A pass may have opened or closed since; check https://www.vegvesen.no/trafikk/ or call 175 before driving.";
+  return `${failed}${from}${rule}`;
+}
+
 function pilotNote(snap: Snapshot): string | undefined {
   if (!snap.web) return undefined;
   if (snap.passFeed && "fetchedAt" in snap.passFeed) {
@@ -121,7 +143,11 @@ const meta = (snap: Snapshot) => ({
   ...(pilotNote(snap) ? { pilot: pilotNote(snap) } : {}),
   ...(snap.passFeed && "fetchedAt" in snap.passFeed ? { passesFetchedAt: new Date(snap.passFeed.fetchedAt).toISOString() } : {}),
   ...(snap.passFeed && "error" in snap.passFeed
-    ? { passFeedUnavailable: "DATEX's mountain pass feed could not be read just now, so pass status comes from vegvesen.no's pass list.", passFeedReason: snap.passFeed.error }
+    ? {
+        ...(snap.passFeed.lastGoodAt !== undefined ? { passesFetchedAt: new Date(snap.passFeed.lastGoodAt).toISOString(), passesFromLastGoodCopy: true } : {}),
+        passFeedUnavailable: passFeedUnavailableNote(snap.passFeed),
+        passFeedReason: snap.passFeed.error,
+      }
     : {}),
   ...(snap.datex && "fetchedAt" in snap.datex ? { messagesFetchedAt: new Date(snap.datex.fetchedAt).toISOString() } : {}),
   ...(snap.datex && "error" in snap.datex

@@ -289,3 +289,118 @@ test("keeps no last good copy without Blob, or when DATEX failed", async () => {
     process.env = env;
   }
 });
+
+const wp = (id: string, status: string, extra: Record<string, unknown> = {}) =>
+  ({ id, name: id, road: "Rv77", roadId: "Rv77", status, notes: [], effect: null, url: "", ...extra }) as any;
+const effectOf = (p: any) => (p.status.startsWith("Stengt") ? "closed" : null);
+const withEffect = (p: any) => ({ ...p, effect: effectOf(p) });
+
+test("when the pass feed fails, closed wins between the older reads", () => {
+  const at = new Date("2026-12-14T21:05:00Z"); // 22:05 Oslo
+  const copy = [withEffect(wp("a", "Åpen", { source: "datex" })), withEffect(wp("b", "Stengt", { source: "datex" })), withEffect(wp("c", "Åpen", { source: "datex" }))];
+  const pilot = [withEffect(wp("a", "Stengt")), withEffect(wp("b", "Åpen")), withEffect(wp("c", "Åpen")), withEffect(wp("d", "Åpen"))];
+  const by = Object.fromEntries(datex.mergeFallbackPasses(copy, pilot, [], at).map((p) => [p.id, p]));
+  assert.equal(by.a.status, "Stengt", "the site says closed: closed wins");
+  assert.equal(by.a.closedBy, "other_read");
+  assert.equal(by.b.status, "Stengt", "the feed copy says closed: it stays closed");
+  assert.equal(by.c.status, "Åpen");
+  assert.equal(by.d.status, "Åpen", "a pass only the pilot lists is kept");
+});
+
+test("when the pass feed fails, a DATEX closure message in force now closes a pass an older read shows open", () => {
+  const msg = {
+    id: "u1",
+    recordType: "MaintenanceWorks",
+    effect: "closed",
+    roads: ["Rv77"],
+    locationText: "Umbukta",
+    text: "Vegarbeid, vegen er stengt, gyldig mellom 22:00 og 06:00 hver dag.",
+    periods: [{ times: [{ from: { minutes: 1320, offsetMinutes: null }, to: { minutes: 360, offsetMinutes: null } }] }],
+    points: [],
+  } as any;
+  const umbukta = withEffect(wp("umbukta", "Åpen", { name: "Umbukta" }));
+  const [late] = datex.mergeFallbackPasses([], [umbukta], [msg], new Date("2026-12-14T21:05:00Z"));
+  assert.equal(late.status, "Stengt");
+  assert.equal(late.effect, "closed");
+  assert.equal(late.closedBy, "message");
+  assert.equal(late.notes[0], msg.text, "Vegvesen's text, as written");
+  const [noon] = datex.mergeFallbackPasses([], [umbukta], [msg], new Date("2026-12-15T11:00:00Z"));
+  assert.equal(noon.status, "Åpen", "outside the hours the message doesn't close it");
+  // A closure elsewhere on the same road, far from the pass, doesn't close it.
+  const far = { ...msg, locationText: "Mo i Rana", text: "Stengt.", points: [{ lat: 66.3, lon: 14.1 }] };
+  const [kept] = datex.mergeFallbackPasses([], [{ ...umbukta, lat: 66.1, lon: 15.7 }], [far], new Date("2026-12-14T21:05:00Z"));
+  assert.equal(kept.status, "Åpen");
+});
+
+test("when the pass feed times out, answers from its last good read and says how old it is", async (t) => {
+  const env = { ...process.env };
+  t.after(() => {
+    process.env = env;
+    datex.resetCache();
+  });
+  process.env.DATEX_USERNAME = "test-user";
+  process.env.DATEX_PASSWORD = "test-password";
+  process.env.VEGMCP_PASS_SOURCE = "datex";
+  delete process.env.BLOB_READ_WRITE_TOKEN;
+  delete process.env.VEGMCP_SOURCE;
+  delete process.env.VEGMCP_DEMO;
+  datex.resetCache();
+  let down = false;
+  t.mock.method(globalThis, "fetch", async (url: string) => {
+    if (down && /GetMountainPassData/.test(url)) throw new DOMException("The operation was aborted due to timeout", "TimeoutError");
+    const body = /GetMountainPassData/.test(url) ? DATA : /GetMountainPassLocations/.test(url) ? LOCATIONS : SITUATIONS;
+    return new Response(body, { status: 200, headers: { "content-type": "application/xml" } });
+  });
+  const good = await datex.getMessages();
+  const goodAt = good.fetchedAt;
+  datex.ageCacheForTests(12 * 60_000);
+  down = true;
+  const snap = await datex.getMessages();
+  assert.ok(snap.passFeed && "error" in snap.passFeed);
+  assert.equal((snap.passFeed as any).lastGoodAt, goodAt - 12 * 60_000);
+  assert.ok(snap.web!.passes.some((p) => p.source === "datex"), "passes from the last good feed read, not none");
+  const r: any = await q.passStatus({});
+  assert.equal(r.passesFromLastGoodCopy, true);
+  assert.match(r.passFeedUnavailable, /didn't answer in time/);
+  assert.match(r.passFeedUnavailable, /last feed read, at .+ Norwegian time \(12 minutes old\)/);
+  assert.match(r.passFeedUnavailable, /we show the pass as closed/);
+  // Past half an hour the copy is too old, and with no pilot there is nothing to answer from.
+  datex.ageCacheForTests(40 * 60_000);
+  await assert.rejects(datex.getMessages());
+});
+
+test("a read the server paused in the middle of is left behind, so the next request reads afresh", async (t) => {
+  const env = { ...process.env };
+  t.after(() => {
+    process.env = env;
+    datex.resetCache();
+  });
+  process.env.DATEX_USERNAME = "test-user";
+  process.env.DATEX_PASSWORD = "test-password";
+  process.env.VEGMCP_PASS_SOURCE = "datex";
+  delete process.env.BLOB_READ_WRITE_TOKEN;
+  delete process.env.VEGMCP_SOURCE;
+  delete process.env.VEGMCP_DEMO;
+  datex.resetCache();
+  t.mock.timers.enable({ apis: ["Date"], now: NOW });
+  let hang = true;
+  t.mock.method(globalThis, "fetch", async (url: string) => {
+    if (hang) return new Promise<Response>(() => {});
+    const body = /GetMountainPassData/.test(url) ? DATA : /GetMountainPassLocations/.test(url) ? LOCATIONS : SITUATIONS;
+    return new Response(body, { status: 200, headers: { "content-type": "application/xml" } });
+  });
+  void datex.getMessages();
+  await new Promise((r) => setImmediate(r));
+  // The instance sleeps for a minute with that read hanging; then a request wakes it.
+  t.mock.timers.tick(60_000);
+  hang = false;
+  const snap = await datex.getMessages();
+  assert.ok(snap.passFeed && "fetchedAt" in snap.passFeed, "a fresh read, not the hung one");
+});
+
+test("the pass feed note names each read and its age", () => {
+  const now = Date.parse("2026-12-15T07:20:00Z");
+  const n = q.passFeedUnavailableNote({ error: "TimeoutError: x", lastGoodAt: now - 9 * 60_000, pilotAt: now - 27 * 60_000 }, now);
+  assert.match(n, /last feed read, at .*08:11 Norwegian time \(9 minutes old\), and vegvesen\.no.s pass list, read at .*07:53 Norwegian time \(27 minutes old\)/);
+  assert.match(q.passFeedUnavailableNote({ error: "HTTP 503", pilotAt: now - 60_000 }, now), /\(1 minute old\)/);
+});

@@ -33,6 +33,7 @@
     "@sentry/node": "11.26.0",
     "@vercel/blob": "^2.9.0",
     "@vercel/connect": "2.9.2",
+    "@vercel/functions": "^4.0.1",
     "ai": "^7.0.172",
     "eve": "^1.10.0",
     "fast-xml-parser": "^5.12.1",
