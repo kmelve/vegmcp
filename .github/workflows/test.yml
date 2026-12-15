@@ -18,6 +18,9 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # test/hosts.test.ts runs Astro's own request and origin check, so the site's packages are needed too.
+      - run: npm ci
+        working-directory: web
       - run: npm test
         env:
           VEGMCP_DEMO: "1"

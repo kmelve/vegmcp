@@ -1,5 +1,6 @@
 import { defineConfig } from "astro/config";
 import vercel from "@astrojs/vercel";
+import { ALLOWED_DOMAINS } from "./hosts.mjs";
 
 // vegmcp.no is the production domain. SITE_URL overrides it, for example
 // for a preview deploy that should point install links at itself.
@@ -8,6 +9,9 @@ import vercel from "@astrojs/vercel";
 export default defineConfig({
   site: process.env.SITE_URL ?? "https://vegmcp.no",
   adapter: vercel(),
+  // Which Host and X-Forwarded-Host values Astro may trust (hosts.mjs). Without them every
+  // request looked like http://localhost and Astro refused form posts as cross-site.
+  security: { allowedDomains: ALLOWED_DOMAINS },
   i18n: {
     defaultLocale: "nb",
     locales: ["nb", "en"],
