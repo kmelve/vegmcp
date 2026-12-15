@@ -26,7 +26,8 @@ import { passClimb } from "../content/climb";
 import Translated from "../components/Translated.astro";
 import { LANGS, LOCALE, PAGE_PATH } from "../content/langs";
 import "../styles/site.css";
-interface Props { lang: Lang; kind: Kind; slug?: string }
+// A pass or tunnel page passes the item it already read (pages/*/[slug].astro), so it is read once.
+interface Props { lang: Lang; kind: Kind; slug?: string; found?: Awaited<ReturnType<typeof getItem>> }
 const { lang, kind, slug } = Astro.props;
 const t = copy[lang];
 const r = roadCopy[lang];
@@ -34,9 +35,8 @@ const home = PAGE_PATH[lang].home;
 const stateOf = (s: string) => (s in t.board.states ? s : "unknown");
 const label = (s: string) => t.board.states[stateOf(s)];
 
-const found = slug ? await getItem(kind, slug) : null;
+const found = slug ? (Astro.props.found ?? (await getItem(kind, slug))) : null;
 const list = slug ? [] : await listItems(kind);
-if (slug && !found) return new Response(null, { status: 404 });
 Astro.response.headers.set("Cache-Control", "public, s-maxage=300, stale-while-revalidate=600");
 
 const item = found?.item;

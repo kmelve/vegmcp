@@ -1,6 +1,10 @@
 ---
+// An unknown slug shows the 404 page (pages/404.astro) with a 404 status.
 import Road from "../../../layouts/Road.astro";
+import { getItem } from "../../../lib/roads";
 export const prerender = false;
 const { slug } = Astro.params;
+const found = slug ? await getItem("pass", slug) : null;
+if (!found) return Astro.rewrite("/404");
 ---
-<Road lang="lt" kind="pass" slug={slug} />
+<Road lang="lt" kind="pass" slug={slug} found={found} />

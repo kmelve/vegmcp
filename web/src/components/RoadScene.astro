@@ -23,8 +23,10 @@ import { laneOf } from "../lib/scene-layers";
 import { SPAN, TILES, tiledLine, tileTransform, viewBoxFor, W } from "../lib/scene-wide";
 import { along, alongCanvas, angleAt, between, CANVAS_LENGTH, CANVAS_ROAD, postsBetween, ROAD_LENGTH, roadY, trip } from "../lib/scene-road";
 import { CAR_COLOURS as cars, CAR_WHEEL, COUPLING, KINGPIN, LORRY_WHEEL, SCALE, trailerColour, wheelAngles, wheelTurn } from "../lib/vehicles";
-interface Props { scene: Scene; kind: "pass" | "tunnel" }
-const { scene: s, kind } = Astro.props;
+// lost draws the 404 page: a road that ends at a lowered barrier with a "404" sign, where one car
+// drives up, waits, and backs out again.
+interface Props { scene: Scene; kind: "pass" | "tunnel"; lost?: boolean }
+const { scene: s, kind, lost = false } = Astro.props;
 
 // The far range's ridge line. The far hills are drawn see-through for haze, so the sky
 // (sun, moon, stars, clouds, lightning) is clipped to the area above this line: otherwise the
@@ -187,6 +189,24 @@ const widePlan = (): Plan => {
 // Their wheels roll while they drive and stand still while they wait (lib/vehicles.ts, wheelAngles).
 const periodic = (s.traffic === "periodic" ? [{ fit: "narrow", path: "#rs-canvas-road", length: CANVAS_LENGTH, ...narrowPlan() }, { fit: "wide", path: "#rs-road", length: ROAD_LENGTH, ...widePlan() }] : [])
   .map((p) => ({ ...p, cars: p.cars.map((c) => ({ ...c, roll: { dur: p.cycle, keyTimes: c.keyTimes, angles: wheelAngles(c.keyPoints, p.length, CAR_WHEEL) } })) }));
+// The 404 page's car: it drives up to the barrier, stops, and backs out the way it came, in the
+// same two versions as the periodic traffic (narrow below 1300 px, wide from there).
+const SIGN_X = 560;
+const lostStop = barrierX - 34;
+const lostPlans = (lost ? [
+  (() => {
+    const p = r3(alongCanvas(lostStop));
+    return { fit: "narrow", path: "#rs-canvas-road", length: CANVAS_LENGTH, cycle: 14, keyPoints: `0;0;${p};${p};0;0`, keyTimes: "0;0.04;0.34;0.58;0.92;1" };
+  })(),
+  (() => {
+    const from = -W - 80, IN = 190, BACK = 120;
+    const arrive = 1 + between(from, lostStop) / IN, wait = arrive + 3, back = wait + between(from, lostStop) / BACK;
+    const cycle = Math.ceil(back + 1);
+    const f = (t: number) => r3(t / cycle);
+    const [p0, p] = [r3(along(from)), r3(along(lostStop))];
+    return { fit: "wide", path: "#rs-road", length: ROAD_LENGTH, cycle, keyPoints: `${p0};${p0};${p};${p};${p0};${p0}`, keyTimes: `0;${f(1)};${f(arrive)};${f(wait)};${f(back)};1` };
+  })(),
+] : []).map((p) => ({ ...p, roll: { dur: p.cycle, keyTimes: p.keyTimes, angles: wheelAngles(p.keyPoints, p.length, CAR_WHEEL) } }));
 const lit = s.light !== "day"; // headlights and reflectors
 
 let seed = 11;
@@ -302,7 +322,7 @@ const nearPoles = postXs.map((x) => ({ x, y: roadY(x) + 25, h: 22 }));
   {TILES.map((k) => <use href="#rs-nearland" transform={tileTransform(k)} />)}
   {/* The road across the whole strip (components/RoadStrip.astro): snow banks, the road, its middle line. */}
   <RoadStrip id="rs-road" bank={bank} bankIn={bankIn} buried={s.roadBuried}>
-    {periodic.length > 0 && <path id="rs-canvas-road" d={CANVAS_ROAD} fill="none" stroke="none" />}
+    {(periodic.length > 0 || lostPlans.length > 0) && <path id="rs-canvas-road" d={CANVAS_ROAD} fill="none" stroke="none" />}
   </RoadStrip>
   {/* From back to front, in the order lib/scene-layers.ts names: what stands on the far side of the
       road, the far lane, the near lane, the lay-by, the near side, and the ground in front. Every
@@ -323,6 +343,13 @@ const nearPoles = postXs.map((x) => ({ x, y: roadY(x) + 25, h: 22 }));
       </g>
     )}
     <SnowPoles poles={farPoles} lit={lit} />
+    {lost && (
+      <g data-sign="404" transform={`translate(${SIGN_X} ${roadY(SIGN_X) - 18})`}>
+        <rect x="-1.5" y="-14" width="3" height="28" fill="#868e96" />
+        <rect x="-22" y="-38" width="44" height="26" rx="3" fill="#0057a8" stroke="#ffffff" stroke-width="2" />
+        <text x="0" y="-19" text-anchor="middle" font-family="Overpass, system-ui, sans-serif" font-weight="800" font-size="17" fill="#ffffff">404</text>
+      </g>
+    )}
     {s.warning && (
       <g transform={`translate(${warnX} ${roadY(warnX) - 18})`}>
         <rect x="-1.5" y="-6" width="3" height="20" fill="#868e96" />
@@ -364,6 +391,14 @@ const nearPoles = postXs.map((x) => ({ x, y: roadY(x) + 25, h: 22 }));
         </g>
       ))}
     </g>
+    {lostPlans.map((p) => (
+      <g class={`traffic lost fit-${p.fit}`}>
+        <g data-vehicle="car" data-lane="near">
+          <g transform={`translate(0 5) scale(${SCALE})`}><Vehicle kind="car" fill={cars[2]} lit={lit} brake roll={p.roll} /></g>
+          <animateMotion dur={`${p.cycle}s`} repeatCount="indefinite" rotate="auto" calcMode="linear" keyPoints={p.keyPoints} keyTimes={p.keyTimes}><mpath href={p.path} /></animateMotion>
+        </g>
+      </g>
+    ))}
     {periodic.map((p) => (
       <g class={`traffic periodic fit-${p.fit}`}>
         {p.cars.map((c) => (

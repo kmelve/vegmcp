@@ -1,0 +1,120 @@
+---
+// The page for any address that matches nothing, and for a pass or tunnel that doesn't exist
+// (pages/*/[slug].astro rewrite those to this page). The road
+// ends at a lowered barrier by a "404" sign, where a car drives up and backs out again
+// (RoadScene's lost scene). Below it: a button that sorts the mountain passes by distance from
+// where the visitor is, using the same picker and script as the pass list (scripts/near.ts), so
+// the position is asked for only on the tap, rounded, and kept in this browser. Without a
+// position the list shows a selection. The language comes from the address's prefix.
+export const prerender = false;
+import { copy, REPO_URL, AUTHOR } from "../content/copy";
+import { roadCopy } from "../content/roads";
+import { notFound, langOfPath } from "../content/notfound";
+import { PAGE_PATH } from "../content/langs";
+import { PRIVACY_PATH, privacy } from "../content/privacy";
+import { TERMS_PATH, terms } from "../content/terms";
+import { heroClass, OSLO, sceneFor } from "../lib/scene";
+import { sunElevation } from "../lib/sun";
+import { roadClass } from "../lib/board";
+import { listItems, ROAD_PATH } from "../lib/roads";
+import { orderForLost } from "../lib/notfound";
+import RoadScene from "../components/RoadScene.astro";
+import AreaPicker from "../components/AreaPicker.astro";
+import SiteHeader from "../components/SiteHeader.astro";
+import Translated from "../components/Translated.astro";
+import "../styles/site.css";
+
+// The address the visitor asked for, before a slug page rewrote it to this page.
+const lang = langOfPath(Astro.originPathname || Astro.url.pathname);
+const t = copy[lang];
+const r = roadCopy[lang];
+const n = notFound[lang];
+const home = PAGE_PATH[lang].home;
+const stateOf = (s: string) => (s in t.board.states ? s : "unknown");
+Astro.response.status = 404;
+Astro.response.headers.set("Cache-Control", "public, s-maxage=300, stale-while-revalidate=600");
+
+const passes = orderForLost(await listItems("pass"));
+const month = Number(new Date().toLocaleString("en-GB", { month: "numeric", timeZone: "Europe/Oslo" }));
+// A closed pass under a clear sky over Oslo, with no queue: only the car that backs out.
+const base = sceneFor("pass", "closed", null, month, sunElevation(OSLO.lat, OSLO.lon, new Date()));
+const scene = { ...base, traffic: "none" as const, truck: "none" as const, chains: false };
+// Every language's 404 is the same page; the language menu leads to each one's front page.
+const alternates = Object.fromEntries(Object.entries(PAGE_PATH).map(([l, p]) => [l, p.home]));
+---
+<!doctype html>
+<html lang={t.lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0057a8" />
+    <meta name="robots" content="noindex" />
+    <title>{n.title} · vegmcp</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet" />
+    <script is:inline>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+    <script is:inline defer src="/_vercel/insights/script.js"></script>
+  </head>
+  <body>
+    <header id="top" class={heroClass(scene)}>
+      <div class="wrap">
+        <SiteHeader lang={lang} alternates={alternates} />
+        <div class="intro about-intro road-intro">
+          <h1>{n.h1}</h1>
+          <p class="lead">{n.lead}</p>
+        </div>
+      </div>
+      <RoadScene scene={scene} kind="pass" lost />
+    </header>
+    <main class="wrap prose road-body lost-body">
+      <Translated lang={lang} original={PAGE_PATH.nb.home} />
+      {passes.length > 0 && (
+        <section aria-labelledby="find-h">
+          <h2 id="find-h">{n.findH}</h2>
+          <p>{n.findLead}</p>
+          <p><button type="button" class="btn back" data-use-location>{n.useLocation}</button></p>
+          <p class="sub">{n.locationNote} <span data-lost-sample>{n.sample}</span></p>
+          <AreaPicker lang={lang} kind="pass" />
+          <ul class="board lost-list" data-near-list="pass" data-star-label={r.near.star}>
+            {passes.map((i) => (
+              <li data-lat={i.lat ?? undefined} data-lon={i.lon ?? undefined}>
+                <button type="button" class="star" aria-pressed="false" aria-label={r.near.star.replace("{name}", i.name)}><span aria-hidden="true">☆</span></button>
+                <span><a class="name" href={`${ROAD_PATH[lang].pass}${i.slug}`}>{i.name}</a><span class={roadClass("road", i.road)}>{i.road}</span></span>
+                <span class={`state s-${stateOf(i.state)}`}>{t.board.states[stateOf(i.state)]}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <ul class="board-more lost-links">
+        <li><a href={ROAD_PATH[lang].pass}>{n.allPasses}</a></li>
+        <li><a href={ROAD_PATH[lang].tunnel}>{n.allTunnels}</a></li>
+        <li><a href={`${home}#install`}>{n.install}</a></li>
+      </ul>
+      <p><a class="btn back" href={home}>{n.home}</a></p>
+    </main>
+    <footer>
+      <div class="wrap">
+        <p><strong>{t.creditH}.</strong> {r.credit}</p>
+        <p>{t.built} <a href={REPO_URL}>{t.source}</a> · <a href={PRIVACY_PATH[lang]}>{privacy[lang].h1}</a> · <a href={TERMS_PATH[lang]}>{terms[lang].h1}</a></p>
+        <p>{t.madeBy} {AUTHOR.name} · <a href={AUTHOR.x} rel="me">X</a> · <a href={AUTHOR.linkedin} rel="me">LinkedIn</a></p>
+      </div>
+    </footer>
+    <script>
+      import "../scripts/near";
+      import { HERE } from "../lib/near";
+      // The big button picks "Where I am now" in the picker, which asks the browser for the position.
+      for (const b of document.querySelectorAll<HTMLButtonElement>("[data-use-location]")) {
+        b.addEventListener("click", () => {
+          const select = b.closest("section")?.querySelector<HTMLSelectElement>("[data-area] select");
+          if (!select) return;
+          select.value = HERE;
+          select.dispatchEvent(new Event("change"));
+        });
+      }
+    </script>
+  </body>
+</html>
