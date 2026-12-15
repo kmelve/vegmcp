@@ -35,7 +35,7 @@ if (decision.kind === "refuse") return new Response("Not found", { status: 404, 
 const cookieOpts = { path: BASE, httpOnly: true, secure: true, sameSite: "strict" as const };
 if (decision.kind === "signed-in") {
   Astro.cookies.set(STATS_COOKIE, decision.token, { ...cookieOpts, maxAge: COOKIE_DAYS * 86400 });
-  return Astro.redirect(`${BASE}?days=${days}`, 303);
+  return Astro.redirect(`${BASE}${Astro.url.search}`, 303);
 }
 if (decision.kind === "signed-out") {
   Astro.cookies.delete(STATS_COOKIE, cookieOpts);
@@ -64,7 +64,7 @@ if (decision.kind === "show") {
 <Stats title="vegmcp stats">
   <h1>vegmcp stats</h1>
   {decision.kind === "form" ? (
-    <form class="stats-form" method="post" action={`${BASE}?days=${days}`}>
+    <form class="stats-form" method="post" action={`${BASE}${Astro.url.search}`}>
       <label for="stats-password">Password</label>
       <input id="stats-password" name="password" type="password" autocomplete="current-password" required />
       {decision.error === "wrong" && <p class="stats-error" role="alert">That password didn't match.</p>}
@@ -74,7 +74,7 @@ if (decision.kind === "show") {
   ) : failed || !stats ? (
     <p class="sub">The counts couldn't be read just now. Try again in a minute.</p>
   ) : (
-    <StatsView stats={stats} base={BASE} />
+    <StatsView stats={stats} base={BASE} cardLang={Astro.url.searchParams.get("cards") === "en" ? "en" : "nb"} all={Astro.url.searchParams.get("all") === "1"} />
   )}
   {decision.kind === "show" && (
     <form class="stats-out" method="post" action={BASE}>

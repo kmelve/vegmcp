@@ -417,3 +417,8 @@ footer p:last-child { margin-bottom: 0; }
 .stats-form button, .stats-out button { min-height: var(--tap); font: inherit; font-weight: 700; padding: 0 var(--space-5); border: 0; border-radius: 10px; background: var(--sign); color: var(--sign-ink); cursor: pointer; justify-self: start; }
 .stats-out button { background: transparent; color: var(--ink); border: 1px solid var(--line); }
 .stats-error { color: var(--pole); font-weight: 600; margin: 0; }
+/* Share cards: the picture scales to the column, the buttons wrap under it. */
+.stats-card { margin: 0; display: grid; gap: var(--space-2); }
+.stats-card-pic svg { display: block; width: 100%; height: auto; border-radius: 12px; }
+.stats-card button { min-height: var(--tap); font: inherit; font-weight: 600; padding: 0 var(--space-4); border: 1px solid var(--line); border-radius: 99px; background: var(--bg); color: var(--ink); cursor: pointer; }
+.stats-card button[data-share] { background: var(--sign); color: var(--sign-ink); border-color: var(--sign); }

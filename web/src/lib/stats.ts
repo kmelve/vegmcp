@@ -78,18 +78,21 @@ export interface Stats {
   perDay: { day: string; visitors: number; calls: number }[];
   intents: { intent: string; calls: number }[];
   tools: { tool: string; calls: number }[];
+  /** Each item's calls today and yesterday, for the "more than yesterday" card. */
+  recent: { day: "today" | "yesterday"; kind: string; name: string; calls: number }[];
 }
 
 const EMPTY = (days: number): Stats => ({
-  days, ready: false, totals: { calls: 0, visitorDays: 0, websiteCalls: 0, clients: 0 }, items: [], clients: [], perDay: [], intents: [], tools: [],
+  days, ready: false, totals: { calls: 0, visitorDays: 0, websiteCalls: 0, clients: 0 }, items: [], clients: [], perDay: [], intents: [], tools: [], recent: [],
 });
 
 /** Reads the totals for the last `days` days (today counts as one). Empty before any count is saved. */
 export async function loadStats(db: Db, days: number): Promise<Stats> {
   const since = [days - 1];
-  const d = "day >= current_date - $1::int";
+  // Days are Oslo days, as agent/lib/usage.ts counts them.
+  const d = "day >= (now() at time zone 'Europe/Oslo')::date - $1::int";
   try {
-    const [items, clients, perDay, intents, tools, totals] = await Promise.all([
+    const [items, clients, perDay, intents, tools, totals, recent] = await Promise.all([
       db.query<Stats["items"][number]>(
         `select item_kind as kind, item as name, sum(calls)::int as calls, sum(visitors)::int as "visitorDays"
          from usage_top_items where ${d} group by item_kind, item order by calls desc, item limit 25`, since),
@@ -105,10 +108,14 @@ export async function loadStats(db: Db, days: number): Promise<Stats> {
       db.query<{ calls: number | null; website: number | null; clients: number }>(
         `select sum(calls) filter (where source = 'assistant')::int as calls, sum(calls) filter (where source = 'website')::int as website,
          count(distinct client) filter (where source = 'assistant')::int as clients from usage_calls where ${d}`, since),
+      db.query<Stats["recent"][number]>(
+        `select case when day = (now() at time zone 'Europe/Oslo')::date then 'today' else 'yesterday' end as day,
+         item_kind as kind, item as name, sum(calls)::int as calls
+         from usage_top_items where day >= (now() at time zone 'Europe/Oslo')::date - 1 group by 1, item_kind, item`),
     ]);
     const t = totals[0];
     return {
-      days, ready: true, items, clients, perDay, intents, tools,
+      days, ready: true, items, clients, perDay, intents, tools, recent,
       totals: {
         calls: t?.calls ?? 0,
         visitorDays: perDay.reduce((n, r) => n + r.visitors, 0),
@@ -204,5 +211,11 @@ export const STATS_FIXTURE: Stats = {
     { tool: "mountain_pass_status", calls: 2100 },
     { tool: "trip_check", calls: 1300 },
     { tool: "crossing_window", calls: 728 },
+  ],
+  recent: [
+    { day: "today", kind: "pass", name: "Haukelifjell", calls: 96 },
+    { day: "yesterday", kind: "pass", name: "Haukelifjell", calls: 31 },
+    { day: "today", kind: "pass", name: "Hardangervidda", calls: 80 },
+    { day: "yesterday", kind: "pass", name: "Hardangervidda", calls: 75 },
   ],
 };

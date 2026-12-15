@@ -84,3 +84,50 @@ test("stats read only totals from the usage tables", async () => {
   assert.ok(!json.includes("198.51.100"), "no addresses");
   assert.ok(!/"visitor"/.test(json), "no visitor codes");
 });
+
+const c = await import("../web/src/lib/stats-cards");
+
+test("share cards leave out small counts, unnamed apps and visitor counts", () => {
+  const st = structuredClone(s.STATS_FIXTURE);
+  st.items.push({ kind: "pass", name: "Lonelypass", calls: 4, visitorDays: 1 });
+  st.items.unshift({ kind: "tunnel", name: "Smalltunnel", calls: 3, visitorDays: 1 });
+  st.clients.unshift({ client: "ua:Bigbot", calls: 9999, visitorDays: 1 });
+  for (const lang of ["nb", "en"] as const) {
+    const cards = c.insightCards(st, lang);
+    const text = JSON.stringify(cards);
+    assert.ok(cards.length >= 5);
+    assert.ok(!text.includes("Lonelypass") && !text.includes("Smalltunnel"), "under 5 calls is left out");
+    assert.ok(!text.includes("Bigbot") && !text.includes("ua:"), "unnamed apps are left out");
+    assert.ok(!text.includes("311") && !/visitor|besøk/i.test(text), "no visitor counts");
+    assert.equal(cards[0].big, "Hardangervidda");
+    const apps = cards.find((x) => x.id === "apps")!;
+    assert.deepEqual(apps.rows!.map((r) => r.label), ["Claude", "ChatGPT"]);
+  }
+});
+
+test("the rise card needs enough calls on both days", () => {
+  const st = structuredClone(s.STATS_FIXTURE);
+  const riser = (recent: typeof st.recent) => c.insightCards({ ...st, recent }, "en").find((x) => x.id === "riser");
+  assert.equal(riser(st.recent)!.line, "Haukelifjell got 3.1× as many questions today as yesterday");
+  assert.equal(riser([{ day: "today", kind: "pass", name: "A", calls: 40 }, { day: "yesterday", kind: "pass", name: "A", calls: 4 }]), undefined);
+  assert.equal(riser([{ day: "today", kind: "pass", name: "A", calls: 6 }, { day: "yesterday", kind: "pass", name: "A", calls: 5 }]), undefined);
+  assert.equal(c.insightCards({ ...st, items: [], clients: [], intents: [], recent: [], totals: { ...st.totals, calls: 3 } }, "nb").length, 0);
+});
+
+test("card pictures escape text and keep long names inside the frame", () => {
+  assert.deepEqual(c.wrapText("Kvalsund bru - Hammerfest", 12), ["Kvalsund bru", "- Hammerfest"]);
+  assert.ok(c.wrapText("Vinterdriftsberedskapsoppfølging", 10).every((l) => l.length <= 10));
+  const card = { id: "x", kicker: "A <b> & c", big: "Kvalsund bru - Hammerfest Rv94 med en svært lang strekning over fjellet", line: "x" };
+  for (const f of ["wide", "square"] as const) {
+    const svg = c.cardSvg(card, f, "nb");
+    assert.ok(svg.includes("A &lt;b&gt; &amp; c") && !svg.includes("<b>"));
+    assert.ok(svg.includes("Statens vegvesen (NLOD)") && svg.includes("vegmcp.no"));
+    const [w, h] = c.SIZE[f];
+    assert.ok(svg.startsWith(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"`));
+    for (const m of svg.matchAll(/<text x="(\d+)"[^>]*font-size="(\d+)" font-weight="(\d+)"[^>]*>([^<]*)</g)) {
+      if (m[0].includes('text-anchor="end"')) continue;
+      const right = Number(m[1]) + m[4].length * Number(m[2]) * (Number(m[3]) >= 700 ? 0.6 : 0.52);
+      assert.ok(right <= w - 60, `"${m[4]}" fits (${Math.round(right)} of ${w})`);
+    }
+  }
+});

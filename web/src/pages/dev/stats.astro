@@ -11,5 +11,5 @@ if (!on) return new Response(null, { status: 404 });
 ---
 <Stats title="vegmcp stats (test data)">
   <h1>vegmcp stats</h1>
-  <StatsView stats={STATS_FIXTURE} base="/dev/stats/" />
+  <StatsView stats={STATS_FIXTURE} base="/dev/stats/" cardLang={Astro.url.searchParams.get("cards") === "en" ? "en" : "nb"} all={Astro.url.searchParams.get("all") === "1"} />
 </Stats>
