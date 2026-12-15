@@ -183,3 +183,22 @@ test("writes many rows in one statement per table, in a fixed order", async () =
   await buffer.write(spy);
   assert.ok(!seen.some((t) => /create table/.test(t)));
 });
+
+test("writes work through postgres.js, which JSON-encodes a parameter typed jsonb a second time", async () => {
+  // postgres.js asks the server for each parameter's type and runs JSON.stringify on a jsonb one,
+  // so a JSON string sent as `$1::jsonb` arrives as a jsonb string, not an array. PGlite doesn't do
+  // this, so mimic it: the write must pass its rows as text and cast them itself.
+  const db = await fresh();
+  const like: Db = {
+    query: (t, p) => db.query(t, p?.map((v, i) => (t.includes(`$${i + 1}::jsonb`) ? JSON.stringify(v) : v))),
+  };
+  const buffer = new u.UsageBuffer(() => new Date("2026-12-15T09:08:00Z"));
+  const caller = u.callerOf(post({}));
+  buffer.connected(caller, { name: "claude-ai", version: "1" });
+  buffer.called(caller, "pass_profile", "trip_planning", [{ kind: "pass", name: "Strynefjellet" }]);
+  await buffer.write(like);
+  const [n] = await db.query<{ calls: number }>("select sum(calls)::int as calls from usage_calls");
+  assert.equal(n!.calls, 1);
+  const [s] = await db.query<{ n: number }>("select count(*)::int as n from usage_sessions");
+  assert.equal(s!.n, 1);
+});
