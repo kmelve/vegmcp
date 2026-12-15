@@ -34,6 +34,7 @@ const PAGES = [
   "/pl/", "/lt/", "/pl/o-projekcie/", "/lt/apie/", "/pl/prywatnosc/", "/lt/privatumas/", "/pl/warunki/", "/lt/salygos/",
   "/pl/przelecze/", "/lt/perejos/", "/pl/przelecze/haukelifjell", "/lt/perejos/haukelifjell",
   "/pl/tunele/", "/lt/tuneliai/oslofjordtunnelen",
+  "/dev/stats",
 ];
 const TAP = 44;
 // Desktop widths: every page still fits, and every heading starts on the header's left edge, so no

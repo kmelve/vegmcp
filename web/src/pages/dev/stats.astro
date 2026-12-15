@@ -1,0 +1,15 @@
+---
+// The stats page with made-up counts, for the layout check in scripts/check-layout.mjs. It exists
+// only for the layout check (VEGMCP_WEB_FIXTURES=1 and no DATABASE_URL); anywhere else it is a 404.
+export const prerender = false;
+import Stats from "../../layouts/Stats.astro";
+import StatsView from "../../components/StatsView.astro";
+import { STATS_FIXTURE } from "../../lib/stats";
+
+const on = process.env.VEGMCP_WEB_FIXTURES === "1" && !process.env.DATABASE_URL;
+if (!on) return new Response(null, { status: 404 });
+---
+<Stats title="vegmcp stats (test data)">
+  <h1>vegmcp stats</h1>
+  <StatsView stats={STATS_FIXTURE} base="/dev/stats/" />
+</Stats>
