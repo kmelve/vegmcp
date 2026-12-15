@@ -1,3 +1,5 @@
+import { waitUntil } from "@vercel/functions";
+import { closingMessage } from "./pass-messages";
 import { parseSituationPublication, type RoadMessage } from "./situations";
 import type { WebPass, WebTunnel } from "./web-source";
 
@@ -34,7 +36,15 @@ export interface Snapshot {
    * how many passes it gave and how many still came from the pilot. An error means the
    * feed failed and every pass came from the pilot.
    */
-  passFeed?: { fetchedAt: number; datexPasses: number; pilotPasses: number } | { error: string };
+  passFeed?:
+    | { fetchedAt: number; datexPasses: number; pilotPasses: number }
+    | {
+        error: string;
+        /** When the feed was last read without error, if this instance still has that read (at most LAST_FEED_MAX_MS old). */
+        lastGoodAt?: number;
+        /** When the pilot read vegvesen.no's pass list, when its passes were used. */
+        pilotAt?: number;
+      };
 }
 
 const TTL_MS = Number(process.env.VEGMCP_CACHE_SECONDS ?? 120) * 1000;
@@ -95,8 +105,13 @@ async function loadDemo(): Promise<Snapshot> {
   return { fetchedAt: Date.now(), messages: await parseSituationXml(DEMO_SITUATION_XML), demo: true };
 }
 
-/** One authenticated GET against a DATEX snapshot endpoint. */
-async function datexGet(url: string, signal?: AbortSignal): Promise<string> {
+// How long each DATEX read may take. Each read has its own limit, counted from when it starts.
+const SITUATION_READ_MS = 15_000;
+const PASS_DATA_READ_MS = 10_000;
+const PASS_LOCATIONS_READ_MS = 15_000;
+
+/** One authenticated GET against a DATEX snapshot endpoint, given up after timeoutMs. */
+async function datexGet(url: string, signal: AbortSignal | undefined, timeoutMs: number): Promise<string> {
   const user = process.env.DATEX_USERNAME;
   const pass = process.env.DATEX_PASSWORD;
   if (!user || !pass) throw new MissingCredentialsError();
@@ -107,7 +122,7 @@ async function datexGet(url: string, signal?: AbortSignal): Promise<string> {
       // XML types it may label its feed with, and anything as a last resort.
       Accept: "application/xml, text/xml;q=0.9, */*;q=0.1",
     },
-    signal,
+    signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]) : AbortSignal.timeout(timeoutMs),
   });
   if (res.status === 401 || res.status === 403) throw new Error(`DATEX refused the credentials (HTTP ${res.status}).`);
   if (!res.ok) throw new Error(`DATEX request failed: HTTP ${res.status} (${res.headers.get("content-type") ?? "no content type"})`);
@@ -115,7 +130,7 @@ async function datexGet(url: string, signal?: AbortSignal): Promise<string> {
 }
 
 async function loadLive(signal?: AbortSignal): Promise<Snapshot> {
-  const xml = await datexGet(SITUATION_URL, signal);
+  const xml = await datexGet(SITUATION_URL, signal, SITUATION_READ_MS);
   return { fetchedAt: Date.now(), messages: await parseSituationXml(xml), demo: false };
 }
 
@@ -161,6 +176,37 @@ export async function loadSitePasses(): Promise<{ passes: NonNullable<Snapshot["
   }
 }
 
+/**
+ * Keeps the function running until a read no request waits on has finished. Without it Vercel
+ * pauses the instance once the answer is sent; the read then hangs, and its time limit runs out
+ * the moment the next request wakes the instance, so every read after a quiet spell "timed out".
+ */
+function keepAlive(p: Promise<unknown>) {
+  waitUntil(p.catch(() => undefined));
+}
+
+/** One read shared by every caller while it runs. */
+interface Shared<T> {
+  p?: Promise<T>;
+  at: number;
+}
+/**
+ * The read already running, or a new one. A read older than maxMs is left behind: it can only be
+ * one the instance was paused in the middle of, and it would fail as soon as it wakes.
+ */
+function shared<T>(s: Shared<T>, maxMs: number, start: () => Promise<T>): Promise<T> {
+  if (s.p && Date.now() - s.at <= maxMs) return s.p;
+  const p = start();
+  s.p = p;
+  s.at = Date.now();
+  const clear = () => {
+    if (s.p === p) s.p = undefined;
+  };
+  p.then(clear, clear);
+  keepAlive(p);
+  return p;
+}
+
 let datexCache: { at: number; messages: RoadMessage[] } | undefined;
 /** When datexCache's messages were really read; datexCache.at is when they were stored. */
 let datexReadAt = 0;
@@ -171,6 +217,8 @@ export const LAST_GOOD_PATH = "datex/messages.json";
 export const LAST_GOOD_MAX_MS = 6 * 3_600_000;
 /** How long a fallback read from Blob may take before we give up on it. */
 const LAST_GOOD_READ_MS = 3_000;
+/** This instance's own copy is used without looking in Blob while it is this young. */
+const OWN_COPY_FRESH_MS = 5 * 60_000;
 
 interface LastGood {
   fetchedAt: number;
@@ -179,11 +227,18 @@ interface LastGood {
 
 /**
  * The newest DATEX messages we read without error and under LAST_GOOD_MAX_MS old: this
- * instance's own copy, or else the copy the 15-minute schedule keeps in Blob. Null when
- * neither is fresh enough or Blob doesn't answer in time.
+ * instance's own copy while it is under OWN_COPY_FRESH_MS old, else the newer of that copy and
+ * the one the 15-minute schedule keeps in Blob. Null when neither is fresh enough.
  */
 export async function lastGoodMessages(now = Date.now()): Promise<LastGood | null> {
-  if (datexCache && now - datexReadAt < LAST_GOOD_MAX_MS) return { fetchedAt: datexReadAt, messages: datexCache.messages };
+  const own = datexCache && now - datexReadAt < LAST_GOOD_MAX_MS ? { fetchedAt: datexReadAt, messages: datexCache.messages } : null;
+  if (own && now - own.fetchedAt < OWN_COPY_FRESH_MS) return own;
+  const blob = await blobCopy(now);
+  if (own && blob) return own.fetchedAt >= blob.fetchedAt ? own : blob;
+  return own ?? blob;
+}
+
+async function blobCopy(now: number): Promise<LastGood | null> {
   if (!process.env.BLOB_READ_WRITE_TOKEN) return null;
   try {
     const { get } = await import("@vercel/blob");
@@ -229,15 +284,13 @@ async function datexFallback(error: string): Promise<{ datex: { error: string; l
   console.error(`Answering from the DATEX copy read at ${new Date(copy.fetchedAt).toISOString()}`);
   return { datex: { error, lastGoodAt: copy.fetchedAt }, messages: copy.messages };
 }
-let datexInflight: Promise<RoadMessage[]> | undefined;
+let messagesRead: Shared<RoadMessage[]> = { at: 0 };
 
 /** DATEX 3.1 traffic messages, cached for TTL_MS. */
 async function datexMessages(signal?: AbortSignal): Promise<{ at: number; messages: RoadMessage[] }> {
   if (!datexCache || Date.now() - datexCache.at >= TTL_MS) {
-    datexInflight ??= loadLive(signal)
-      .then((s) => s.messages)
-      .finally(() => (datexInflight = undefined));
-    datexCache = { messages: await datexInflight, at: Date.now() };
+    const messages = await shared(messagesRead, SITUATION_READ_MS + 5_000, () => loadLive(signal).then((s) => s.messages));
+    datexCache = { messages, at: Date.now() };
     datexReadAt = datexCache.at;
   }
   return { at: datexReadAt, messages: datexCache.messages };
@@ -263,43 +316,98 @@ async function loadHybrid(signal?: AbortSignal): Promise<Snapshot> {
   }
 }
 
-let passLocations: { at: number; byId: Map<string, import("./mountain-pass-datex").PassLocation> } | undefined;
-let passData: { at: number; byId: Map<string, import("./mountain-pass-datex").PassData> } | undefined;
+type PassLocations = Map<string, import("./mountain-pass-datex").PassLocation>;
+type PassDataById = Map<string, import("./mountain-pass-datex").PassData>;
+let passLocations: { at: number; byId: PassLocations } | undefined;
+let passData: { at: number; byId: PassDataById } | undefined;
+let locationsRead: Shared<PassLocations> = { at: 0 };
+let passDataRead: Shared<PassDataById> = { at: 0 };
 
-/** DATEX 3.6 pass data (TTL_MS) and locations (PASS_LOCATIONS_TTL_MS). */
+/**
+ * DATEX 3.6 pass data (TTL_MS) and locations (PASS_LOCATIONS_TTL_MS), read side by side. When
+ * the locations can't be read again, the ones we have stay in use: they change once a day.
+ */
 async function datexPassFeed(signal?: AbortSignal) {
   const { MOUNTAIN_PASS_DATA_URL, MOUNTAIN_PASS_LOCATIONS_URL, parsePassData, parsePassLocations } = await import("./mountain-pass-datex");
   const p = await getParser();
-  if (!passLocations || Date.now() - passLocations.at >= PASS_LOCATIONS_TTL_MS) {
-    passLocations = { at: Date.now(), byId: parsePassLocations(p.parse(await datexGet(MOUNTAIN_PASS_LOCATIONS_URL, signal))) };
+  const needLocations = !passLocations || Date.now() - passLocations.at >= PASS_LOCATIONS_TTL_MS;
+  const needData = !passData || Date.now() - passData.at >= TTL_MS;
+  const [loc, data] = await Promise.allSettled([
+    needLocations
+      ? shared(locationsRead, PASS_LOCATIONS_READ_MS + 5_000, async () =>
+          parsePassLocations(p.parse(await datexGet(MOUNTAIN_PASS_LOCATIONS_URL, signal, PASS_LOCATIONS_READ_MS))),
+        )
+      : undefined,
+    needData
+      ? shared(passDataRead, PASS_DATA_READ_MS + 5_000, async () => parsePassData(p.parse(await datexGet(MOUNTAIN_PASS_DATA_URL, signal, PASS_DATA_READ_MS))))
+      : undefined,
+  ]);
+  if (loc.status === "fulfilled" && loc.value) passLocations = { at: Date.now(), byId: loc.value };
+  else if (loc.status === "rejected") {
+    if (!passLocations) throw loc.reason;
+    console.error(`DATEX pass locations read failed, keeping the ones read at ${new Date(passLocations.at).toISOString()}: ${failureReason(loc.reason)}`);
   }
-  if (!passData || Date.now() - passData.at >= TTL_MS) {
-    passData = { at: Date.now(), byId: parsePassData(p.parse(await datexGet(MOUNTAIN_PASS_DATA_URL, signal))) };
-  }
-  return { locations: passLocations.byId, data: passData.byId, at: passData.at };
+  if (data.status === "fulfilled" && data.value) passData = { at: Date.now(), byId: data.value };
+  else if (data.status === "rejected") throw data.reason;
+  return { locations: passLocations!.byId, data: passData!.byId, at: passData!.at };
+}
+
+/** How old the last good pass feed read may be for us to answer from it when the feed fails. */
+export const LAST_FEED_MAX_MS = 30 * 60_000;
+
+const rank = (p: WebPass) =>
+  p.effect === "closed" || p.effect === "winter_closed" ? 3 : p.effect === "convoy" || p.effect === "intermittent_closures" ? 2 : 0;
+
+/**
+ * Pass status when the feed didn't answer: the last good feed read and the pilot's read of
+ * vegvesen.no, both older than a fresh read. Where they disagree, the more closed of the two
+ * wins, and a DATEX closure message in force now closes a pass either shows open: a user is
+ * never told a pass is open while one of Vegvesen's own sources says it is closed.
+ */
+export function mergeFallbackPasses(copy: WebPass[], pilot: WebPass[], messages: RoadMessage[], at: Date): WebPass[] {
+  const pilotById = new Map(pilot.map((p) => [p.id, p]));
+  const inCopy = new Set(copy.map((p) => p.id));
+  const merged = [
+    ...copy.map((c) => {
+      const s = pilotById.get(c.id);
+      return s && rank(s) > rank(c) ? { ...c, status: s.status, notes: s.notes, effect: s.effect, closedBy: "other_read" as const } : c;
+    }),
+    ...pilot.filter((p) => !inCopy.has(p.id)),
+  ];
+  return merged.map((p) => {
+    if (rank(p) === 3) return p;
+    const m = closingMessage(p, messages, at);
+    if (!m) return p;
+    return {
+      ...p,
+      status: m.effect === "winter_closed" ? "Vinterstengt" : "Stengt",
+      notes: [m.text, ...p.notes.filter((n) => n !== m.text)].slice(0, 3),
+      effect: m.effect,
+      closedBy: "message" as const,
+    };
+  });
 }
 
 /**
  * Passes from the DATEX 3.6 feed, traffic messages from DATEX 3.1, and from the pilot
- * the tunnels and any pass the feed doesn't list. Falls back to the pilot's passes when
- * the feed fails, and answers without tunnels when the pilot has no fresh data.
+ * the tunnels and any pass the feed doesn't list, all read side by side. When the feed fails,
+ * pass status comes from its last good read and the pilot's, merged so closed wins
+ * (mergeFallbackPasses); without either, the read fails.
  */
 async function loadDatexPasses(signal?: AbortSignal): Promise<Snapshot> {
-  const [pilot, messages] = await Promise.all([
-    loadPilot().catch((e: unknown) => {
-      console.error(`Pilot snapshot unavailable: ${failureReason(e)}`);
-      return undefined;
-    }),
-    datexMessages(signal).catch((e: unknown) => datexFallback(failureReason(e))),
-  ]);
+  const [pilotRead, messagesRead, feedRead] = await Promise.allSettled([loadPilot(), datexMessages(signal), datexPassFeed(signal)]);
+  const pilot = pilotRead.status === "fulfilled" ? pilotRead.value : undefined;
+  if (pilotRead.status === "rejected") console.error(`Pilot snapshot unavailable: ${failureReason(pilotRead.reason)}`);
+  const messages = messagesRead.status === "fulfilled" ? messagesRead.value : await datexFallback(failureReason(messagesRead.reason));
   const datex = "datex" in messages ? messages.datex : { fetchedAt: messages.at };
   // DATEX's own messages, fresh or the last good copy; the pilot's pass list only when we have neither.
   const datexMsgs: RoadMessage[] | undefined = messages.messages;
   const msgs = datexMsgs ?? pilot?.messages ?? [];
-  try {
-    const { toDatexPassRows } = await import("./mountain-pass-datex");
-    const { toWebPasses } = await import("./web-source");
-    const feed = await datexPassFeed(signal);
+  const { toDatexPassRows } = await import("./mountain-pass-datex");
+  const { toWebPasses } = await import("./web-source");
+  const tunnels = pilot?.web?.tunnels ? { tunnels: pilot.web.tunnels, tunnelsFetchedAt: pilot.web.tunnelsFetchedAt } : {};
+  if (feedRead.status === "fulfilled") {
+    const feed = feedRead.value;
     // The 3.1 messages give each closed pass its Norwegian explanation and tell winter closures apart.
     const rows = toDatexPassRows(feed.data, feed.locations, datexMsgs ?? []);
     const fromFeed = new Set(rows.map((r) => r.id));
@@ -309,16 +417,26 @@ async function loadDatexPasses(signal?: AbortSignal): Promise<Snapshot> {
       fetchedAt: feed.at,
       messages: msgs,
       demo: false,
-      web: { passes, ...(pilot?.web?.tunnels ? { tunnels: pilot.web.tunnels, tunnelsFetchedAt: pilot.web.tunnelsFetchedAt } : {}) },
+      web: { passes, ...tunnels },
       datex,
       passFeed: { fetchedAt: feed.at, datexPasses: rows.length, pilotPasses: pilotOnly.length },
     };
-  } catch (e) {
-    const reason = failureReason(e);
-    console.error(`DATEX mountain pass read failed: ${reason}`);
-    if (!pilot) throw e;
-    return { ...pilot, messages: msgs, datex, passFeed: { error: reason } };
   }
+  const reason = failureReason(feedRead.reason);
+  console.error(`DATEX mountain pass read failed: ${reason}`);
+  const now = Date.now();
+  const copy = passData && passLocations && now - passData.at < LAST_FEED_MAX_MS ? passData : undefined;
+  if (!copy && !pilot) throw feedRead.reason;
+  const copyPasses = copy ? toWebPasses(toDatexPassRows(copy.byId, passLocations!.byId, datexMsgs ?? [])).map(withForecastEffect) : [];
+  const passes = mergeFallbackPasses(copyPasses, pilot?.web?.passes ?? [], datexMsgs ?? [], new Date(now));
+  return {
+    fetchedAt: copy?.at ?? pilot!.fetchedAt,
+    messages: msgs,
+    demo: false,
+    web: { passes, ...tunnels },
+    datex,
+    passFeed: { error: reason, ...(copy ? { lastGoodAt: copy.at } : {}), ...(pilot ? { pilotAt: pilot.fetchedAt } : {}) },
+  };
 }
 
 /** An open pass with an operator's warning or a real chance of closing soon counts as "caution". */
@@ -329,10 +447,11 @@ function withForecastEffect(p: WebPass): WebPass {
   return risky ? { ...p, effect: "other" } : p;
 }
 
-/** How long an answer may come from the last read while a new one runs. */
-const STALE_MAX_MS = 15 * 60_000;
-/** A read that no request is waiting on gives up after this long. */
-const BACKGROUND_READ_MS = 20_000;
+/** How long an answer may come from the last read while a new one runs. Older than this, the request waits for the new read. */
+const STALE_MAX_MS = 5 * 60_000;
+/** A whole read (pilot, messages and pass feed side by side) left behind after this long; see shared. */
+const WHOLE_READ_MAX_MS = 30_000;
+let snapshotRead: Shared<Snapshot> = { at: 0 };
 
 /**
  * The last read for a minute, then a new one. Once there is a read under STALE_MAX_MS old,
@@ -343,18 +462,18 @@ const BACKGROUND_READ_MS = 20_000;
 function reloaded(load: (signal?: AbortSignal) => Promise<Snapshot>): Promise<Snapshot> {
   const age = Date.now() - pilotLoadedAt;
   if (cache && age < PILOT_RELOAD_MS) return Promise.resolve(cache);
-  inflight ??= load(AbortSignal.timeout(BACKGROUND_READ_MS))
-    .then((snap) => {
+  const read = shared(snapshotRead, WHOLE_READ_MAX_MS, () =>
+    load().then((snap) => {
       cache = snap;
       pilotLoadedAt = Date.now();
       return snap;
-    })
-    .finally(() => (inflight = undefined));
+    }),
+  );
   if (cache && age < STALE_MAX_MS) {
-    inflight.catch((e: unknown) => console.error(`Background read failed: ${failureReason(e)}`));
+    read.catch((e: unknown) => console.error(`Background read failed: ${failureReason(e)}`));
     return Promise.resolve(cache);
   }
-  return inflight;
+  return read;
 }
 
 export async function getMessages(signal?: AbortSignal): Promise<Snapshot> {
@@ -376,6 +495,10 @@ export function resetCache() {
   passLocations = undefined;
   passData = undefined;
   pilotLoadedAt = 0;
+  messagesRead = { at: 0 };
+  locationsRead = { at: 0 };
+  passDataRead = { at: 0 };
+  snapshotRead = { at: 0 };
 }
 
 /** For tests: use a prepared snapshot. */

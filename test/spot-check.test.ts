@@ -92,3 +92,42 @@ test("a skipped check sends one warning, grouped per check", () => {
   assert.equal(w.tags.check, "validity_clock");
   assert.match(w.message, /^Spot check validity_clock skipped: /);
 });
+
+// Umbukta on 15 December 2026: road works close it from 22:00 to 06:00. The site was read at
+// 05:53 Oslo (closed), the feed at 06:08 (open). Both were right at their own time.
+const UMBUKTA: RoadMessage = {
+  id: "u1",
+  recordType: "MaintenanceWorks",
+  effect: "closed",
+  roads: ["Rv77"],
+  locationText: "Umbukta",
+  text: "Vegarbeid, vegen er stengt, gyldig mellom 22:00 og 06:00 hver dag fra 01.12.2026 til 20.12.2026.",
+  start: "2026-12-01T00:00:00+01:00",
+  end: "2026-12-20T23:59:00+01:00",
+  periods: [{ times: [{ from: { minutes: 1320, offsetMinutes: null }, to: { minutes: 360, offsetMinutes: null } }] }],
+  points: [],
+  situationIds: ["NPRA_UMB_1"],
+};
+const umbukta = (status: string, source?: "datex") => ({ ...pass("umb", status, source), name: "Umbukta", road: "Rv77", roadId: "Rv77" }) as WebPass;
+
+test("compareFeedToSite skips a pass whose closure hours start or end between the two reads", () => {
+  const feedAt = Date.parse("2026-12-15T05:08:00Z"); // 06:08 Oslo
+  const siteAt = Date.parse("2026-12-14T04:53:00Z") + 86_400_000; // 05:53 Oslo
+  const feed = { fetchedAt: feedAt, passes: [umbukta("Åpen", "datex")] };
+  const site = { fetchedAt: siteAt, passes: [umbukta("Stengt")] };
+  assert.equal(compareFeedToSite(feed, site).length, 1, "without the messages it looks like a disagreement");
+  assert.deepEqual(compareFeedToSite(feed, site, [UMBUKTA]), [], "the 06:00 end falls between the reads");
+  // At 03:08 nothing changes between the reads, so the same disagreement counts.
+  const night = { fetchedAt: Date.parse("2026-12-15T02:08:00Z"), passes: [umbukta("Åpen", "datex")] };
+  assert.equal(compareFeedToSite(night, { fetchedAt: Date.parse("2026-12-15T01:53:00Z"), passes: [umbukta("Stengt")] }, [UMBUKTA]).length, 1);
+});
+
+test("compareFeedToSite skips a pass whose status Vegvesen set after the site read, and a site read far newer", () => {
+  const feedAt = Date.parse("2026-12-15T05:08:00Z");
+  const siteAt = feedAt - 15 * 60_000;
+  const set = (since: string) => ({ ...umbukta("Åpen", "datex"), statusSince: since }) as WebPass;
+  const site = { fetchedAt: siteAt, passes: [umbukta("Stengt")] };
+  assert.deepEqual(compareFeedToSite({ fetchedAt: feedAt, passes: [set("2026-12-15T05:01:00Z")] }, site), [], "set at 06:01, after the 05:53 site read");
+  assert.equal(compareFeedToSite({ fetchedAt: feedAt, passes: [set("2026-12-15T03:00:00Z")] }, site).length, 1, "set long before both reads");
+  assert.deepEqual(compareFeedToSite({ fetchedAt: feedAt, passes: [umbukta("Åpen", "datex")] }, { ...site, fetchedAt: feedAt + 25 * 60_000 }), []);
+});

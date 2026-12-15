@@ -79,6 +79,15 @@ export interface WebPassRow {
   updated?: string;
   /** DATEX only: highest closure and convoy risk over the next hours, and an operator's "may close" flag. */
   forecast?: { hours: number; closureRiskPercent?: number; convoyRiskPercent?: number; possibly?: "closed" | "convoy" };
+  /** DATEX only: the traffic messages (situations) Vegvesen links to the pass's status. */
+  situationIds?: string[];
+  /** DATEX only: when Vegvesen last set the pass's status. */
+  statusSince?: string;
+  /**
+   * Set when the status shown isn't the row's own: a DATEX closure message in force now closed a pass
+   * an older read showed open ("message"), or another read showed it closed ("other_read").
+   */
+  closedBy?: "message" | "other_read";
 }
 
 // The pass list page loads its map data from this address. We read the response the

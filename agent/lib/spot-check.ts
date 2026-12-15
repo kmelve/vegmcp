@@ -5,7 +5,11 @@
 // 1. feed_vs_site: each pass's status from the DATEX mountain pass feed against the status
 //    vegvesen.no/trafikk shows for it (the pilot's read, at most 20 minutes older). Only open,
 //    convoy and closed are compared: "Stengt i perioder" on the site fits either, and a closed
-//    pass may read "Vinterstengt" in one and "Stengt" in the other.
+//    pass may read "Vinterstengt" in one and "Stengt" in the other. A pass is left out when its
+//    status may have changed between the two reads: Vegvesen set the feed's status after the
+//    site was read, or a message about the pass comes into force or ends in between (a closure
+//    from 22:00 to 06:00 read at 05:53 on the site and 06:08 in the feed). Until 15 December 2026
+//    most "disagreements" were these: both reads right, at different times.
 // 2. validity_clock: each DATEX message with closure hours against its own words. Vegvesen
 //    writes the hours into the text ("gyldig mellom 14:30 og 16:00 mandag, … fra 23.11.2026 til
 //    17.12.2026"); if the text says the message is in force now and vegmcp's clock says it isn't,
@@ -13,6 +17,7 @@
 //    showed closed all day.
 //
 // Pure: it takes what was read and the time, and returns the disagreements.
+import { changesBetween } from "./pass-messages";
 import { activeAt, type RoadMessage } from "./situations";
 import { statusEffect, type WebPass } from "./web-source";
 
@@ -43,12 +48,18 @@ function classOf(status: string): Class {
   return "open";
 }
 
-/** Passes where the feed and vegvesen.no disagree. feed: rows with source "datex"; site: the pilot's read. */
+/**
+ * Passes where the feed and vegvesen.no disagree. feed: rows with source "datex"; site: the
+ * pilot's read; messages: the DATEX traffic messages, to tell a change between the reads.
+ */
 export function compareFeedToSite(
   feed: { passes: WebPass[]; fetchedAt: number },
   site: { passes: WebPass[]; fetchedAt: number },
+  messages: RoadMessage[] = [],
 ): Finding[] {
-  if (feed.fetchedAt - site.fetchedAt > SITE_MAX_LAG_MS) return [];
+  const lag = feed.fetchedAt - site.fetchedAt;
+  if (lag > SITE_MAX_LAG_MS || lag < -SITE_MAX_LAG_MS) return [];
+  const [first, last] = [new Date(Math.min(feed.fetchedAt, site.fetchedAt)), new Date(Math.max(feed.fetchedAt, site.fetchedAt))];
   const byId = new Map(site.passes.map((p) => [p.id, p]));
   const out: Finding[] = [];
   for (const p of feed.passes) {
@@ -58,6 +69,10 @@ export function compareFeedToSite(
     const a = classOf(p.status);
     const b = classOf(s.status);
     if (a === "periods" || b === "periods" || a === b) continue;
+    // Changed between the reads: both were right at their own time.
+    const since = p.statusSince ? Date.parse(p.statusSince) : NaN;
+    if (Number.isFinite(since) && since > first.getTime() && since <= last.getTime()) continue;
+    if (changesBetween(p, messages, first, last)) continue;
     out.push({ check: "feed_vs_site", key: p.id, name: p.name, ours: p.status, theirs: s.status, text: [s.status, ...s.notes].join(" | ") });
   }
   return out;
@@ -166,7 +181,7 @@ export async function runSpotChecks(at = new Date()): Promise<SpotCheckRun> {
   if (site && snap.passFeed && "fetchedAt" in snap.passFeed && snap.web) {
     const feed = { passes: snap.web.passes, fetchedAt: snap.passFeed.fetchedAt };
     feedCount = feed.passes.filter((p) => p.source === "datex").length;
-    findings.push(...compareFeedToSite(feed, site));
+    findings.push(...compareFeedToSite(feed, site, snap.messages));
   } else skipped.push("feed_vs_site");
   const datexDown = !!(snap.datex && "error" in snap.datex);
   if (datexDown) skipped.push("validity_clock");

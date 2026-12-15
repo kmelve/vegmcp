@@ -219,6 +219,8 @@ export function toDatexPassRows(data: Map<string, PassData>, locations: Map<stri
       ...(updated && notes.length ? { updated } : {}),
       ...(d.heavyVehicleStatus && d.heavyVehicleStatus !== d.status ? { heavyVehicles: LABEL[d.heavyVehicleStatus] } : {}),
       ...(forecast ? { forecast } : {}),
+      ...(d.situationIds.length ? { situationIds: d.situationIds } : {}),
+      ...(d.updated ? { statusSince: d.updated } : {}),
     });
   }
   return rows;
