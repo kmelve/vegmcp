@@ -159,3 +159,27 @@ test("caps how many counts wait in memory", () => {
   assert.equal(buffer.size, u.UsageBuffer.MAX_KEYS);
   assert.equal(buffer.dropped, 10);
 });
+
+test("writes many rows in one statement per table, in a fixed order", async () => {
+  const db = await fresh();
+  const seen: string[] = [];
+  const spy: Db = { query: async (t, p) => (seen.push(t), db.query(t, p)) };
+  const buffer = new u.UsageBuffer(() => new Date("2026-12-15T09:08:00Z"));
+  for (let i = 0; i < 30; i++) {
+    const caller = u.callerOf(post({}, { "x-forwarded-for": `198.51.100.${i}` }));
+    buffer.connected(caller, { name: `client-${i % 3}`, version: "1" });
+    buffer.called(caller, "road_messages", "commute", [{ kind: "road", name: `E${100 + i}` }, { kind: "road", name: "E6" }]);
+  }
+  await buffer.write(spy);
+  assert.equal(seen.filter((t) => /insert into usage_calls/.test(t)).length, 1);
+  assert.equal(seen.filter((t) => /insert into usage_sessions/.test(t)).length, 1);
+  const [n] = await db.query<{ rows: number; calls: number }>("select count(*)::int as rows, sum(calls)::int as calls from usage_calls");
+  assert.deepEqual(n, { rows: 60, calls: 60 });
+  const [e6] = await db.query<{ calls: number; visitors: number }>("select calls, visitors from usage_top_items where item = 'E6'");
+  assert.deepEqual(e6, { calls: 30, visitors: 30 });
+  // A second write from the same instance doesn't set up the tables again.
+  seen.length = 0;
+  buffer.called(u.callerOf(post({})), "pass_profile", undefined, [{ kind: "pass", name: "Strynefjellet" }]);
+  await buffer.write(spy);
+  assert.ok(!seen.some((t) => /create table/.test(t)));
+});
