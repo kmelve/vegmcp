@@ -11,7 +11,7 @@ import { readFileSync } from "node:fs";
 
 const { NodeApp } = await import("../web/node_modules/astro/dist/core/app/node.js");
 const { createOriginCheckMiddleware } = await import("../web/node_modules/astro/dist/core/app/middlewares.js");
-const { ALLOWED_DOMAINS } = await import("../web/hosts.mjs");
+const { ALLOWED_DOMAINS, formPostAllowed } = await import("../web/hosts.mjs");
 
 // What the function sees on Vercel: a plain socket, the deployment's own host, and the visitor's
 // host and https in the forwarded headers.
@@ -66,5 +66,36 @@ test("a forwarded host that isn't ours isn't trusted", async () => {
 });
 
 test("astro.config.mjs uses the allowed domains", () => {
-  assert.match(readFileSync("web/astro.config.mjs", "utf8"), /security:\s*\{\s*allowedDomains:\s*ALLOWED_DOMAINS\s*\}/);
+  assert.match(readFileSync("web/astro.config.mjs", "utf8"), /security:\s*\{\s*allowedDomains:\s*ALLOWED_DOMAINS\b/);
+});
+
+// #79's allowed domains were not enough behind vercel.ts's service router, so Astro's own
+// check is off and stats.astro uses formPostAllowed, which only reads the browser's Origin.
+const hdrs = (o: Record<string, string>) => new Headers(o);
+
+test("a sign-in post from the site itself is allowed, whatever host the service sees", () => {
+  assert.equal(formPostAllowed(hdrs({ origin: "https://vegmcp.no", host: "localhost" })), true);
+  assert.equal(formPostAllowed(hdrs({ origin: "https://www.vegmcp.no" })), true);
+  assert.equal(formPostAllowed(hdrs({ origin: "https://vegmcp-git-claude-stats-post-knut-melvrs-projects.vercel.app" })), true);
+});
+
+test("posts from other sites, look-alikes and plain http are refused", () => {
+  for (const origin of [
+    "https://evil.example", "https://vegmcp.no.evil.example", "https://evilvegmcp.no",
+    "http://vegmcp.no", "https://vegmcp.no:8443", "https://a.b.vercel.app", "https://vercel.app",
+  ]) assert.equal(formPostAllowed(hdrs({ origin })), false, origin);
+});
+
+test("without an Origin, only the browser's same-origin flag lets a post through", () => {
+  assert.equal(formPostAllowed(hdrs({ "sec-fetch-site": "same-origin" })), true);
+  assert.equal(formPostAllowed(hdrs({ "sec-fetch-site": "cross-site" })), false);
+  assert.equal(formPostAllowed(hdrs({ origin: "null", "sec-fetch-site": "cross-site" })), false);
+  assert.equal(formPostAllowed(hdrs({})), false);
+});
+
+test("Astro's own origin check is off and the stats page checks posts itself", () => {
+  const config = readFileSync(new URL("../web/astro.config.mjs", import.meta.url), "utf8");
+  assert.match(config, /checkOrigin:\s*false/);
+  const page = readFileSync(new URL("../web/src/pages/stats.astro", import.meta.url), "utf8");
+  assert.match(page, /formPostAllowed\(Astro\.request\.headers\)/);
 });
