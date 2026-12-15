@@ -10,8 +10,8 @@ export default defineConfig({
   site: process.env.SITE_URL ?? "https://vegmcp.no",
   adapter: vercel(),
   // Which Host and X-Forwarded-Host values Astro may trust (hosts.mjs). Astro's own check on
-  // form posts is off: behind vercel.ts's service router it refused the stats sign-in as
-  // cross-site, so stats.astro checks the browser's Origin itself (formPostAllowed in hosts.mjs).
+  // form posts is off: the stats page's no-referrer policy makes browsers send "Origin: null",
+  // which Astro refused as cross-site, so stats.astro checks the post itself (formPostAllowed).
   security: { allowedDomains: ALLOWED_DOMAINS, checkOrigin: false },
   i18n: {
     defaultLocale: "nb",
