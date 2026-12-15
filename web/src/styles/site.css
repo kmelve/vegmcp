@@ -392,7 +392,8 @@ footer p:last-child { margin-bottom: 0; }
 
 /* The private stats page (pages/stats.astro): one column on phones, the four totals two by two,
    each list row a name, its number and a bar for its share of the biggest row. */
-.stats-page main { padding-block: var(--space-6) var(--space-7); max-width: 760px; }
+.stats-page main { padding-block: var(--space-6) var(--space-7); }
+.stats-page main > * { width: 100%; max-width: 760px; }
 .stats-page h1 { font-size: clamp(32px, 7vw, 48px); }
 .stats-page h2 { font-size: 22px; margin: 0; }
 .stats-page .sub { margin: 0; }
@@ -410,7 +411,7 @@ footer p:last-child { margin-bottom: 0; }
 .stats-note { color: var(--muted); font-weight: 400; font-size: var(--text-sm); }
 .stats-value { font-weight: 800; font-variant-numeric: tabular-nums; }
 .stats-extra { grid-column: 1 / -1; color: var(--muted); font-size: var(--text-sm); }
-.stats-form { display: grid; gap: var(--space-3); max-width: 420px; }
+.stats-page .stats-form { display: grid; gap: var(--space-3); max-width: 420px; }
 .stats-form label { font-weight: 600; }
 .stats-form input { min-height: var(--tap); font: inherit; padding: 0 var(--space-3); border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); width: 100%; }
 .stats-form button, .stats-out button { min-height: var(--tap); font: inherit; font-weight: 700; padding: 0 var(--space-5); border: 0; border-radius: 10px; background: var(--sign); color: var(--sign-ink); cursor: pointer; justify-self: start; }
