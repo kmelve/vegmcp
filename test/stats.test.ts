@@ -128,8 +128,9 @@ test("the rise card needs enough calls on both days", () => {
 });
 
 test("card pictures escape text and keep long names inside the frame", () => {
-  assert.deepEqual(c.wrapText("Kvalsund bru - Hammerfest", 12), ["Kvalsund bru", "- Hammerfest"]);
-  assert.ok(c.wrapText("Vinterdriftsberedskapsoppfølging", 10).every((l) => l.length <= 10));
+  assert.deepEqual(c.wrapText("Kvalsund bru - Hammerfest", 400, 40), ["Kvalsund bru -", "Hammerfest"]);
+  assert.deepEqual(c.wrapText("Vinterdriftsberedskapsoppfølging", 100, 40), ["Vinterdriftsberedskapsoppfølging"], "a word is never split");
+  assert.deepEqual(c.wrapText("Tyin–Årdal", 120, 40), ["Tyin–", "Årdal"], "breaks after a dash between words, no hyphen added");
   const card = { id: "x", kicker: "A <b> & c", big: "Kvalsund bru - Hammerfest Rv94 med en svært lang strekning over fjellet", line: "x" };
   for (const f of ["wide", "square"] as const) {
     const svg = c.cardSvg(card, f, "nb");
@@ -137,10 +138,75 @@ test("card pictures escape text and keep long names inside the frame", () => {
     assert.ok(svg.includes("Statens vegvesen (NLOD)") && svg.includes("vegmcp.no"));
     const [w, h] = c.SIZE[f];
     assert.ok(svg.startsWith(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"`));
-    for (const m of svg.matchAll(/<text x="(\d+)"[^>]*font-size="(\d+)" font-weight="(\d+)"[^>]*>([^<]*)</g)) {
-      if (m[0].includes('text-anchor="end"')) continue;
-      const right = Number(m[1]) + m[4].length * Number(m[2]) * (Number(m[3]) >= 700 ? 0.6 : 0.52);
-      assert.ok(right <= w - 60, `"${m[4]}" fits (${Math.round(right)} of ${w})`);
+    assertFits(svg, w);
+  }
+});
+
+/** Every left-aligned text ends inside the frame, measured with the card's own font widths. */
+function assertFits(svg: string, w: number) {
+  for (const m of svg.matchAll(/<text x="([\d.]+)"[^>]*font-size="(\d+)" font-weight="(\d+)"[^>]*>([^<]*)</g)) {
+    if (m[0].includes('text-anchor="end"') || m[0].includes('text-anchor="middle"')) continue;
+    const body = m[4].replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"');
+    const right = Number(m[1]) + c.textWidth(body, Number(m[2]), Number(m[3]));
+    assert.ok(right <= w - 60, `"${body}" fits (${Math.round(right)} of ${w})`);
+  }
+}
+
+const passes = (await import("../agent/lib/passes")).PASSES;
+
+test("every pass name stays whole on every card, longest first", () => {
+  const names = [...passes.map((p) => p.name), "Kvalsund bru - Hammerfest"].sort((a, b) => b.length - a.length);
+  const roadOf = (_k: string, name: string) => passes.find((p) => p.name === name)?.road;
+  for (const name of names) {
+    const st = structuredClone(s.STATS_FIXTURE);
+    st.items = [{ kind: "pass", name, calls: 50, visitorDays: 5 }, ...names.filter((n) => n !== name).slice(0, 2).map((n) => ({ kind: "pass", name: n, calls: 10, visitorDays: 2 }))];
+    for (const lang of ["nb", "en"] as const) {
+      for (const card of c.insightCards(st, lang, { roadOf })) {
+        if (!JSON.stringify(card).includes(JSON.stringify(name).slice(1, -1))) continue;
+        for (const f of ["wide", "square"] as const) {
+          const svg = c.cardSvg(card, f, lang);
+          const texts = [...svg.matchAll(/<text[^>]*>([^<]*)</g)].map((m) => m[1]!.replace(/&amp;/g, "&"));
+          for (const word of name.split(/\s+/)) {
+            for (const part of word.split(/(?<=–)/)) assert.ok(texts.some((t) => t.includes(part)), `${f} ${lang} ${card.id}: "${part}" of ${name} is whole`);
+          }
+          assert.ok(!texts.some((t) => /\w-$/.test(t)), `${f} ${lang} ${card.id}: no hyphen added at a line end`);
+          assertFits(svg, c.SIZE[f][0]);
+        }
+      }
     }
   }
+});
+
+test("cards show the road's sign in its Norwegian colours", () => {
+  const sign = (road: string) => c.signSvg(road, 0, 0, 40);
+  assert.match(sign("Rv7"), /data-sign="rv"[^]*fill="#00784a"[^]*fill="#ffffff"[^]*>Rv7</);
+  assert.match(sign("E134"), /data-sign="e"[^]*fill="#00784a"/);
+  assert.match(sign("Fv5627"), /data-sign="fv"[^]*fill="#1a1a1a"[^]*fill="#1a1a1a" text-anchor="middle">Fv5627</);
+  assert.equal(sign("Kv12"), "", "no sign for a road without one");
+  const st = structuredClone(s.STATS_FIXTURE);
+  const cards = c.insightCards(st, "nb", { roadOf: (k, n) => ({ "pass|Hardangervidda": "Rv7", "pass|Haukelifjell": "E134", "tunnel|Oslofjordtunnelen": "Rv23" } as Record<string, string>)[`${k}|${n}`] });
+  assert.equal(cards.find((x) => x.id === "top-pass")!.road, "Rv7");
+  assert.deepEqual(cards.find((x) => x.id === "top-three")!.rows!.map((r) => r.road), ["Rv7", "E134", undefined]);
+  assert.equal(cards.find((x) => x.id === "top-tunnel")!.road, "Rv23");
+  const road = cards.find((x) => x.id === "top-road")!;
+  assert.ok(road.bigSign && c.cardSvg(road, "wide", "nb").includes('data-sign="e"'), "the E6 card shows E6 as its sign");
+});
+
+test("the road along the bottom is a real graph where there are numbers", () => {
+  const st = structuredClone(s.STATS_FIXTURE);
+  const profile = { elevation: [800, 1000, 1251, 900], lowestM: 800, highestM: 1251, road: "Rv7" };
+  const cards = c.insightCards(st, "nb", { profileOf: (n) => (n === "Hardangervidda" ? profile : undefined) });
+  const top = cards.find((x) => x.id === "top-pass")!;
+  assert.deepEqual(top.graph, { kind: "profile", elevation: profile.elevation, lowestM: 800, highestM: 1251 });
+  assert.equal(top.road, "Rv7", "the road number falls back to the profile's");
+  const svg = c.cardSvg(top, "wide", "nb");
+  assert.match(svg, /data-graph="profile">1\s251 moh\.</, "the highest point is labelled");
+  assert.ok(c.cardSvg(top, "square", "en").includes("1,251 m above sea level"));
+  const total = cards.find((x) => x.id === "total")!;
+  assert.deepEqual(total.graph, { kind: "daily", values: [401, 588, 640] }, "calls per day, oldest first");
+  assert.ok(c.cardSvg(total, "wide", "nb").includes('data-graph="daily">Spørsmål per dag<'));
+  assert.equal(c.insightCards({ ...st, perDay: st.perDay.slice(0, 1) }, "nb").find((x) => x.id === "total")!.graph, undefined, "one day is no graph");
+  const plain = c.cardSvg(cards.find((x) => x.id === "intent")!, "wide", "nb");
+  assert.ok(!plain.includes("data-graph") && !plain.includes("stroke-dasharray"), "no road line pretends to be a graph");
+  assert.deepEqual(c.profileNames(st), ["Hardangervidda", "Haukelifjell"]);
 });

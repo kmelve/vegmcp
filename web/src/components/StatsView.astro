@@ -2,16 +2,16 @@
 // The counts on the private stats page (lib/stats.ts). Each list shows a bar for its share of
 // the biggest row, so the order reads at a glance on a phone.
 import { DAY_CHOICES, INTENT_LABEL, type Stats } from "../lib/stats";
-import { cardSvg, insightCards, SHARE_MIN, type CardLang } from "../lib/stats-cards";
-interface Props { stats: Stats; base: string; cardLang?: CardLang; all?: boolean }
-const { stats, base, cardLang = "nb", all = false } = Astro.props;
+import { cardSvg, insightCards, SHARE_MIN, type CardContext, type CardLang } from "../lib/stats-cards";
+interface Props { stats: Stats; base: string; cardLang?: CardLang; all?: boolean; cardContext?: CardContext }
+const { stats, base, cardLang = "nb", all = false, cardContext = {} } = Astro.props;
 // Links keep the other choices on the page.
 const href = (over: { days?: number; cards?: CardLang; all?: boolean }) => {
   const q = new URLSearchParams({ days: String(over.days ?? stats.days), cards: over.cards ?? cardLang });
   if (over.all ?? all) q.set("all", "1");
   return `${base}?${q}`;
 };
-const cards = insightCards(stats, cardLang);
+const cards = insightCards(stats, cardLang, cardContext);
 const keep = (v: number) => all || v >= SHARE_MIN;
 const n = (v: number) => v.toLocaleString("en-GB");
 const KIND: Record<string, string> = { pass: "Pass", road: "Road", tunnel: "Tunnel" };
