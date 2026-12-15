@@ -25,6 +25,7 @@
     "smoke:web": "VEGMCP_SOURCE=web node --import tsx scripts/web-smoke.ts",
     "dev:web": "VEGMCP_SOURCE=web eve dev",
     "diagnose:web": "VEGMCP_SOURCE=web node --import tsx scripts/web-diagnose.ts",
+    "usage": "node --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx scripts/usage.ts",
     "pilot:publish": "node --env-file=.env.local --import tsx scripts/pilot-publish.ts"
   },
   "dependencies": {

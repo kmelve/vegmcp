@@ -5,6 +5,8 @@ import { PGlite } from "@electric-sql/pglite";
 
 process.env.VEGMCP_DEMO = "1";
 process.env.DATABASE_URL = "postgres://unused.invalid/db";
+// No usage counts written to the fake address; test/usage.test.ts covers them.
+process.env.VEGMCP_USAGE = "off";
 const { SCHEMA } = await import("../agent/lib/history");
 const wh = await import("../agent/lib/webhooks");
 const { answerEvents } = await import("../agent/lib/events-endpoint");

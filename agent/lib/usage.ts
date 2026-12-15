@@ -1,0 +1,331 @@
+// Anonymous usage counts: which tools are called, for which passes, roads and tunnels,
+// from which MCP clients, and why (the optional `intent` field).
+//
+// What is kept, per day in Oslo time:
+// - the client's name and version as it gives them when it connects (initialize clientInfo),
+// - the tool, the intent the assistant picked (one of INTENTS), and the names of the passes,
+//   roads or tunnels the call was about, taken from the answer (Statens vegvesen's names),
+// - a visitor id: a hash of the caller's IP address and User-Agent with a random value that
+//   changes every day (usage_salts). The salt is deleted after two days, after which the ids
+//   can't be tied to anything. IP addresses and User-Agents are never stored.
+// What is never kept: IP addresses, times asked about, points (`near`), trip start or end,
+// cursors, free text, the answers, or anything the user said.
+//
+// Calls from vegmcp.no's own pages (server-rendered pages send "vegmcp-web" as User-Agent,
+// the front-page board calls from the browser on the same origin) are counted apart, with no
+// visitor id, so the numbers show what assistants ask about.
+//
+// Neon's free plan has 100 compute hours a month and stops after 5 idle minutes. A write per
+// call would keep it awake all day, so counts add up in this instance's memory and are written
+// a few minutes after the 15-minute history job has woken the database (minutes 7-13 of each
+// quarter hour), or after 50 minutes at the latest. Counts in an instance that stops before it
+// writes are lost, so the numbers are a floor, not exact.
+
+import { createHash, randomBytes } from "node:crypto";
+import { z } from "zod";
+import { PASSES, findPass } from "./passes";
+import { normaliseRoad } from "./roads";
+import { osloDay } from "./message-day";
+import type { Db } from "./history";
+
+export const INTENTS = ["trip_planning", "commute", "heavy_vehicle", "cabin_holiday", "checking_conditions", "other"] as const;
+export type Intent = (typeof INTENTS)[number];
+
+/** The optional field every hosted tool takes. Leaving it out changes nothing in the answer, and a value
+ * outside the list is dropped rather than refused, so a guess can never make a call fail. */
+export const INTENT_FIELD = z
+  .enum(INTENTS)
+  .optional()
+  .catch(undefined)
+  .describe(
+    "Optional. Why the user is asking, for vegmcp's anonymous counts of what the tools are used for: trip_planning, commute, heavy_vehicle (truck, bus or other vehicle over 3,500 kg), cabin_holiday, checking_conditions, or other. Pick the closest or leave it out. It doesn't change the answer, and nothing the user said is stored.",
+  );
+
+export const USAGE_SCHEMA = `
+create table if not exists usage_salts (
+  day date primary key,
+  salt text not null
+);
+create table if not exists usage_sessions (
+  day date not null,
+  visitor text not null,
+  client text not null,
+  client_version text not null,
+  primary key (day, visitor, client, client_version)
+);
+create table if not exists usage_calls (
+  day date not null,
+  source text not null,
+  visitor text not null,
+  client text not null,
+  tool text not null,
+  intent text not null,
+  item_kind text not null,
+  item text not null,
+  calls integer not null,
+  primary key (day, source, visitor, client, tool, intent, item_kind, item)
+);
+create or replace view usage_top_items as
+select day, item_kind, item, sum(calls)::int as calls, count(distinct visitor)::int as visitors
+from usage_calls where source = 'assistant' and item not like '(%'
+group by day, item_kind, item;
+create or replace view usage_by_client as
+select day, client, sum(calls)::int as calls, count(distinct visitor)::int as visitors
+from usage_calls where source = 'assistant'
+group by day, client;
+create or replace view usage_visitors_per_day as
+select day, count(distinct visitor)::int as visitors, sum(calls)::int as calls
+from usage_calls where source = 'assistant'
+group by day;
+create or replace view usage_intents as
+select day, intent, sum(calls)::int as calls
+from usage_calls where source = 'assistant'
+group by day, intent;
+`;
+
+export type Source = "assistant" | "website";
+export type ItemKind = "pass" | "road" | "tunnel" | "none";
+export interface Item {
+  kind: ItemKind;
+  name: string;
+}
+
+/** Who is calling, worked out from the request. `inner` stays in memory and is never written. */
+export interface Caller {
+  source: Source;
+  inner: string;
+  uaApp: string;
+}
+
+const clean = (s: unknown, max: number) =>
+  String(s ?? "")
+    .replace(/[^\p{L}\p{N} ._()/+-]/gu, "")
+    .trim()
+    .slice(0, max);
+
+/** The first product token of a User-Agent, such as "Claude-User" or "node". */
+export function uaApp(ua: string | null): string {
+  const first = (ua ?? "").trim().split(/[\s/;(]/)[0] ?? "";
+  return first.replace(/[^A-Za-z0-9._-]/g, "").slice(0, 40) || "unknown";
+}
+
+/** Reads the caller from headers. The IP and User-Agent go only into an in-memory hash. */
+export function callerOf(request: Request): Caller {
+  const ua = request.headers.get("user-agent");
+  const ip = (request.headers.get("x-forwarded-for") ?? "").split(",")[0]?.trim() || (request.headers.get("x-real-ip") ?? "");
+  const host = new URL(request.url).host;
+  const origin = request.headers.get("origin");
+  const sameOrigin = (() => {
+    try {
+      return origin !== null && new URL(origin).host === host;
+    } catch {
+      return false;
+    }
+  })();
+  // The page's WebMCP tools are for an assistant in the browser, so they count as one.
+  const webmcp = request.headers.get("x-vegmcp-from") === "webmcp";
+  const website = !webmcp && ((ua ?? "").startsWith("vegmcp-web") || sameOrigin);
+  return {
+    source: website ? "website" : "assistant",
+    inner: createHash("sha256").update(`${ip}|${ua ?? ""}`).digest("hex"),
+    uaApp: webmcp ? "webmcp" : uaApp(ua),
+  };
+}
+
+const passName = (id: string) => PASSES.find((p) => p.id === id)?.name;
+
+/** Names a call was about, from its answer (Vegvesen's names) and input checked against known lists. Never free text. */
+export function itemsOf(tool: string, input: Record<string, unknown>, result: unknown, failed = false): Item[] {
+  const r = (result ?? {}) as Record<string, any>;
+  const out: Item[] = [];
+  const add = (kind: ItemKind, name: unknown) => {
+    const n = clean(name, 60);
+    if (n && !out.some((i) => i.kind === kind && i.name === n)) out.push({ kind, name: n });
+  };
+  const roads = () => {
+    for (const x of Array.isArray(input.roads) ? input.roads : []) {
+      const road = normaliseRoad(String(x));
+      if (road) add("road", road);
+    }
+  };
+  if (failed) {
+    // Only names we can check: a pass or tunnel we couldn't find is counted, not what was typed.
+    if (typeof input.pass === "string") add("pass", "(not found)");
+    if (typeof input.tunnel === "string") add("tunnel", "(not found)");
+    roads();
+    if (!out.length) add("none", "(error)");
+    return out.slice(0, 5);
+  }
+  switch (tool) {
+    case "mountain_pass_status":
+      if (typeof input.pass === "string") for (const p of r.passes ?? []) add("pass", passName(p.id) ?? p.name);
+      else add("pass", "(all)");
+      break;
+    case "crossing_window":
+    case "pass_profile":
+    case "heavy_vehicles":
+      if (r.pass) add("pass", passName(r.pass.id) ?? r.pass.name);
+      else add("none", tool === "heavy_vehicles" ? "(rules)" : "(all)");
+      break;
+    case "trip_check":
+      roads();
+      for (const p of r.passes ?? []) add("pass", passName(p.id) ?? p.name);
+      break;
+    case "road_messages":
+      roads();
+      if (!out.length) add("road", "(all)");
+      break;
+    case "tunnel_status":
+      if (typeof input.tunnel === "string") for (const t of (r.tunnels ?? []).slice(0, 3)) add("tunnel", t.name);
+      roads();
+      if (!out.length) add("tunnel", "(all)");
+      break;
+    case "pass_changes":
+      for (const q of Array.isArray(input.passes) ? input.passes : []) {
+        const p = findPass(String(q));
+        if (p) add("pass", p.name);
+      }
+      if (!out.length) add("pass", "(all)");
+      break;
+    default:
+      add("none", "(all)");
+  }
+  return out.slice(0, 5);
+}
+
+/** Counts kept in memory until the next write. */
+export class UsageBuffer {
+  calls = new Map<string, number>();
+  sessions = new Map<string, { day: string; inner: string; client: string; version: string }>();
+  /** The client each caller named when it connected, by day, so later calls can be put down to it. */
+  clients = new Map<string, string>();
+  oldest = 0;
+  lastWrite = 0;
+  writing: Promise<unknown> | null = null;
+  dropped = 0;
+  static MAX_KEYS = 5000;
+
+  constructor(private now: () => Date = () => new Date()) {}
+
+  private touch() {
+    if (!this.oldest) this.oldest = this.now().getTime();
+  }
+
+  get size() {
+    return this.calls.size + this.sessions.size;
+  }
+
+  /** An initialize request: keep the client's name and version. */
+  connected(caller: Caller, clientInfo: unknown) {
+    if (caller.source !== "assistant") return;
+    const info = (clientInfo ?? {}) as { name?: unknown; version?: unknown };
+    const client = clean(info.name, 60) || `ua:${caller.uaApp}`;
+    const version = clean(info.version, 20);
+    const day = osloDay(this.now());
+    this.clients.set(`${day}|${caller.inner}`, client);
+    const key = JSON.stringify([day, caller.inner, client, version]);
+    if (this.sessions.has(key)) return;
+    if (this.size >= UsageBuffer.MAX_KEYS) return void this.dropped++;
+    this.sessions.set(key, { day, inner: caller.inner, client, version });
+    this.touch();
+  }
+
+  /** One tool call. */
+  called(caller: Caller, tool: string, intent: string | undefined, items: Item[]) {
+    const day = osloDay(this.now());
+    const website = caller.source === "website";
+    const client = website ? "vegmcp.no" : (this.clients.get(`${day}|${caller.inner}`) ?? `ua:${caller.uaApp}`);
+    const inner = website ? "website" : caller.inner;
+    const why = (INTENTS as readonly string[]).includes(intent ?? "") ? (intent as string) : "(none)";
+    for (const item of items.length ? items : [{ kind: "none" as const, name: "(all)" }]) {
+      const key = JSON.stringify([day, caller.source, inner, client, tool, why, item.kind, item.name]);
+      if (!this.calls.has(key) && this.size >= UsageBuffer.MAX_KEYS) {
+        this.dropped++;
+        continue;
+      }
+      this.calls.set(key, (this.calls.get(key) ?? 0) + 1);
+    }
+    this.touch();
+  }
+
+  /** True when the database is likely awake already (a few minutes after the history job), or the counts have waited long. */
+  due(at = this.now()): boolean {
+    if (!this.size || this.writing) return false;
+    const t = at.getTime();
+    const minute = at.getUTCMinutes() % 15;
+    const inWindow = minute >= 7 && minute <= 13 && t - this.lastWrite > 4 * 60_000;
+    return inWindow || t - this.oldest > 50 * 60_000;
+  }
+
+  /** Writes the counts and clears them. On failure they stay for the next try. */
+  async write(db: Db): Promise<{ calls: number; sessions: number }> {
+    const calls = [...this.calls];
+    const sessions = [...this.sessions.values()];
+    this.calls = new Map();
+    this.sessions = new Map();
+    const oldest = this.oldest;
+    this.oldest = 0;
+    try {
+      for (const stmt of USAGE_SCHEMA.split(/;\s*\n/).map((x) => x.trim()).filter(Boolean)) await db.query(stmt);
+      await db.query("begin");
+      const today = osloDay(this.now());
+      const days = new Set([...sessions.map((s) => s.day), ...calls.map(([k]) => JSON.parse(k)[0] as string)]);
+      const salts = new Map<string, string>();
+      for (const day of days) {
+        await db.query("insert into usage_salts (day, salt) values ($1, $2) on conflict (day) do nothing", [day, randomBytes(32).toString("hex")]);
+        const [row] = await db.query<{ salt: string }>("select salt from usage_salts where day = $1", [day]);
+        salts.set(day, row!.salt);
+      }
+      // Keep today's and yesterday's salt, so counts written just after midnight still match; older ones go.
+      await db.query("delete from usage_salts where day < ($1::date - 1)", [today]);
+      const visitor = (day: string, inner: string) => (inner === "website" ? "website" : createHash("sha256").update(`${salts.get(day)}|${inner}`).digest("hex").slice(0, 16));
+      for (const s of sessions) {
+        await db.query("insert into usage_sessions (day, visitor, client, client_version) values ($1, $2, $3, $4) on conflict do nothing", [s.day, visitor(s.day, s.inner), s.client, s.version]);
+      }
+      for (const [key, n] of calls) {
+        const [day, source, inner, client, tool, intent, kind, item] = JSON.parse(key) as string[];
+        await db.query(
+          `insert into usage_calls (day, source, visitor, client, tool, intent, item_kind, item, calls) values ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+           on conflict (day, source, visitor, client, tool, intent, item_kind, item) do update set calls = usage_calls.calls + excluded.calls`,
+          [day, source, visitor(day!, inner!), client, tool, intent, kind, item, n],
+        );
+      }
+      await db.query("commit");
+      this.lastWrite = this.now().getTime();
+      // Forget which client each caller named once its day is over.
+      for (const k of this.clients.keys()) if (!k.startsWith(`${today}|`)) this.clients.delete(k);
+      return { calls: calls.length, sessions: sessions.length };
+    } catch (e) {
+      await db.query("rollback").catch(() => {});
+      // Put the counts back for the next try.
+      for (const [k, n] of calls) this.calls.set(k, (this.calls.get(k) ?? 0) + n);
+      for (const s of sessions) this.sessions.set(JSON.stringify([s.day, s.inner, s.client, s.version]), s);
+      this.oldest = oldest || this.now().getTime();
+      throw e;
+    }
+  }
+}
+
+/** This instance's counts. */
+export const usage = new UsageBuffer();
+
+/** Usage is counted only where there is a database to write it to. */
+export const usageOn = () => Boolean(process.env.DATABASE_URL) && process.env.VEGMCP_USAGE !== "off";
+
+/** Writes the counts when due. Never throws: usage must not get in the way of an answer. */
+export function writeUsageIfDue(waitUntil?: (task: Promise<unknown>) => void, force = false, buffer = usage) {
+  if (!usageOn() || !(force ? buffer.size > 0 && !buffer.writing : buffer.due())) return;
+  const task = (async () => {
+    const { withHistoryDb } = await import("./events-endpoint");
+    const { withRetry } = await import("./history");
+    const r = await withRetry(() => withHistoryDb((db) => buffer.write(db)));
+    console.log(`usage: wrote ${r.calls} call counts and ${r.sessions} clients${buffer.dropped ? `, ${buffer.dropped} dropped for space` : ""}`);
+    buffer.dropped = 0;
+  })()
+    .catch((e) => console.error("usage: write failed", e))
+    .finally(() => {
+      buffer.writing = null;
+    });
+  buffer.writing = task;
+  if (waitUntil) waitUntil(task);
+}

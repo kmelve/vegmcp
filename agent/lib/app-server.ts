@@ -16,6 +16,7 @@ import { cachedAnswer } from "./answer-cache";
 import { toolContent } from "./tool-content";
 import { getMonitor, type Monitor } from "./monitoring";
 import { PASS_PROFILE_HTML } from "./ui/pass-profile-html";
+import { INTENT_FIELD, callerOf, itemsOf, usage, usageOn, writeUsageIfDue, type Caller, type UsageBuffer } from "./usage";
 import { crossingWindow, heavyVehicles, listPasses, passChanges, passProfile, passStatus, roadMessages, tripCheck, tunnelStatus } from "./queries";
 
 export const PASS_MAP_URI = "ui://vegmcp/pass-map.html";
@@ -56,17 +57,33 @@ export function withPositions<T>(result: T): T {
   return result;
 }
 
-export function createAppServer(html: string, monitor?: Monitor | null) {
+/** Who is calling and where to count it. Only the hosted endpoint passes one; see agent/lib/usage.ts. */
+export interface UsageContext {
+  caller: Caller;
+  buffer: UsageBuffer;
+}
+
+export function createAppServer(html: string, monitor?: Monitor | null, counting?: UsageContext | null) {
   const server = new McpServer({ name: "vegmcp", title: "vegmcp", version: "0.1.0", websiteUrl: "https://vegmcp.no" }, { capabilities: eventsCapability() });
   monitor?.instrument(server);
   for (const [name, def] of Object.entries(TOOLS) as [keyof typeof TOOLS, (typeof TOOLS)[keyof typeof TOOLS]][]) {
     server.registerTool(
       name,
-      { ...TOOL_META[name], description: def.description, inputSchema: def.inputSchema.shape, ...(WITH_MAP.has(name) ? { _meta: UI_META } : name === "pass_profile" ? { _meta: PROFILE_META } : {}) },
+      { ...TOOL_META[name], description: def.description, inputSchema: { ...def.inputSchema.shape, intent: INTENT_FIELD }, ...(WITH_MAP.has(name) ? { _meta: UI_META } : name === "pass_profile" ? { _meta: PROFILE_META } : {}) },
       // A thrown error reaches the caller as an isError result with its message (the
       // SDK does this), and monitoring sees what was thrown.
-      async (input: unknown) => {
-        const result = await cachedAnswer(name, input, () => RUN[name](input));
+      // intent is only for the usage counts: it is taken off before the answer is looked up,
+      // so it changes neither the answer nor the cache key.
+      async (args: Record<string, unknown>) => {
+        const { intent, ...input } = args ?? {};
+        let result: unknown;
+        try {
+          result = await cachedAnswer(name, input, () => RUN[name](input));
+        } catch (e) {
+          counting?.buffer.called(counting.caller, name, intent as string | undefined, itemsOf(name, input, null, true));
+          throw e;
+        }
+        counting?.buffer.called(counting.caller, name, intent as string | undefined, itemsOf(name, input, result));
         return { content: toolContent(name, result), structuredContent: result as Record<string, unknown> };
       },
     );
@@ -130,10 +147,10 @@ export async function limitRequest(request: Request): Promise<Request | Response
   return new Request(request.url, { method: "POST", headers: request.headers, body });
 }
 
-async function serve(request: Request, html: string, monitor: Monitor | null): Promise<Response> {
+async function serve(request: Request, html: string, monitor: Monitor | null, counting: UsageContext | null): Promise<Response> {
   const events = await answerEvents(request);
   if (events) return events;
-  const server = createAppServer(html, monitor);
+  const server = createAppServer(html, monitor, counting);
   const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
   await server.connect(transport);
   try {
@@ -143,14 +160,30 @@ async function serve(request: Request, html: string, monitor: Monitor | null): P
   }
 }
 
+/** Notes an initialize request's client name and version, and returns where this request's calls are counted. */
+async function countConnect(request: Request, buffer: UsageBuffer): Promise<UsageContext> {
+  const caller = callerOf(request);
+  if (request.method === "POST") {
+    try {
+      const body = await request.clone().json();
+      for (const m of Array.isArray(body) ? body : [body]) if (m?.method === "initialize") buffer.connected(caller, m.params?.clientInfo);
+    } catch {
+      // Not JSON: the SDK answers with its own parse error.
+    }
+  }
+  return { caller, buffer };
+}
+
 /** waitUntil keeps the function alive after the answer, so monitoring can send what it recorded. */
-export async function handleAppRequest(request: Request, html: string, waitUntil?: (task: Promise<unknown>) => void): Promise<Response> {
+export async function handleAppRequest(request: Request, html: string, waitUntil?: (task: Promise<unknown>) => void, buffer: UsageBuffer | null = usageOn() ? usage : null): Promise<Response> {
   const limited = await limitRequest(withKnownProtocolVersion(request));
   if (limited instanceof Response) return limited;
+  const counting = buffer ? await countConnect(limited, buffer) : null;
+  if (counting && buffer === usage) writeUsageIfDue(waitUntil);
   const monitor = await getMonitor();
-  if (!monitor) return serve(limited, html, null);
+  if (!monitor) return serve(limited, html, null, counting);
   try {
-    return await monitor.run(limited, () => serve(limited, html, monitor));
+    return await monitor.run(limited, () => serve(limited, html, monitor, counting));
   } finally {
     const sent = monitor.flush().catch(() => false);
     if (waitUntil) waitUntil(sent);
