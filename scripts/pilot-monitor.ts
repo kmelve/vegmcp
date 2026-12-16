@@ -9,7 +9,7 @@ export const PILOT_MONITOR_SLUG = "vegmcp-pilot";
 export const PILOT_MONITOR_CONFIG = {
   schedule: { type: "interval", value: 15, unit: "minute" },
   checkinMargin: 5, // minutes late before a run counts as missed
-  maxRuntime: 5, // minutes a run may take (two page loads of up to 45 s each, plus the upload)
+  maxRuntime: 10, // minutes a run may take (two pages, each waiting up to 90 s to load and 90 s for its list, plus the upload)
   failureIssueThreshold: 2,
   recoveryThreshold: 1,
 } as const;

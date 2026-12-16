@@ -373,6 +373,14 @@ function tunnelViews(tunnels: WebTunnel[]) {
     .sort((a, b) => STATE_ORDER[a.state] - STATE_ORDER[b.state] || a.name.localeCompare(b.name, "nb"));
 }
 
+/** What to tell the user when the tunnel list is older than usual: how old, and what was done about it. */
+export function tunnelFallbackNote(fetchedAt: number, closedByMessage: number, now = Date.now()): string {
+  const min = Math.max(0, Math.round((now - fetchedAt) / 60_000));
+  const age = min < 90 ? `${min} minutes` : `${Math.round(min / 6) / 10} hours`;
+  const closed = closedByMessage === 1 ? " One tunnel is shown closed because of such a message." : closedByMessage > 1 ? ` ${closedByMessage} tunnels are shown closed because of such messages.` : "";
+  return `vegvesen.no's tunnel list couldn't be read for a while: this list is from ${new Date(fetchedAt).toISOString()}, ${age} old. Any closure in force now in Statens vegvesen's DATEX traffic messages that names a tunnel is applied on top, and a tunnel shown closed stays closed.${closed} Check https://www.vegvesen.no/trafikk/ before driving.`;
+}
+
 /** Status of the tunnels vegvesen.no lists on its traffic page (about 40). Pilot source only for now. */
 export async function tunnelStatus(input: { tunnel?: string; roads?: string[] }, signal?: AbortSignal) {
   const snap = await getMessages(signal);
@@ -391,9 +399,12 @@ export async function tunnelStatus(input: { tunnel?: string; roads?: string[] },
     if (!found.length) throw new InputError(`No tunnel called "${input.tunnel}" on vegvesen.no's tunnel list. Leave tunnel empty to see all.`);
     tunnels = found;
   }
+  const fetchedAt = snap.web.tunnelsFetchedAt ?? snap.fetchedAt;
+  const fallback = snap.web.tunnelsFallback;
   return {
     tunnels,
-    tunnelsFetchedAt: new Date(snap.web.tunnelsFetchedAt ?? snap.fetchedAt).toISOString(),
+    tunnelsFetchedAt: new Date(fetchedAt).toISOString(),
+    ...(fallback ? { stale: true, staleNote: tunnelFallbackNote(fetchedAt, fallback.closedByMessage) } : {}),
     note: "Covers the tunnels vegvesen.no lists on its traffic page, not every tunnel in Norway. Other tunnel closures show in road_messages.",
     ...meta(snap),
   };
@@ -512,8 +523,10 @@ export async function historyItems(signal?: AbortSignal): Promise<{ items: Histo
       ...(v.lat != null && v.lon != null ? { lat: v.lat, lon: v.lon } : {}),
     };
   });
-  const tunnels: HistoryItem[] = snap.web?.tunnels
-    ? tunnelViews(snap.web.tunnels).map((t) => ({
+  // An old tunnel list with DATEX closures on top is for answers only: logging it would record changes nobody read.
+  const tunnelsRead = !!snap.web?.tunnels && !snap.web.tunnelsFallback;
+  const tunnels: HistoryItem[] = tunnelsRead
+    ? tunnelViews(snap.web!.tunnels!).map((t) => ({
         kind: "tunnel",
         id: t.id,
         name: t.name,
@@ -524,7 +537,7 @@ export async function historyItems(signal?: AbortSignal): Promise<{ items: Histo
         ...(t.lat != null && t.lon != null ? { lat: t.lat, lon: t.lon } : {}),
       }))
     : [];
-  return { items: [...passes, ...tunnels], tunnelsRead: !!snap.web?.tunnels };
+  return { items: [...passes, ...tunnels], tunnelsRead };
 }
 
 // ---- crossing_window ----

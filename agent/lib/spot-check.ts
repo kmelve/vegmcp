@@ -168,6 +168,8 @@ export interface SpotCheckRun {
   compared: { feed: number; messages: number };
   /** Checks that couldn't run this time, because their data didn't arrive. */
   skipped: Array<"feed_vs_site" | "validity_clock">;
+  /** Which source was missing, for each skipped check, when we know. */
+  skipReasons?: Partial<Record<"feed_vs_site" | "validity_clock", string>>;
 }
 
 /** Reads what is needed and runs both checks. Throws only when nothing could be read. */
@@ -176,50 +178,48 @@ export async function runSpotChecks(at = new Date()): Promise<SpotCheckRun> {
   const snap = await getMessages();
   const findings: Finding[] = [];
   const skipped: SpotCheckRun["skipped"] = [];
+  const skipReasons: NonNullable<SpotCheckRun["skipReasons"]> = {};
   let feedCount = 0;
-  const site = snap.passFeed && "fetchedAt" in snap.passFeed && snap.web ? await loadSitePasses() : null;
+  const feedOk = !!(snap.passFeed && "fetchedAt" in snap.passFeed && snap.web);
+  const site = feedOk ? await loadSitePasses() : null;
   if (site && snap.passFeed && "fetchedAt" in snap.passFeed && snap.web) {
     const feed = { passes: snap.web.passes, fetchedAt: snap.passFeed.fetchedAt };
     feedCount = feed.passes.filter((p) => p.source === "datex").length;
     findings.push(...compareFeedToSite(feed, site, snap.messages));
-  } else skipped.push("feed_vs_site");
+  } else {
+    skipped.push("feed_vs_site");
+    skipReasons.feed_vs_site = feedOk ? "the pilot's read of vegvesen.no is out of date" : "the DATEX pass feed didn't answer";
+  }
   const datexDown = !!(snap.datex && "error" in snap.datex);
   if (datexDown) skipped.push("validity_clock");
   const messages = datexDown ? [] : snap.messages;
   findings.push(...checkValidityText(messages, at));
-  return { findings, compared: { feed: feedCount, messages: messages.filter((m) => m.periods?.length).length }, skipped };
+  return { findings, compared: { feed: feedCount, messages: messages.filter((m) => m.periods?.length).length }, skipped, skipReasons };
 }
 
-/** The Sentry cron monitor for the spot checks. Created on its first check-in. */
 const SKIP_REASON: Record<SpotCheckRun["skipped"][number], string> = {
   feed_vs_site: "the DATEX pass feed or vegvesen.no didn't answer",
   validity_clock: "DATEX messages didn't answer",
 };
 
 /**
- * A Sentry warning for each check a run had to skip, so a quiet Sentry means "ran and
- * agreed", not "didn't run". One issue per check (the fingerprint leaves out the time), so
- * Sentry tells you when skips start and counts how often they repeat. A run that failed
- * outright is already reported as an error by the schedule.
+ * One warning line for each check a run had to skip. A skip only means a source didn't
+ * answer, which the source's own alerts already cover (the pilot's Sentry cron monitor, the
+ * feed's read errors), so it goes to the Vercel log as a warning and to Sentry as a count
+ * (spot_check.skipped), not as a Sentry issue. Disagreements are still sent as issues.
  */
-export function skipWarnings(run: SpotCheckRun) {
-  return run.skipped.map((check) => ({
-    message: `Spot check ${check} skipped: ${SKIP_REASON[check]}`,
-    level: "warning" as const,
-    fingerprint: ["spot-check", "skipped", check],
-    tags: { job: "spot-check", check },
-  }));
+export function skipWarnings(run: SpotCheckRun): string[] {
+  return run.skipped.map((check) => `Spot check ${check} skipped: ${run.skipReasons?.[check] ?? SKIP_REASON[check]}`);
 }
 
-/** Sends skip warnings and the run's counts (passes and messages compared, disagreements found) to Sentry. */
+/** Logs skip warnings and sends the run's counts (passes and messages compared, disagreements found) to Sentry. */
 export async function reportRun(run: SpotCheckRun | null, startedAt: number): Promise<void> {
   if (!run) return;
+  for (const line of skipWarnings(run)) console.warn(line);
   const { getMonitor } = await import("./monitoring");
   const monitor = await getMonitor();
   if (!monitor) return;
   const Sentry = await import("@sentry/node");
-  // captureEvent, not captureMessage: see reportFindings.
-  for (const event of skipWarnings(run)) Sentry.captureEvent(event);
   const seconds = (Date.now() - startedAt) / 1000;
   Sentry.metrics.gauge("spot_check.feed_passes", run.compared.feed);
   Sentry.metrics.gauge("spot_check.messages", run.compared.messages);

@@ -344,8 +344,8 @@ async function loadLayer(layer: Layer, url = layer.url): Promise<(WebPassRow & {
       if (!geo && layer.geo.test(res.url()) && res.ok()) geo = res.json().catch(() => null);
     });
     const selector = rowSelector(layer.kind);
-    await page.goto(url, { waitUntil: "domcontentloaded", timeout: 45_000 });
-    await page.waitForSelector(selector, { timeout: 45_000 });
+    await page.goto(url, { waitUntil: "domcontentloaded", timeout: 90_000 });
+    await page.waitForSelector(selector, { timeout: 90_000 });
     await settleList(page, { selector });
     const rows: WebPassRow[] = await page.evaluate(extractFor(layer.kind));
     if (!rows.length) throw new Error(`vegvesen.no showed no ${layer.what}; the page layout may have changed.`);

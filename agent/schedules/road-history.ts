@@ -53,7 +53,7 @@ export default defineSchedule({
         } catch (err) {
           await report(err, "spot-check");
         }
-        // A warning for each skipped check, and the run's counts, so a quiet Sentry means it ran and agreed.
+        // A warning line for each skipped check, and the run's counts in Sentry (spot_check.skipped counts the skips).
         await reportRun(run, started).catch((err) => console.error("spot checks: report failed", err));
         // The database is awake now: write this instance's usage counts too (agent/lib/usage.ts).
         const { writeUsageIfDue, usage } = await import("../lib/usage");
