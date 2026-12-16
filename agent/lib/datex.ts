@@ -1,5 +1,5 @@
 import { waitUntil } from "@vercel/functions";
-import { closingMessage } from "./pass-messages";
+import { closingMessage, tunnelClosingMessage } from "./pass-messages";
 import { parseSituationPublication, type RoadMessage } from "./situations";
 import type { WebPass, WebTunnel } from "./web-source";
 
@@ -28,7 +28,17 @@ export interface Snapshot {
   messages: RoadMessage[];
   demo: boolean;
   /** Set when the temporary vegvesen.no pilot source is used. */
-  web?: { passes: WebPass[]; tunnels?: WebTunnel[]; tunnelsFetchedAt?: number };
+  web?: {
+    passes: WebPass[];
+    tunnels?: WebTunnel[];
+    tunnelsFetchedAt?: number;
+    /**
+     * Set when vegvesen.no's tunnel list is older than PILOT_MAX_AGE_MS (the pilot missed its
+     * reads) but under TUNNEL_FALLBACK_MAX_MS: the last list, with any DATEX closure message in
+     * force now applied on top (closed wins). closedByMessage counts the tunnels it closed.
+     */
+    tunnelsFallback?: { closedByMessage: number };
+  };
   /** Set when messages come from DATEX while passes and tunnels still come from the pilot. */
   datex?: { fetchedAt: number } | { error: string; lastGoodAt?: number };
   /**
@@ -142,17 +152,24 @@ async function loadWeb(): Promise<Snapshot> {
 
 export class PilotUnavailableError extends Error {}
 
-async function loadPilot(): Promise<Snapshot> {
+/** The pilot snapshot as stored in Blob, or null when nothing has been read yet. */
+async function readPilotSnapshot(): Promise<import("./web-source").PilotSnapshot | null> {
   const { get } = await import("@vercel/blob");
-  const { PILOT_SNAPSHOT_PATH, PILOT_MAX_AGE_MS, toWebPasses, toWebTunnels, webPassesToMessages } = await import("./web-source");
+  const { PILOT_SNAPSHOT_PATH } = await import("./web-source");
   const res = await get(PILOT_SNAPSHOT_PATH, { access: "private", useCache: false });
-  if (!res) throw new PilotUnavailableError("The pilot has no data yet: nothing has been read from vegvesen.no. Check https://www.vegvesen.no/trafikk/ directly.");
-  const snap = JSON.parse(await new Response(res.stream).text()) as import("./web-source").PilotSnapshot;
-  if (Date.now() - snap.fetchedAt > PILOT_MAX_AGE_MS) {
-    throw new PilotUnavailableError(
-      `Pilot data is out of date: last read from vegvesen.no at ${new Date(snap.fetchedAt).toISOString()}. Check https://www.vegvesen.no/trafikk/ directly.`,
-    );
-  }
+  if (!res) return null;
+  return JSON.parse(await new Response(res.stream).text()) as import("./web-source").PilotSnapshot;
+}
+
+const NO_PILOT_DATA = "The pilot has no data yet: nothing has been read from vegvesen.no. Check https://www.vegvesen.no/trafikk/ directly.";
+const staleText = (at: number) =>
+  `Pilot data is out of date: last read from vegvesen.no at ${new Date(at).toISOString()}. Check https://www.vegvesen.no/trafikk/ directly.`;
+
+async function loadPilot(): Promise<Snapshot> {
+  const { PILOT_MAX_AGE_MS, toWebPasses, toWebTunnels, webPassesToMessages } = await import("./web-source");
+  const snap = await readPilotSnapshot();
+  if (!snap) throw new PilotUnavailableError(NO_PILOT_DATA);
+  if (Date.now() - snap.fetchedAt > PILOT_MAX_AGE_MS) throw new PilotUnavailableError(staleText(snap.fetchedAt));
   const passes = toWebPasses(snap.rows);
   // Tunnels are read in the same round but kept separately; drop them when their own read is too old.
   const freshTunnels = snap.tunnels && snap.tunnelsFetchedAt && Date.now() - snap.tunnelsFetchedAt <= PILOT_MAX_AGE_MS;
@@ -163,6 +180,37 @@ async function loadPilot(): Promise<Snapshot> {
     demo: false,
     web: { passes, ...(tunnels ? { tunnels, tunnelsFetchedAt: snap.tunnelsFetchedAt } : {}) },
   };
+}
+
+/** How old vegvesen.no's tunnel list may be for us to still answer from it, with DATEX closures on top, when the pilot misses its reads. */
+export const TUNNEL_FALLBACK_MAX_MS = 6 * 60 * 60_000;
+
+/**
+ * The tunnel list when its read is too old to use as it is: each tunnel keeps its last status,
+ * and a DATEX closure message in force now that names the tunnel on its road closes it
+ * (closed wins). A tunnel the list shows closed stays closed: an older closure may have ended,
+ * but we never call a tunnel open on a read that old.
+ */
+export function tunnelsWithMessages(tunnels: WebTunnel[], messages: RoadMessage[], at: Date): { tunnels: WebTunnel[]; closedByMessage: number } {
+  let closedByMessage = 0;
+  const out = tunnels.map((t) => {
+    if (t.effect === "closed" || t.effect === "winter_closed") return t;
+    const m = tunnelClosingMessage(t, messages, at);
+    if (!m) return t;
+    closedByMessage++;
+    return { ...t, status: "Stengt", notes: [m.text, ...t.notes.filter((n) => n !== m.text)].slice(0, 3), effect: m.effect };
+  });
+  return { tunnels: out, closedByMessage };
+}
+
+/** Pilot snapshots already logged as out of date, by read time, so each is logged once per instance, not on every request. */
+const loggedStale = new Set<string>();
+function logPilotStale(what: string, at: number | undefined) {
+  const key = `${what}:${at ?? "none"}`;
+  if (loggedStale.has(key)) return;
+  loggedStale.add(key);
+  const when = at ? `last read ${new Date(at).toISOString()}` : "never read";
+  console.warn(`Pilot ${what} out of date (${when}); answering without them from DATEX.`);
 }
 
 /** The pilot's own read of vegvesen.no, for the spot checks (agent/lib/spot-check.ts); null when it has none fresh. */
@@ -395,17 +443,34 @@ export function mergeFallbackPasses(copy: WebPass[], pilot: WebPass[], messages:
  * (mergeFallbackPasses); without either, the read fails.
  */
 async function loadDatexPasses(signal?: AbortSignal): Promise<Snapshot> {
-  const [pilotRead, messagesRead, feedRead] = await Promise.allSettled([loadPilot(), datexMessages(signal), datexPassFeed(signal)]);
-  const pilot = pilotRead.status === "fulfilled" ? pilotRead.value : undefined;
+  const [pilotRead, messagesRead, feedRead] = await Promise.allSettled([readPilotSnapshot(), datexMessages(signal), datexPassFeed(signal)]);
+  const { PILOT_MAX_AGE_MS, toWebPasses, toWebTunnels } = await import("./web-source");
+  const raw = pilotRead.status === "fulfilled" ? pilotRead.value : null;
   if (pilotRead.status === "rejected") console.error(`Pilot snapshot unavailable: ${failureReason(pilotRead.reason)}`);
+  const now = Date.now();
+  // Passes and tunnels each have their own read time: one can be fresh while the other is old.
+  const pilotPassesFresh = !!raw && now - raw.fetchedAt <= PILOT_MAX_AGE_MS;
+  if (pilotRead.status === "fulfilled" && !pilotPassesFresh) logPilotStale("passes", raw?.fetchedAt);
+  const pilot: Snapshot | undefined = pilotPassesFresh
+    ? { fetchedAt: raw!.fetchedAt, messages: [], demo: false, web: { passes: toWebPasses(raw!.rows) } }
+    : undefined;
   const messages = messagesRead.status === "fulfilled" ? messagesRead.value : await datexFallback(failureReason(messagesRead.reason));
   const datex = "datex" in messages ? messages.datex : { fetchedAt: messages.at };
   // DATEX's own messages, fresh or the last good copy; the pilot's pass list only when we have neither.
   const datexMsgs: RoadMessage[] | undefined = messages.messages;
-  const msgs = datexMsgs ?? pilot?.messages ?? [];
+  const { webPassesToMessages } = await import("./web-source");
+  const msgs = datexMsgs ?? (pilot ? webPassesToMessages(pilot.web!.passes) : []);
   const { toDatexPassRows } = await import("./mountain-pass-datex");
-  const { toWebPasses } = await import("./web-source");
-  const tunnels = pilot?.web?.tunnels ? { tunnels: pilot.web.tunnels, tunnelsFetchedAt: pilot.web.tunnelsFetchedAt } : {};
+  const tunnelAge = raw?.tunnels && raw.tunnelsFetchedAt ? now - raw.tunnelsFetchedAt : Infinity;
+  let tunnels: Pick<NonNullable<Snapshot["web"]>, "tunnels" | "tunnelsFetchedAt" | "tunnelsFallback"> = {};
+  if (tunnelAge <= PILOT_MAX_AGE_MS) tunnels = { tunnels: toWebTunnels(raw!.tunnels!), tunnelsFetchedAt: raw!.tunnelsFetchedAt };
+  else if (pilotRead.status === "fulfilled") {
+    logPilotStale("tunnels", raw?.tunnelsFetchedAt);
+    if (tunnelAge <= TUNNEL_FALLBACK_MAX_MS && datexMsgs) {
+      const t = tunnelsWithMessages(toWebTunnels(raw!.tunnels!), datexMsgs, new Date(now));
+      tunnels = { tunnels: t.tunnels, tunnelsFetchedAt: raw!.tunnelsFetchedAt, tunnelsFallback: { closedByMessage: t.closedByMessage } };
+    }
+  }
   if (feedRead.status === "fulfilled") {
     const feed = feedRead.value;
     // The 3.1 messages give each closed pass its Norwegian explanation and tell winter closures apart.
@@ -424,7 +489,6 @@ async function loadDatexPasses(signal?: AbortSignal): Promise<Snapshot> {
   }
   const reason = failureReason(feedRead.reason);
   console.error(`DATEX mountain pass read failed: ${reason}`);
-  const now = Date.now();
   const copy = passData && passLocations && now - passData.at < LAST_FEED_MAX_MS ? passData : undefined;
   if (!copy && !pilot) throw feedRead.reason;
   const copyPasses = copy ? toWebPasses(toDatexPassRows(copy.byId, passLocations!.byId, datexMsgs ?? [])).map(withForecastEffect) : [];

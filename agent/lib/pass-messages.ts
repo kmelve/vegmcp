@@ -39,3 +39,19 @@ export function closingMessage(p: PassLike, messages: RoadMessage[], at: Date): 
 export function changesBetween(p: PassLike, messages: RoadMessage[], a: Date, b: Date): boolean {
   return messagesForPassRow(p, messages).some((m) => activeAt(m, a) !== activeAt(m, b));
 }
+
+type TunnelLike = { name: string; road?: string | null };
+
+/**
+ * A DATEX message in force now that closes this tunnel: on its road and naming it. Unlike passes,
+ * nearness alone doesn't count, since a closure a few kilometres along the same road is often
+ * a different stretch.
+ */
+export function tunnelClosingMessage(t: TunnelLike, messages: RoadMessage[], at: Date): RoadMessage | undefined {
+  const road = normaliseRoad(t.road ?? undefined);
+  const name = t.name.toLowerCase().trim();
+  if (!road || name.length < 4) return undefined;
+  return messages.find(
+    (m) => CLOSES.has(m.effect) && m.roads.includes(road) && `${m.locationText ?? ""} ${m.text}`.toLowerCase().includes(name) && activeAt(m, at),
+  );
+}

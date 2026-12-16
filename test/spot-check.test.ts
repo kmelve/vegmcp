@@ -80,17 +80,16 @@ test("an unbroken span in the text counts as in force, at any hour", () => {
   assert.equal(inTextWindows(ws, new Date("2026-10-26T05:30:00Z")), false); // 06:30 in Oslo, before the start
 });
 
-test("a skipped check sends one warning, grouped per check", () => {
+test("a skipped check gives one warning line naming the missing source, not a Sentry issue", () => {
   const run = { findings: [], compared: { feed: 91, messages: 40 }, skipped: [] as Array<"feed_vs_site" | "validity_clock"> };
   assert.deepEqual(skipWarnings(run), []);
   // Disagreements are findings of their own, not a skipped check.
   assert.deepEqual(skipWarnings({ ...run, findings: [{ check: "feed_vs_site", key: "1", name: "Hemsedalsfjellet", ours: "open", theirs: "closed" }] }), []);
   const [w, ...rest] = skipWarnings({ ...run, skipped: ["validity_clock"] });
   assert.equal(rest.length, 0);
-  assert.equal(w.level, "warning");
-  assert.deepEqual(w.fingerprint, ["spot-check", "skipped", "validity_clock"]);
-  assert.equal(w.tags.check, "validity_clock");
-  assert.match(w.message, /^Spot check validity_clock skipped: /);
+  assert.match(w, /^Spot check validity_clock skipped: DATEX messages didn't answer$/);
+  const [p] = skipWarnings({ ...run, skipped: ["feed_vs_site"], skipReasons: { feed_vs_site: "the pilot's read of vegvesen.no is out of date" } });
+  assert.equal(p, "Spot check feed_vs_site skipped: the pilot's read of vegvesen.no is out of date");
 });
 
 // Umbukta on 15 December 2026: road works close it from 22:00 to 06:00. The site was read at
