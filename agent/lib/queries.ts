@@ -1,5 +1,6 @@
 import { InputError } from "./errors";
-import { ATTRIBUTION, getMessages, TERMS_NOTE, type Snapshot } from "./datex";
+import { ATTRIBUTION, getMessages, TERMS_NOTE, tunnelsWithMessages, type Snapshot } from "./datex";
+import { tunnelNextClosure } from "./pass-messages";
 import { minDistanceKm, type LatLon } from "./geo";
 import { findPass, PASSES, type MountainPass } from "./passes";
 import { normaliseRoad } from "./roads";
@@ -354,10 +355,18 @@ const TUNNEL_TEXT: Record<PassState, string> = {
   winter_closed: "Closed for the season.",
 };
 
-function tunnelViews(tunnels: WebTunnel[]) {
+/** Where a tunnel line came from, when it's DATEX and not vegvesen.no's tunnel list. */
+const DATEX_TUNNEL_SOURCE = "Statens vegvesen, DATEX II traffic messages (NLOD)";
+
+/**
+ * Tunnel views. With DATEX messages and a time, a closure in force names the source and when
+ * it lifts, and an open tunnel gets nextClosure when a DATEX closure starts within 12 hours.
+ */
+function tunnelViews(tunnels: WebTunnel[], datex: RoadMessage[] = [], at = new Date()) {
   return tunnels
     .map((t) => {
       const state = stateFromWeb(t);
+      const next = state !== "closed" && state !== "winter_closed" ? tunnelNextClosure(t, datex, at) : undefined;
       return {
         id: `tunnel-${t.id}`,
         kind: "tunnel" as const,
@@ -365,7 +374,11 @@ function tunnelViews(tunnels: WebTunnel[]) {
         road: t.roadId ?? t.road,
         state,
         summary: TUNNEL_TEXT[state],
-        messages: [{ effect: t.effect ?? undefined, place: t.name, text: joinNotes(t.status, t.notes) }],
+        messages: t.datexClosure
+          ? [{ effect: t.effect ?? undefined, place: t.name, text: t.datexClosure.text, source: DATEX_TUNNEL_SOURCE, ...(t.datexClosure.reopens ? { until: t.datexClosure.reopens } : {}) }]
+          : [{ effect: t.effect ?? undefined, place: t.name, text: joinNotes(t.status, t.notes) }],
+        ...(t.datexClosure ? { closedBy: "datex" as const, ...(t.datexClosure.reopens ? { reopens: t.datexClosure.reopens } : {}) } : {}),
+        ...(next ? { nextClosure: { from: next.from.toISOString(), text: next.message.text, source: DATEX_TUNNEL_SOURCE } } : {}),
         page: t.url,
         ...(t.lat != null && t.lon != null ? { lat: t.lat, lon: t.lon } : {}),
       };
@@ -387,7 +400,11 @@ export async function tunnelStatus(input: { tunnel?: string; roads?: string[] },
   if (!snap.web?.tunnels) {
     throw new Error("Tunnel status isn't available right now. It comes from vegvesen.no's tunnel list, read every 15 minutes; check https://www.vegvesen.no/trafikk/ directly.");
   }
-  let tunnels = tunnelViews(snap.web.tunnels);
+  // DATEX closures in force now go on top of the list (closed wins), checked at the time of asking,
+  // since a night closure starts and ends between the list's reads.
+  const at = new Date();
+  const datex = snap.messages.filter((m) => m.recordType !== "webPassStatus");
+  let tunnels = tunnelViews(tunnelsWithMessages(snap.web.tunnels, datex, at).tunnels, datex, at);
   if (input.roads?.length) {
     const roads = input.roads.map((r) => normaliseRoad(r) ?? r);
     tunnels = tunnels.filter((t) => roads.includes(t.road));
@@ -405,7 +422,7 @@ export async function tunnelStatus(input: { tunnel?: string; roads?: string[] },
     tunnels,
     tunnelsFetchedAt: new Date(fetchedAt).toISOString(),
     ...(fallback ? { stale: true, staleNote: tunnelFallbackNote(fetchedAt, fallback.closedByMessage) } : {}),
-    note: "Covers the tunnels vegvesen.no lists on its traffic page, not every tunnel in Norway. Other tunnel closures show in road_messages.",
+    note: "Covers the tunnels vegvesen.no lists on its traffic page, not every tunnel in Norway. A closure in force in Statens vegvesen's DATEX traffic messages that names a tunnel closes it here too (closedBy: datex, with when it lifts), and nextClosure says when one starts within 12 hours. Other tunnel closures show in road_messages.",
     ...meta(snap),
   };
 }

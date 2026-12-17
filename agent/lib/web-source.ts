@@ -240,6 +240,8 @@ export function toWebPasses(rows: WebPassRow[]): WebPass[] {
 export interface WebTunnel extends WebTunnelRow {
   roadId: string | null;
   effect: Effect | null;
+  /** Set when a DATEX closure in force now closed a tunnel the list shows open: its text, and when it ends or next lifts. */
+  datexClosure?: { text: string; reopens?: string };
 }
 
 /** Tunnel rows from the pilot snapshot, deduped, with the same status reading as passes. */
