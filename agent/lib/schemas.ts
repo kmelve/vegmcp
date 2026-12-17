@@ -51,7 +51,7 @@ export const TOOLS = {
   },
   tunnel_status: {
     description:
-      "Status of Norwegian road tunnels that Statens vegvesen lists on its traffic page (about 40, such as Oslofjordtunnelen on E134): open, closed, closed at times or convoy. Leave tunnel empty for all, closures first. Filter by road numbers to check a route." + NB,
+      "Status of Norwegian road tunnels that Statens vegvesen lists on its traffic page (about 40, such as Oslofjordtunnelen on E134): open, closed, closed at times or convoy. A closure in force in Statens vegvesen's DATEX traffic messages, such as a night closure for roadworks, closes a tunnel here too, and nextClosure says when one starts within 12 hours. Leave tunnel empty for all, closures first. Filter by road numbers to check a route." + NB,
     inputSchema: z.object({
       tunnel: name.optional().describe("Tunnel name, e.g. 'Oslofjordtunnelen'. Part of the name works."),
       roads: roads.optional().describe("Only tunnels on these roads, such as 'E134', 'E16'."),

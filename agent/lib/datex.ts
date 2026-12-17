@@ -1,5 +1,5 @@
 import { waitUntil } from "@vercel/functions";
-import { closingMessage, tunnelClosingMessage } from "./pass-messages";
+import { closingMessage, nextChange, tunnelClosingMessage } from "./pass-messages";
 import { parseSituationPublication, type RoadMessage } from "./situations";
 import type { WebPass, WebTunnel } from "./web-source";
 
@@ -186,10 +186,11 @@ async function loadPilot(): Promise<Snapshot> {
 export const TUNNEL_FALLBACK_MAX_MS = 6 * 60 * 60_000;
 
 /**
- * The tunnel list when its read is too old to use as it is: each tunnel keeps its last status,
- * and a DATEX closure message in force now that names the tunnel on its road closes it
- * (closed wins). A tunnel the list shows closed stays closed: an older closure may have ended,
- * but we never call a tunnel open on a read that old.
+ * The tunnel list with DATEX closures on top: a DATEX closure message in force now that names
+ * the tunnel on its road closes it (closed wins). Used on every answer, since vegvesen.no's
+ * tunnel list can show a tunnel open during a closure DATEX publishes as its own record, such as
+ * Lærdalstunnelen's night closure; and when the list is too old to use as it is. A tunnel the
+ * list shows closed stays closed: we never call a tunnel open on DATEX alone.
  */
 export function tunnelsWithMessages(tunnels: WebTunnel[], messages: RoadMessage[], at: Date): { tunnels: WebTunnel[]; closedByMessage: number } {
   let closedByMessage = 0;
@@ -198,7 +199,14 @@ export function tunnelsWithMessages(tunnels: WebTunnel[], messages: RoadMessage[
     const m = tunnelClosingMessage(t, messages, at);
     if (!m) return t;
     closedByMessage++;
-    return { ...t, status: "Stengt", notes: [m.text, ...t.notes.filter((n) => n !== m.text)].slice(0, 3), effect: m.effect };
+    const reopens = nextChange(m, at) ?? (m.end ? new Date(m.end) : undefined);
+    return {
+      ...t,
+      status: "Stengt",
+      notes: [m.text, ...t.notes.filter((n) => n !== m.text)].slice(0, 3),
+      effect: m.effect,
+      datexClosure: { text: m.text, ...(reopens ? { reopens: reopens.toISOString() } : {}) },
+    };
   });
   return { tunnels: out, closedByMessage };
 }

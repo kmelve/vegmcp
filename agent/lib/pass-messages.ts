@@ -55,3 +55,33 @@ export function tunnelClosingMessage(t: TunnelLike, messages: RoadMessage[], at:
     (m) => CLOSES.has(m.effect) && m.roads.includes(road) && `${m.locationText ?? ""} ${m.text}`.toLowerCase().includes(name) && activeAt(m, at),
   );
 }
+
+/** A closure is looked for this far ahead, in steps of NEXT_STEP_MS. */
+export const NEXT_CLOSURE_MS = 12 * 60 * 60_000;
+const NEXT_STEP_MS = 5 * 60_000;
+
+/** The first time within the horizon that the message's in-force state differs from what it is at `at`, if any. */
+export function nextChange(m: RoadMessage, at: Date, horizonMs = 24 * 60 * 60_000): Date | undefined {
+  const now = activeAt(m, at);
+  for (let t = at.getTime() + NEXT_STEP_MS; t <= at.getTime() + horizonMs; t += NEXT_STEP_MS) {
+    if (activeAt(m, new Date(t)) !== now) return new Date(t);
+  }
+  return undefined;
+}
+
+/**
+ * The next DATEX closure of this tunnel that isn't in force yet but starts within NEXT_CLOSURE_MS,
+ * such as tonight's night closure asked about in the afternoon. Same matching as tunnelClosingMessage.
+ */
+export function tunnelNextClosure(t: TunnelLike, messages: RoadMessage[], at: Date): { message: RoadMessage; from: Date } | undefined {
+  const road = normaliseRoad(t.road ?? undefined);
+  const name = t.name.toLowerCase().trim();
+  if (!road || name.length < 4) return undefined;
+  let best: { message: RoadMessage; from: Date } | undefined;
+  for (const m of messages) {
+    if (!CLOSES.has(m.effect) || !m.roads.includes(road) || !`${m.locationText ?? ""} ${m.text}`.toLowerCase().includes(name) || activeAt(m, at)) continue;
+    const from = nextChange(m, at, NEXT_CLOSURE_MS);
+    if (from && (!best || from < best.from)) best = { message: m, from };
+  }
+  return best;
+}

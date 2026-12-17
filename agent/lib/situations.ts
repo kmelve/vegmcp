@@ -202,6 +202,21 @@ export function classify(recordType: string, record: Node, text: string): Effect
 }
 
 /**
+ * A night closure ("Nattestengt tunnel 18:00 - 06:00", or DATEX overnightClosures) whose record
+ * carries its own hours is only in force during those hours, and then the road is shut: closed,
+ * not "closed at times". Statens vegvesen often publishes such a closure as its own record
+ * beside a daytime one (manual direction, one lane), as for Lærdalstunnelen in December 2026.
+ * Short closures within a window ("periodevis stengt", "korte stenginger") stay intermittent.
+ */
+export function closedInItsHours(effect: Effect, record: Node, text: string, valid: ValidPeriod[]): Effect {
+  if (effect !== "intermittent_closures" || !valid.some((p) => p.times?.length)) return effect;
+  const mgmt = findAll(record, "roadOrCarriagewayOrLaneManagementType").map(textOf).join(" ");
+  const t = text.toLowerCase();
+  if (/periodevis|perioder stengt|stengt i perioder|korte stenginger/.test(t) || /intermittentShortTermClosures/i.test(mgmt)) return effect;
+  return /overnightClosures/i.test(mgmt) || /nattestengt/.test(t) ? "closed" : effect;
+}
+
+/**
  * Parse a DATEX II v3 SituationPublication (already turned into a JS object
  * by fast-xml-parser with removeNSPrefix and "@_" attributes) into messages.
  * Written against the DATEX II v3 schema; tolerant of missing fields.
@@ -227,11 +242,12 @@ export function parseSituationPublication(doc: unknown): RoadMessage[] {
       if (roads.size === 0) for (const r of roadsInText(`${text} ${locationDescriptions.join(" ")}`)) roads.add(r);
       const valid = periods(record, "validPeriod");
       const except = periods(record, "exceptionPeriod");
+      const classifyText = `${text} ${locationDescriptions.join(" ")}`;
 
       out.push({
         id: String(record["@_id"] ?? situation["@_id"] ?? `${out.length}`),
         recordType,
-        effect: classify(recordType, record, `${text} ${locationDescriptions.join(" ")}`),
+        effect: closedInItsHours(classify(recordType, record, classifyText), record, classifyText, valid),
         roads: [...roads],
         roadName: textOf(findAll(record, "roadName")[0]),
         locationText: [...new Set(locationDescriptions)].join(" – ") || undefined,
