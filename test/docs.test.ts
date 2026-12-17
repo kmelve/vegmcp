@@ -74,3 +74,39 @@ test("the terms page exists in all four languages with the same sections", async
     for (const must of ["Statens vegvesen", "175", "NLOD", "CC BY 4.0", "MIT", "github.com/kmelve/vegmcp/issues"]) assert.ok(text.includes(must), `${lang} mentions ${must}`);
   }
 });
+
+test("the ChatGPT plugin package points at the live endpoint and fits OpenAI's limits", async () => {
+  const { readFile, stat } = await import("node:fs/promises");
+  const dir = "docs/listings/chatgpt-plugin/";
+  const plugin = JSON.parse(await readFile(dir + "plugin.json", "utf8"));
+  const mcp = JSON.parse(await readFile(dir + "mcp.json", "utf8"));
+  const server = JSON.parse(await readFile("server.json", "utf8"));
+  const servers = Object.values(mcp.mcpServers) as { url: string; extensions: { "com.openai": { auth: { type: string } } } }[];
+  assert.equal(servers.length, 1, "OpenAI connects one MCP server per plugin");
+  assert.equal(servers[0].url, server.remotes[0].url);
+  assert.equal(servers[0].extensions["com.openai"].auth.type, "none", "the endpoint has no sign-in");
+  assert.match(plugin.name, /^[a-z0-9]+(-[a-z0-9]+)*$/);
+  assert.ok(plugin.name.length <= 64);
+  const openai = plugin.extensions["com.openai"];
+  const ui = openai.interface;
+  assert.ok(ui.displayName.length <= 30, "displayName");
+  assert.ok(ui.shortDescription.length <= 30, "shortDescription");
+  assert.ok(ui.longDescription.length <= 4000, "longDescription");
+  assert.ok(ui.defaultPrompt.length <= 3 && ui.defaultPrompt.every((p: string) => p.length <= 128), "defaultPrompt");
+  assert.ok(ui.capabilities.length <= 20 && ui.capabilities.every((c: string) => c.length <= 120), "capabilities");
+  assert.ok(!/mcp/i.test(ui.displayName), "OpenAI asks not to put MCP in the name");
+  for (const key of ["websiteURL", "supportURL", "privacyPolicyURL", "termsOfServiceURL"]) assert.match(ui[key], /^https:\/\//, key);
+  for (const key of ["logo", "composerIcon"]) assert.ok((await stat(dir + ui[key])).size > 0, key);
+  const tools = new Set([...(await toolNames()), FEEDBACK_TOOL]);
+  const { positive, negative } = openai.review.test_cases;
+  assert.equal(positive.length, 5, "five positive cases for MCP review");
+  assert.equal(negative.length, 3, "three negative cases for MCP review");
+  for (const c of positive) for (const t of c.tools_triggered.split(/,\s*/)) assert.ok(tools.has(t), `unknown tool ${t}`);
+  assert.equal(plugin.version, server.version, "keep the plugin and registry versions together");
+});
+
+test("the Muse submission answers classify every tool", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const doc = await readFile("docs/listings/muse/connector.md", "utf8");
+  for (const name of [...(await toolNames()), FEEDBACK_TOOL]) assert.match(doc, new RegExp("\\| `" + name + "` \\| (Read|Write)"), name);
+});
