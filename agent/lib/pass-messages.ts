@@ -79,19 +79,54 @@ export function nextChange(m: RoadMessage, at: Date, horizonMs = 24 * 60 * 60_00
   return undefined;
 }
 
+/** What can be named ahead of time: planned closures and convoy or short-closure hours. */
+export const PLANNED_EFFECTS = new Set<RoadMessage["effect"]>(["closed", "winter_closed", "convoy", "intermittent_closures"]);
+
+/** A planned closure that isn't in force yet: the message, when it starts and when that stretch of it ends. */
+export interface Planned {
+  message: RoadMessage;
+  from: Date;
+  until?: Date;
+}
+
 /**
- * The next DATEX closure of this tunnel that isn't in force yet but starts within NEXT_CLOSURE_MS,
- * such as tonight's night closure asked about in the afternoon. Same matching as tunnelClosingMessage.
+ * The earliest of these messages that isn't in force at `at` but comes into force within the
+ * horizon: tonight's night closure asked about in the afternoon, or convoy hours later today.
+ * Only messages Statens vegvesen has published with times can show up here; a weather closure
+ * isn't known before it happens.
  */
-export function tunnelNextClosure(t: TunnelLike, messages: RoadMessage[], at: Date): { message: RoadMessage; from: Date } | undefined {
-  const road = normaliseRoad(t.road ?? undefined);
-  const name = t.name.toLowerCase().trim();
-  if (!road || name.length < 4) return undefined;
-  let best: { message: RoadMessage; from: Date } | undefined;
+export function nextPlanned(messages: RoadMessage[], at: Date, horizonMs = NEXT_CLOSURE_MS, effects = PLANNED_EFFECTS): Planned | undefined {
+  let best: Planned | undefined;
   for (const m of messages) {
-    if (!CLOSES.has(m.effect) || !m.roads.includes(road) || !`${m.locationText ?? ""} ${m.text}`.toLowerCase().includes(name) || activeAt(m, at)) continue;
-    const from = nextChange(m, at, NEXT_CLOSURE_MS);
-    if (from && (!best || from < best.from)) best = { message: m, from };
+    if (!effects.has(m.effect) || activeAt(m, at)) continue;
+    const from = nextChange(m, at, horizonMs);
+    if (!from || (best && from >= best.from)) continue;
+    const change = nextChange(m, from, 7 * 24 * 60 * 60_000);
+    const last = m.end ? new Date(m.end) : undefined;
+    // A message is still in force at its end time, so the first minute it isn't is one past it: name the end itself.
+    const until = change && last && change > last && change.getTime() - last.getTime() <= 60_000 ? last : change ?? last;
+    best = { message: m, from, ...(until && !Number.isNaN(until.getTime()) ? { until } : {}) };
   }
   return best;
+}
+
+/** The DATEX messages that name this tunnel on its road. Nearness alone doesn't count (see tunnelClosingMessage). */
+export function messagesForTunnel(t: TunnelLike, messages: RoadMessage[]): RoadMessage[] {
+  const road = normaliseRoad(t.road ?? undefined);
+  const name = t.name.toLowerCase().trim();
+  if (!road || name.length < 4) return [];
+  return messages.filter((m) => m.roads.includes(road) && `${m.locationText ?? ""} ${m.text}`.toLowerCase().includes(name));
+}
+
+/**
+ * The next DATEX closure of this tunnel that isn't in force yet but starts within the horizon
+ * (12 hours unless asked), such as tonight's night closure asked about in the afternoon.
+ */
+export function tunnelNextClosure(t: TunnelLike, messages: RoadMessage[], at: Date, horizonMs = NEXT_CLOSURE_MS): Planned | undefined {
+  return nextPlanned(messagesForTunnel(t, messages), at, horizonMs);
+}
+
+/** The next planned closure or convoy hours for this pass within the horizon, from the messages about it. */
+export function passNextClosure(p: PassLike, messages: RoadMessage[], at: Date, horizonMs = NEXT_CLOSURE_MS): Planned | undefined {
+  return nextPlanned(messagesForPassRow(p, messages), at, horizonMs);
 }

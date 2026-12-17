@@ -126,3 +126,67 @@ test("a tunnel the list shows closed is left as the list has it", async () => {
   const { tunnels } = datex.tunnelsWithMessages([closed], await laerdal(), NIGHT);
   assert.deepEqual(tunnels[0], closed);
 });
+
+// Closure warnings across the tools: a planned closure is named before it starts.
+test("the next closure gets one plain line in Norwegian time, and the summary says it", async () => {
+  const ms = await laerdal();
+  const next = pm.tunnelNextClosure(tunnel(), ms, AFTERNOON)!;
+  assert.equal(next.until?.toISOString(), new Date("2026-12-17T06:00:00+01:00").toISOString());
+  assert.match(q.plannedLine(next, AFTERNOON), /^Closes at 18:00 today, until 06:00 tomorrow \(Norwegian time\)/);
+  mock.timers.enable({ apis: ["Date"], now: AFTERNOON });
+  try {
+    datex.setCacheForTests({ fetchedAt: AFTERNOON.getTime(), messages: ms, demo: false, web: { passes: [], tunnels: [tunnel()], tunnelsFetchedAt: AFTERNOON.getTime() } });
+    const out: any = await q.tunnelStatus({ tunnel: "Lærdal" });
+    assert.match(out.tunnels[0].summary, /Closes at 18:00 today/);
+    assert.equal(out.tunnels[0].nextClosure.from, new Date("2026-12-16T18:00:00+01:00").toISOString());
+    assert.match(out.plannedNote, /planned/);
+  } finally {
+    mock.timers.reset();
+  }
+});
+
+test("a closing time on vegvesen.no's list that differs from DATEX is pointed out, and a matching one isn't", async () => {
+  const next = pm.tunnelNextClosure(tunnel(), await laerdal(), AFTERNOON);
+  assert.match(q.closingTimeMismatch("Åpen | Stenger i dag kl. 09:00", next) ?? "", /Stenger i dag kl\. 09:00.*18:00 Norwegian time/);
+  assert.equal(q.closingTimeMismatch("Åpen | Stenger i dag kl. 18:00", next), null);
+  assert.equal(q.closingTimeMismatch("Åpen", next), null);
+});
+
+test("road_messages lists tonight's closure under upcoming in the afternoon, apart from what holds now", async () => {
+  const ms = await laerdal();
+  datex.setCacheForTests({ fetchedAt: AFTERNOON.getTime(), messages: ms, demo: false });
+  const out: any = await q.roadMessages({ roads: ["E16"], at: AFTERNOON.toISOString() });
+  assert.ok(!out.messages.some((m: any) => m.text === NIGHT_TEXT));
+  const up = out.upcoming.find((m: any) => m.text === NIGHT_TEXT);
+  assert.equal(up.startsAt, new Date("2026-12-16T18:00:00+01:00").toISOString());
+  assert.equal(up.endsAt, new Date("2026-12-17T06:00:00+01:00").toISOString());
+});
+
+test("trip_check names a tunnel closure that starts during the trip, and not one after it", async () => {
+  const ms = await laerdal();
+  datex.setCacheForTests({ fetchedAt: AFTERNOON.getTime(), messages: ms, demo: false, web: { passes: [], tunnels: [tunnel()], tunnelsFetchedAt: AFTERNOON.getTime() } });
+  const during: any = await q.tripCheck({ roads: ["E16"], departure: AFTERNOON.toISOString(), arrival: "2026-12-16T21:00:00+01:00" });
+  assert.match(during.tunnels[0].closesDuringTrip.line, /Closes at 18:00 today.*during this trip/);
+  assert.match(during.verdict, /Planned closures start during the trip at: Lærdalstunnelen/);
+  const before: any = await q.tripCheck({ roads: ["E16"], departure: AFTERNOON.toISOString(), arrival: "2026-12-16T17:00:00+01:00" });
+  assert.equal(before.tunnels[0].closesDuringTrip, undefined);
+});
+
+test("a pass gets nextClosure for planned convoy hours on its road", () => {
+  const convoy = {
+    id: "convoy-1",
+    recordType: "MaintenanceWorks",
+    effect: "convoy" as const,
+    roads: ["Rv7"],
+    locationText: "Rv7 Hardangervidda",
+    text: "Kolonnekjøring på grunn av vegarbeid.",
+    start: "2026-12-16T19:00:00+01:00",
+    end: "2026-12-17T07:00:00+01:00",
+    points: [],
+  };
+  const row = { id: "1", name: "Hardangervidda", road: "Rv. 7", status: "Åpen", notes: [] };
+  const next = pm.passNextClosure(row as any, [convoy], AFTERNOON);
+  assert.equal(next?.from.toISOString(), new Date(convoy.start).toISOString());
+  assert.match(q.plannedLine(next!, AFTERNOON), /^Convoy driving starts at 19:00 today, until 07:00 tomorrow/);
+  assert.equal(pm.passNextClosure(row as any, [convoy], new Date("2026-12-16T05:00:00+01:00")), undefined);
+});

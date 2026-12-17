@@ -2,7 +2,7 @@
 // One page per pass or tunnel (Props.slug set), or the list of them all (no slug).
 import Message from "../components/Message.astro";
 import { copy, REPO_URL, AUTHOR, type Lang } from "../content/copy";
-import { roadCopy } from "../content/roads";
+import { nextClosureText, roadCopy } from "../content/roads";
 import { loadItem, publicOrigin, roadClass } from "../lib/board";
 import { heroClass, OSLO, sceneFor } from "../lib/scene";
 import { loadWeather, type Weather } from "../lib/weather";
@@ -169,6 +169,12 @@ const jsonLd = item && {
                 <span class={`state s-${stateOf(nowState)}`}>{label(nowState)}</span>
               </li>
             </ul>
+            {live?.next && (
+              <div class="next-note" role="status">
+                <p>{nextClosureText(lang, live.next, new Date().toISOString())}</p>
+                <p class="sub">{r.nextSource}</p>
+              </div>
+            )}
             {msg && (
               <div class="now-msg">
                 <h3>{r.latest}</h3>

@@ -20,7 +20,7 @@ export const TOOLS = {
   },
   mountain_pass_status: {
     description:
-      "Current status of Norwegian mountain passes from Statens vegvesen: open, caution, convoy driving (kolonnekjøring), closed for short periods, closed, or closed for winter. Where Statens vegvesen publishes it, also the highest chance of closure or convoy driving over the next hours (percent) and a separate status for heavy vehicles. Leave pass empty to get every tracked pass, problems first." + NB,
+      "Current status of Norwegian mountain passes from Statens vegvesen: open, caution, convoy driving (kolonnekjøring), closed for short periods, closed, or closed for winter. Where Statens vegvesen publishes it, also the highest chance of closure or convoy driving over the next hours (percent) and a separate status for heavy vehicles. When Statens vegvesen has planned a closure or convoy hours for a pass in its DATEX traffic messages within the next 12 hours, nextClosure says when it starts and ends, and the summary says it too. Only planned closures can be named ahead of time; closures for weather come at short notice, so use crossing_window for the forecast. Leave pass empty to get every tracked pass, problems first." + NB,
     inputSchema: z.object({
       pass: name.optional().describe("Pass name or id, e.g. 'Hardangervidda', 'haukelifjell', 'Sognefjellet'."),
       at: time.optional().describe("ISO 8601 time to check instead of now. Only messages already published are known."),
@@ -28,7 +28,7 @@ export const TOOLS = {
   },
   road_messages: {
     description:
-      "Traffic messages (trafikkmeldinger) from Statens vegvesen for Norwegian roads: closures, convoy driving, roadworks, slides, accidents, slippery roads and bad weather. Filter by road number, effect, time or a point with radius." + NB,
+      "Traffic messages (trafikkmeldinger) from Statens vegvesen for Norwegian roads: closures, convoy driving, roadworks, slides, accidents, slippery roads and bad weather. Filter by road number, effect, time or a point with radius. `messages` holds what is in force at the time asked; `upcoming` holds planned messages that start within the next 12 hours, such as a tunnel's night closure, with startsAt, endsAt and a line for chat." + NB,
     inputSchema: z.object({
       roads: roads.optional().describe("Road numbers such as 'E16', 'Rv7', 'Fv55'."),
       effects: z.array(z.enum(EFFECTS)).max(EFFECTS.length).optional().describe("Only these kinds of message."),
@@ -42,7 +42,7 @@ export const TOOLS = {
   },
   trip_check: {
     description:
-      "Check a planned car trip in Norway. Give the roads the route uses (e.g. ['E18','Rv7','E16']) and the travel window. Returns a verdict, the status of mountain passes on those roads, and the messages that overlap the window. Work out the roads from the route first." + NB,
+      "Check a planned car trip in Norway. Give the roads the route uses (e.g. ['E18','Rv7','E16']) and the travel window. Returns a verdict, the status of mountain passes on those roads, the tunnels on those roads, and the messages that overlap the window. A planned closure that starts during the trip, on a pass or in a tunnel, comes back as closesDuringTrip and is named in the verdict. Work out the roads from the route first." + NB,
     inputSchema: z.object({
       roads: roads.min(1).describe("Road numbers along the route, such as 'E6', 'Rv7', 'Fv55'."),
       departure: time.optional().describe("ISO 8601 departure time. Defaults to now."),
@@ -51,7 +51,7 @@ export const TOOLS = {
   },
   tunnel_status: {
     description:
-      "Status of Norwegian road tunnels that Statens vegvesen lists on its traffic page (about 40, such as Oslofjordtunnelen on E134): open, closed, closed at times or convoy. A closure in force in Statens vegvesen's DATEX traffic messages, such as a night closure for roadworks, closes a tunnel here too, and nextClosure says when one starts within 12 hours. Leave tunnel empty for all, closures first. Filter by road numbers to check a route." + NB,
+      "Status of Norwegian road tunnels that Statens vegvesen lists on its traffic page (about 40, such as Oslofjordtunnelen on E134): open, closed, closed at times or convoy. A closure in force in Statens vegvesen's DATEX traffic messages, such as a night closure for roadworks, closes a tunnel here too, and nextClosure says when one starts within 12 hours, in the summary too. When vegvesen.no's own list gives a different closing time than DATEX, timeCheck says so. Leave tunnel empty for all, closures first. Filter by road numbers to check a route." + NB,
     inputSchema: z.object({
       tunnel: name.optional().describe("Tunnel name, e.g. 'Oslofjordtunnelen'. Part of the name works."),
       roads: roads.optional().describe("Only tunnels on these roads, such as 'E134', 'E16'."),

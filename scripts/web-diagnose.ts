@@ -31,7 +31,7 @@ const DIAG = `(() => {
 const pw: any = await import("playwright");
 const browser = await pw.chromium.launch({ headless: true });
 try {
-  const page = await (await browser.newContext({ userAgent: WEB_USER_AGENT, locale: "nb-NO" })).newPage();
+  const page = await (await browser.newContext({ userAgent: WEB_USER_AGENT, locale: "nb-NO", timezoneId: "Europe/Oslo" })).newPage();
   await page.goto(WEB_LIST_URL, { waitUntil: "domcontentloaded", timeout: 45_000 });
   await page.waitForSelector('a[href*="/trafikk/fjelloverganger/"] h3', { timeout: 45_000 });
   const settled = await settleList(page);

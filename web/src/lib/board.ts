@@ -78,6 +78,8 @@ export interface LiveItem {
   state: string;
   lat?: number;
   lon?: number;
+  /** A planned closure or convoy hours starting within 12 hours, from Statens vegvesen's DATEX traffic messages. */
+  next?: { effect: string; from: string; until?: string };
 }
 
 /** One pass or tunnel out of a tools/call answer, matched on name and road. Null if it isn't there. */
@@ -88,12 +90,16 @@ export function parseItem(body: string, kind: "pass" | "tunnel", name: string, r
     const res = msg?.result;
     if (!res || res.isError) return null;
     const data = res.structuredContent ?? JSON.parse(res.content?.[0]?.text ?? "{}");
-    const rows: { name?: string; road?: string; state?: string; lat?: number; lon?: number }[] = (kind === "pass" ? data.passes : data.tunnels) ?? [];
+    const rows: { name?: string; road?: string; state?: string; lat?: number; lon?: number; nextClosure?: { effect?: unknown; from?: unknown; until?: unknown } }[] = (kind === "pass" ? data.passes : data.tunnels) ?? [];
     const plain = (n: unknown) => String(n ?? "").replace(/ \(.*\)$/, "").toLowerCase();
     const hit = rows.find((r) => plain(r.name) === name.toLowerCase() && r.road === road) ?? rows.find((r) => plain(r.name) === name.toLowerCase());
     if (!hit || typeof hit.state !== "string") return null;
     const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
-    return { state: hit.state, lat: num(hit.lat), lon: num(hit.lon) };
+    const n = hit.nextClosure;
+    const iso = (v: unknown) => (typeof v === "string" && Number.isFinite(Date.parse(v)) ? v : undefined);
+    const from = iso(n?.from);
+    const next = from && typeof n?.effect === "string" ? { effect: n.effect, from, until: iso(n.until) } : undefined;
+    return { state: hit.state, lat: num(hit.lat), lon: num(hit.lon), ...(next ? { next } : {}) };
   } catch {
     return null;
   }

@@ -137,6 +137,19 @@ function dayDetail(lang: Lang, d: DayLike): string {
   return `${cap(parts.join(", "))}.${sure ? ` ${cap(sure)}.` : ""}`;
 }
 
+type Rel = "today" | "tomorrow" | null;
+/** A planned closure, as the road page says it: "Stenger kl. 18:00 i dag, og åpner igjen kl. 06:00 i morgen." */
+export function nextClosureText(lang: Lang, next: { effect: string; from: string; until?: string }, nowIso: string): string {
+  const today = osloDay(nowIso);
+  const tomorrow = osloDay(new Date(Date.parse(nowIso) + 24 * 60 * 60_000).toISOString());
+  const at = (iso: string) => {
+    const d = osloDay(iso);
+    const rel: Rel = d === today ? "today" : d === tomorrow ? "tomorrow" : null;
+    return roadCopy[lang].nextAt(rel, dayOf(lang, iso), clockOf(lang, iso));
+  };
+  return roadCopy[lang].nextLine(next.effect, at(next.from), next.until ? at(next.until) : undefined);
+}
+
 export const roadCopy = {
   nb: {
     navLabel: { pass: "Fjelloverganger", tunnel: "Tunneler" } as Record<Kind, string>,
@@ -156,6 +169,12 @@ export const roadCopy = {
     latest: "Siste melding fra Statens vegvesen",
     msgSeen: (time: string) => `Først logget av oss ${time}`,
     msgSeenStart: (time: string) => `Lå ute allerede da vi begynte å følge med, ${time}`,
+    nextAt: (rel: Rel, day: string, clock: string) => (rel === "today" ? `kl. ${clock} i dag` : rel === "tomorrow" ? `kl. ${clock} i morgen` : `${day} kl. ${clock}`),
+    nextLine: (effect: string, when: string, until?: string) =>
+      effect === "convoy" ? `Kolonnekjøring fra ${when}${until ? ` til ${until}` : ""}.`
+      : effect === "intermittent_closures" ? `Stengt i perioder fra ${when}${until ? ` til ${until}` : ""}.`
+      : `Stenger ${when}${until ? `, og åpner igjen ${until}` : ""}.`,
+    nextSource: "Planlagt i Statens vegvesens trafikkmeldinger (DATEX II). Tidene er norsk tid.",
     msgDay: (day: string) => `Vi så meldingen første gang ${day}, så ord som «i dag» og «i morgen» i den gjelder ikke dagens dato.`,
     historyH: "Historikk",
     historyLead: "Hver endring vi har sett. Tidene er når vi så endringen, opptil 15 minutter etter at den skjedde.",
@@ -243,6 +262,12 @@ export const roadCopy = {
     latest: "Latest message from Statens vegvesen, as published in Norwegian",
     msgSeen: (time: string) => `First logged by us ${time}`,
     msgSeenStart: (time: string) => `Already up when we started following it, ${time}`,
+    nextAt: (rel: Rel, day: string, clock: string) => (rel === "today" ? `${clock} today` : rel === "tomorrow" ? `${clock} tomorrow` : `${clock} on ${day}`),
+    nextLine: (effect: string, when: string, until?: string) =>
+      effect === "convoy" ? `Convoy driving from ${when}${until ? ` until ${until}` : ""}.`
+      : effect === "intermittent_closures" ? `Closed at times from ${when}${until ? ` until ${until}` : ""}.`
+      : `Closes at ${when}${until ? `, and opens again at ${until}` : ""}.`,
+    nextSource: "Planned in Statens vegvesen's traffic messages (DATEX II). Times are Norwegian time.",
     msgDay: (day: string) => `We first saw this message on ${day}, so words in it like “i dag” (today) and “i morgen” (tomorrow) don't mean today.`,
     historyH: "History",
     historyLead: "Every change we've seen. Times are when we saw the change, up to 15 minutes after it happened.",
@@ -330,6 +355,12 @@ export const roadCopy = {
     latest: "Ostatni komunikat Statens vegvesen, opublikowany po norwesku",
     msgSeen: (time: string) => `Po raz pierwszy zapisany przez nas ${time}`,
     msgSeenStart: (time: string) => `Był już opublikowany, gdy zaczęliśmy śledzić, ${time}`,
+    nextAt: (rel: Rel, day: string, clock: string) => (rel === "today" ? `dziś o ${clock}` : rel === "tomorrow" ? `jutro o ${clock}` : `${day} o ${clock}`),
+    nextLine: (effect: string, when: string, until?: string) =>
+      effect === "convoy" ? `Jazda w konwoju od ${when}${until ? ` do ${until}` : ""}.`
+      : effect === "intermittent_closures" ? `Okresowe zamknięcia od ${when}${until ? ` do ${until}` : ""}.`
+      : `Zamknięcie ${when}${until ? `, ponowne otwarcie ${until}` : ""}.`,
+    nextSource: "Zaplanowane w komunikatach drogowych Statens vegvesen (DATEX II). Podany czas to czas norweski.",
     msgDay: (day: string) => `Pierwszy raz widzieliśmy ten komunikat: ${day}. Słowa takie jak „i dag” (dziś) i „i morgen” (jutro) nie oznaczają więc dzisiejszego dnia.`,
     historyH: "Historia",
     historyLead: "Każda zmiana, jaką widzieliśmy. Godziny to chwila, w której zobaczyliśmy zmianę, do 15 minut po tym, jak nastąpiła.",
@@ -417,6 +448,12 @@ export const roadCopy = {
     latest: "Paskutinis Statens vegvesen pranešimas, paskelbtas norvegiškai",
     msgSeen: (time: string) => `Pirmą kartą užfiksuota mūsų ${time}`,
     msgSeenStart: (time: string) => `Jau buvo paskelbtas, kai pradėjome stebėti, ${time}`,
+    nextAt: (rel: Rel, day: string, clock: string) => (rel === "today" ? `šiandien ${clock}` : rel === "tomorrow" ? `rytoj ${clock}` : `${day} ${clock}`),
+    nextLine: (effect: string, when: string, until?: string) =>
+      effect === "convoy" ? `Važiavimas kolona nuo ${when}${until ? ` iki ${until}` : ""}.`
+      : effect === "intermittent_closures" ? `Laikinai uždaroma nuo ${when}${until ? ` iki ${until}` : ""}.`
+      : `Uždaroma ${when}${until ? `, vėl atidaroma ${until}` : ""}.`,
+    nextSource: "Suplanuota Statens vegvesen eismo pranešimuose (DATEX II). Nurodytas Norvegijos laikas.",
     msgDay: (day: string) => `Šį pranešimą pirmą kartą matėme ${day}, todėl jame esantys žodžiai „i dag“ (šiandien) ir „i morgen“ (rytoj) nereiškia šiandienos.`,
     historyH: "Istorija",
     historyLead: "Kiekvienas mūsų matytas pokytis. Laikas rodo, kada pokytį pamatėme, iki 15 minučių po to, kai jis įvyko.",
