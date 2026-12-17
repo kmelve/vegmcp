@@ -87,6 +87,14 @@ test("in the afternoon the tunnel is open, and the night closure is named as the
   assert.equal(pm.tunnelNextClosure(tunnel(), ms, new Date("2026-12-19T15:00:00+01:00")), undefined);
 });
 
+test("closure times come back on the minute they start or lift, whenever the question is asked", async () => {
+  const ms = await laerdal();
+  const odd = new Date("2026-12-16T12:34:13.742+01:00");
+  assert.equal(pm.tunnelNextClosure(tunnel(), ms, odd)?.from.toISOString(), new Date("2026-12-16T18:00:00+01:00").toISOString());
+  const night = new Date("2026-12-16T23:07:41.5+01:00");
+  assert.equal(datex.tunnelsWithMessages([tunnel()], ms, night).tunnels[0].datexClosure?.reopens, new Date("2026-12-17T06:00:00+01:00").toISOString());
+});
+
 test("tunnel_status shows the DATEX closure at night and the next closure in the afternoon, with the source", async () => {
   const ms = await laerdal();
   for (const [when, check] of [

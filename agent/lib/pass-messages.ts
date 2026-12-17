@@ -60,11 +60,21 @@ export function tunnelClosingMessage(t: TunnelLike, messages: RoadMessage[], at:
 export const NEXT_CLOSURE_MS = 12 * 60 * 60_000;
 const NEXT_STEP_MS = 5 * 60_000;
 
-/** The first time within the horizon that the message's in-force state differs from what it is at `at`, if any. */
+/**
+ * The first whole minute within the horizon at which the message's in-force state differs from
+ * what it is at `at`, if any. It steps NEXT_STEP_MS at a time, then narrows the last step down
+ * minute by minute, so a night closure from 18:00 comes back as 18:00 and not a few minutes later.
+ */
 export function nextChange(m: RoadMessage, at: Date, horizonMs = 24 * 60 * 60_000): Date | undefined {
   const now = activeAt(m, at);
-  for (let t = at.getTime() + NEXT_STEP_MS; t <= at.getTime() + horizonMs; t += NEXT_STEP_MS) {
-    if (activeAt(m, new Date(t)) !== now) return new Date(t);
+  const start = Math.ceil((at.getTime() + 1) / 60_000) * 60_000;
+  const end = at.getTime() + horizonMs;
+  for (let t = start; t <= end; t += NEXT_STEP_MS) {
+    if (activeAt(m, new Date(t)) === now) continue;
+    for (let u = Math.max(start, t - NEXT_STEP_MS + 60_000); u < t; u += 60_000) {
+      if (activeAt(m, new Date(u)) !== now) return new Date(u);
+    }
+    return new Date(t);
   }
   return undefined;
 }
