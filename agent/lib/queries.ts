@@ -1,13 +1,13 @@
 import { InputError } from "./errors";
 import { ATTRIBUTION, getMessages, TERMS_NOTE, tunnelsWithMessages, type Snapshot } from "./datex";
-import { tunnelNextClosure } from "./pass-messages";
+import { NEXT_CLOSURE_MS, nextPlanned, passNextClosure, tunnelNextClosure, type Planned } from "./pass-messages";
 import { minDistanceKm, type LatLon } from "./geo";
 import { findPass, PASSES, type MountainPass } from "./passes";
 import { normaliseRoad } from "./roads";
 import { activeAt, activeDuring, effectRank, type Effect, type RoadMessage } from "./situations";
 import { dayNote } from "./message-day";
 import { joinNotes, WEB_ATTRIBUTION, WEB_PILOT_NOTE, type WebPass, type WebTunnel } from "./web-source";
-import { decodeCursor, diffPasses, encodeCursor, type PassView } from "./changes";
+import { decodeCursor, diffPasses, encodeCursor, type NextClosureOut, type PassView } from "./changes";
 import { loadPointForecast, MET_CREDIT, type PointForecast } from "./met";
 import { loadHeavyFacts, NVDB_CREDIT, ROAD_LISTS_EN_URL, ROAD_LISTS_URL, type HeavyFacts } from "./nvdb";
 import { loadProfile, profileGap, PROFILE_GAP_TEXT, PROFILE_SOURCE, type PassProfile, type Side } from "./profile";
@@ -172,6 +172,82 @@ function parseTime(v: string | undefined, fallback: Date): Date {
   return new Date(t);
 }
 
+/** Said wherever an answer names closures ahead of time, so nobody reads "nothing planned" as "nothing will happen". */
+export const PLANNED_NOTE =
+  "Only closures and convoy hours that Statens vegvesen has planned and published in its DATEX traffic messages can be named ahead of time. Closures for weather, slides or accidents come at short notice; crossing_window gives the weather forecast for a pass.";
+
+/** Where a planned-closure line came from. */
+const DATEX_SOURCE = "Statens vegvesen, DATEX II traffic messages (NLOD)";
+
+const OSLO_TZ = "Europe/Oslo";
+const osloClock = (d: Date) => d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: OSLO_TZ });
+const osloDate = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: OSLO_TZ });
+
+/** "today", "tomorrow" or a weekday with its date, by the Norwegian calendar, for `d` seen from `at`. */
+export function osloDayWord(d: Date, at: Date): string {
+  const days = Math.round((Date.parse(osloDate(d)) - Date.parse(osloDate(at))) / 86_400_000);
+  if (days === 0) return "today";
+  if (days === 1) return "tomorrow";
+  return d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: OSLO_TZ });
+}
+
+const PLANNED_VERB: Partial<Record<Effect, string>> = {
+  closed: "Closes",
+  winter_closed: "Closes",
+  convoy: "Convoy driving starts",
+  intermittent_closures: "Short closures start",
+};
+
+/** One plain line for a planned closure, in Norwegian time: "Closes at 18:00 today, until 06:00 tomorrow (Norwegian time)." */
+export function plannedLine(p: Planned, at: Date): string {
+  const verb = PLANNED_VERB[p.message.effect] ?? "Restrictions start";
+  const until = p.until ? `, until ${osloClock(p.until)} ${osloDayWord(p.until, at)}` : "";
+  return `${verb} at ${osloClock(p.from)} ${osloDayWord(p.from, at)}${until} (Norwegian time), as planned in Statens vegvesen's traffic messages.`;
+}
+
+export function nextClosureOut(p: Planned, at: Date): NextClosureOut {
+  return {
+    effect: p.message.effect,
+    from: p.from.toISOString(),
+    ...(p.until ? { until: p.until.toISOString() } : {}),
+    line: plannedLine(p, at),
+    text: p.message.text,
+    source: DATEX_SOURCE,
+  };
+}
+
+/** What a pass or tunnel is like now, as the opening of a summary that goes on to name a planned closure. */
+const NOW_TEXT: Partial<Record<PassState, string>> = {
+  open: "Open now.",
+  caution: "Open now, with messages that may slow you down.",
+  convoy: "Convoy driving now.",
+  intermittent_closures: "Closed at times now.",
+};
+
+/** The summary for a state, with the planned closure added when there is one. */
+function summaryWith(text: Record<PassState, string>, state: PassState, next: Planned | undefined, at: Date): string {
+  if (!next || !NOW_TEXT[state]) return text[state];
+  return `${NOW_TEXT[state]} ${plannedLine(next, at)}`;
+}
+
+/**
+ * vegvesen.no's own text can name a closing time ("Stenger i dag kl. 09:00"). When it names a
+ * different time than the DATEX closure, say so, so the older or misread time isn't taken as the
+ * next closure. Null when they agree or the text names no closing time.
+ */
+export function closingTimeMismatch(listText: string, next: Planned | undefined): string | null {
+  const m = listText.match(/stenge?r?[^.|]*?kl\.?\s*(\d{1,2})[:.](\d{2})/i);
+  if (!m) return null;
+  const said = `${m[1].padStart(2, "0")}:${m[2]}`;
+  if (!next) return null;
+  const real = osloClock(next.from);
+  if (said === real) return null;
+  return `vegvesen.no's list says "${m[0].trim()}", but Statens vegvesen's DATEX traffic messages put the next closure at ${real} Norwegian time. The time from the traffic messages is the one given here.`;
+}
+
+/** DATEX messages only: the pass rows the pilot turns into messages aren't planned closures. */
+const datexOnly = (snap: Snapshot) => snap.messages.filter((m) => m.recordType !== "webPassStatus");
+
 export function messagesForPass(pass: MountainPass, messages: RoadMessage[]): RoadMessage[] {
   return messages.filter((m) => {
     if (!m.roads.includes(pass.road)) return false;
@@ -205,6 +281,22 @@ const STATE_TEXT: Record<PassState, string> = {
   closed: "Closed.",
   winter_closed: "Closed for the winter season.",
 };
+
+/** A curated pass from the traffic messages alone, with the next planned closure when one starts within 12 hours. */
+function curatedView(p: MountainPass, active: RoadMessage[], all: RoadMessage[], at: Date) {
+  const ms = messagesForPass(p, active).sort((a, b) => effectRank(a.effect) - effectRank(b.effect));
+  const state = stateFrom(ms);
+  const next = state !== "closed" && state !== "winter_closed" ? nextPlanned(messagesForPass(p, all), at) : undefined;
+  return {
+    id: p.id,
+    name: p.name,
+    road: p.road,
+    state,
+    summary: summaryWith(STATE_TEXT, state, next, at),
+    messages: ms.slice(0, 5).map(out),
+    ...(next ? { nextClosure: nextClosureOut(next, at) } : {}),
+  };
+}
 
 export async function listPasses(signal?: AbortSignal) {
   const snap = await getMessages(signal);
@@ -250,7 +342,7 @@ export async function passStatus(input: { pass?: string; at?: string }, signal?:
   const at = parseTime(input.at, new Date());
   if (snap.web && !input.pass) {
     const views = passViews(snap, at).sort((a, b) => STATE_ORDER[a.state as PassState] - STATE_ORDER[b.state as PassState]);
-    return { at: at.toISOString(), total: views.length, passes: views, ...meta(snap) };
+    return { at: at.toISOString(), total: views.length, passes: views, plannedNote: PLANNED_NOTE, ...meta(snap) };
   }
   let passes = PASSES;
   if (input.pass) {
@@ -271,19 +363,15 @@ export async function passStatus(input: { pass?: string; at?: string }, signal?:
     // now, so a question about another time reads the traffic messages below instead.
     if (snap.web && !input.at) {
       const view = passViews(snap, at).find((v) => v.id === p.id);
-      if (view) return { at: at.toISOString(), passes: [view], ...meta(snap) };
+      if (view) return { at: at.toISOString(), passes: [view], plannedNote: PLANNED_NOTE, ...meta(snap) };
     }
     passes = [p];
   }
   const active = snap.messages.filter((m) => activeAt(m, at));
-  const result = passes.map((p) => {
-    const ms = messagesForPass(p, active).sort((a, b) => effectRank(a.effect) - effectRank(b.effect));
-    const state = stateFrom(ms);
-    return { id: p.id, name: p.name, road: p.road, state, summary: STATE_TEXT[state], messages: ms.slice(0, 5).map(out) };
-  });
+  const result = passes.map((p) => curatedView(p, active, snap.messages, at));
   // Show problems first when listing every pass.
   if (!input.pass) result.sort((a, b) => Number(a.state === "open") - Number(b.state === "open"));
-  return { at: at.toISOString(), passes: result, ...meta(snap) };
+  return { at: at.toISOString(), passes: result, plannedNote: PLANNED_NOTE, ...meta(snap) };
 }
 
 export async function roadMessages(
@@ -297,16 +385,33 @@ export async function roadMessages(
     if (!n) throw new InputError(`Could not read the road "${r}". Use forms like E16, Rv7 or Fv55.`);
     return n;
   });
-  let ms = snap.messages.filter((m) => activeAt(m, at));
-  if (roads.length) ms = ms.filter((m) => m.roads.some((r) => roads.includes(r)));
-  if (input.effects?.length) ms = ms.filter((m) => input.effects!.includes(m.effect));
-  if (input.near) {
-    const radius = input.near.radiusKm ?? 25;
-    ms = ms.filter((m) => m.points.length > 0 && minDistanceKm(input.near!, m.points) <= radius);
-  }
+  const keep = (m: RoadMessage) =>
+    (!roads.length || m.roads.some((r) => roads.includes(r))) &&
+    (!input.effects?.length || input.effects.includes(m.effect)) &&
+    (!input.near || (m.points.length > 0 && minDistanceKm(input.near, m.points) <= (input.near.radiusKm ?? 25)));
+  const ms = snap.messages.filter((m) => activeAt(m, at) && keep(m));
   ms.sort((a, b) => effectRank(a.effect) - effectRank(b.effect));
   const limit = Math.min(input.limit ?? 25, 100);
-  return { at: at.toISOString(), total: ms.length, messages: ms.slice(0, limit).map(out), ...meta(snap) };
+  // Messages not in force at `at` that come into force within 12 hours, such as tonight's night closure
+  // asked about in the afternoon: listed apart, with when they start, so `messages` stays what holds now.
+  const upcoming = snap.messages
+    .filter((m) => m.recordType !== "webPassStatus" && !activeAt(m, at) && keep(m))
+    .map((m) => ({ m, p: nextPlanned([m], at, NEXT_CLOSURE_MS, new Set([m.effect])) }))
+    .filter((x): x is { m: RoadMessage; p: Planned } => !!x.p)
+    .sort((a, b) => a.p.from.getTime() - b.p.from.getTime() || effectRank(a.m.effect) - effectRank(b.m.effect));
+  return {
+    at: at.toISOString(),
+    total: ms.length,
+    messages: ms.slice(0, limit).map(out),
+    ...(upcoming.length
+      ? {
+          upcoming: upcoming.slice(0, limit).map(({ m, p }) => ({ ...out(m), startsAt: p.from.toISOString(), ...(p.until ? { endsAt: p.until.toISOString() } : {}), line: plannedLine(p, at) })),
+          upcomingNote: "upcoming lists messages that aren't in force at this time but start within 12 hours, soonest first.",
+        }
+      : {}),
+    plannedNote: PLANNED_NOTE,
+    ...meta(snap),
+  };
 }
 
 export async function tripCheck(input: { roads: string[]; departure?: string; arrival?: string }, signal?: AbortSignal) {
@@ -321,25 +426,43 @@ export async function tripCheck(input: { roads: string[]; departure?: string; ar
   });
   const window = snap.messages.filter((m) => activeDuring(m, from, to));
   const onRoute = window.filter((m) => m.roads.some((r) => roads.includes(r)));
+  const datex = datexOnly(snap);
+  const tripMs = Math.max(0, to.getTime() - from.getTime());
+  /** A planned closure that starts after departure and before arrival, as a field and a summary line. */
+  const during = (next: Planned | undefined) =>
+    next ? { closesDuringTrip: { ...nextClosureOut(next, from), line: `${plannedLine(next, from)} That is during this trip.` } } : {};
   const passes = snap.web
     ? passViews(snap, from)
         .filter((v) => roads.includes(v.road))
-        .map((v) => ({ id: v.id, name: v.name, road: v.road, state: v.state, summary: v.summary, messages: v.messages.map((m) => m.text), page: v.page, lat: v.lat, lon: v.lon }))
+        .map((v) => {
+          const row = snap.web!.passes.find((w) => webPassId(w) === v.id);
+          const next = row && v.state !== "closed" && v.state !== "winter_closed" ? passNextClosure(row, datex, from, tripMs) : undefined;
+          return { id: v.id, name: v.name, road: v.road, state: v.state, summary: v.summary, messages: v.messages.map((m) => m.text), page: v.page, lat: v.lat, lon: v.lon, ...during(next) };
+        })
     : PASSES.filter((p) => roads.includes(p.road)).map((p) => {
         const ms = messagesForPass(p, onRoute);
         const state = stateFrom(ms);
         return { name: p.name, road: p.road, state, summary: STATE_TEXT[state] };
       });
+  // Tunnels as they are at departure, with DATEX closures on top and a planned closure that starts on the way.
+  const tunnels = snap.web?.tunnels
+    ? tunnelViews(tunnelsWithMessages(snap.web.tunnels, datex, from).tunnels, datex, from, tripMs)
+        .filter((t) => roads.includes(t.road))
+        .map(({ nextClosure, ...t }) => ({ ...t, ...(nextClosure ? { closesDuringTrip: { ...nextClosure, line: `${nextClosure.line} That is during this trip.` } } : {}) }))
+    : undefined;
   const blocking = onRoute.filter((m) => ["closed", "winter_closed", "convoy", "intermittent_closures", "obstruction"].includes(m.effect));
+  const closesOnTheWay = [...passes, ...(tunnels ?? [])].filter((x) => "closesDuringTrip" in x && x.closesDuringTrip).map((x) => x.name);
+  const onTheWay = closesOnTheWay.length ? ` Planned closures start during the trip at: ${closesOnTheWay.join(", ")}.` : "";
   return {
     window: { from: from.toISOString(), to: to.toISOString() },
     roads,
     verdict: blocking.length
-      ? `${blocking.length} message(s) could stop or delay the trip. Check them before you leave.`
-      : "No closures or convoy driving reported on these roads for this window.",
+      ? `${blocking.length} message(s) could stop or delay the trip. Check them before you leave.${onTheWay}`
+      : `No closures or convoy driving reported on these roads for this window.${onTheWay}`,
     passes,
-    ...(snap.web?.tunnels ? { tunnels: tunnelViews(snap.web.tunnels).filter((t) => roads.includes(t.road)) } : {}),
+    ...(tunnels ? { tunnels } : {}),
     messages: onRoute.sort((a, b) => effectRank(a.effect) - effectRank(b.effect)).slice(0, 40).map(out),
+    plannedNote: PLANNED_NOTE,
     note: "Messages describe reported conditions, not forecasts. Closures and convoys can start at short notice.",
     ...meta(snap),
   };
@@ -355,30 +478,31 @@ const TUNNEL_TEXT: Record<PassState, string> = {
   winter_closed: "Closed for the season.",
 };
 
-/** Where a tunnel line came from, when it's DATEX and not vegvesen.no's tunnel list. */
-const DATEX_TUNNEL_SOURCE = "Statens vegvesen, DATEX II traffic messages (NLOD)";
-
 /**
  * Tunnel views. With DATEX messages and a time, a closure in force names the source and when
- * it lifts, and an open tunnel gets nextClosure when a DATEX closure starts within 12 hours.
+ * it lifts, and an open tunnel gets nextClosure when a planned DATEX closure starts within the
+ * horizon (12 hours unless asked), named in its summary too.
  */
-function tunnelViews(tunnels: WebTunnel[], datex: RoadMessage[] = [], at = new Date()) {
+function tunnelViews(tunnels: WebTunnel[], datex: RoadMessage[] = [], at = new Date(), horizonMs = NEXT_CLOSURE_MS) {
   return tunnels
     .map((t) => {
       const state = stateFromWeb(t);
-      const next = state !== "closed" && state !== "winter_closed" ? tunnelNextClosure(t, datex, at) : undefined;
+      const next = state !== "closed" && state !== "winter_closed" ? tunnelNextClosure(t, datex, at, horizonMs) : undefined;
+      const listText = joinNotes(t.status, t.notes);
+      const mismatch = !t.datexClosure ? closingTimeMismatch(listText, next) : null;
       return {
         id: `tunnel-${t.id}`,
         kind: "tunnel" as const,
         name: t.name,
         road: t.roadId ?? t.road,
         state,
-        summary: TUNNEL_TEXT[state],
+        summary: summaryWith(TUNNEL_TEXT, state, next, at),
         messages: t.datexClosure
-          ? [{ effect: t.effect ?? undefined, place: t.name, text: t.datexClosure.text, source: DATEX_TUNNEL_SOURCE, ...(t.datexClosure.reopens ? { until: t.datexClosure.reopens } : {}) }]
-          : [{ effect: t.effect ?? undefined, place: t.name, text: joinNotes(t.status, t.notes) }],
+          ? [{ effect: t.effect ?? undefined, place: t.name, text: t.datexClosure.text, source: DATEX_SOURCE, ...(t.datexClosure.reopens ? { until: t.datexClosure.reopens } : {}) }]
+          : [{ effect: t.effect ?? undefined, place: t.name, text: listText }],
         ...(t.datexClosure ? { closedBy: "datex" as const, ...(t.datexClosure.reopens ? { reopens: t.datexClosure.reopens } : {}) } : {}),
-        ...(next ? { nextClosure: { from: next.from.toISOString(), text: next.message.text, source: DATEX_TUNNEL_SOURCE } } : {}),
+        ...(next ? { nextClosure: nextClosureOut(next, at) } : {}),
+        ...(mismatch ? { timeCheck: mismatch } : {}),
         page: t.url,
         ...(t.lat != null && t.lon != null ? { lat: t.lat, lon: t.lon } : {}),
       };
@@ -403,7 +527,7 @@ export async function tunnelStatus(input: { tunnel?: string; roads?: string[] },
   // DATEX closures in force now go on top of the list (closed wins), checked at the time of asking,
   // since a night closure starts and ends between the list's reads.
   const at = new Date();
-  const datex = snap.messages.filter((m) => m.recordType !== "webPassStatus");
+  const datex = datexOnly(snap);
   let tunnels = tunnelViews(tunnelsWithMessages(snap.web.tunnels, datex, at).tunnels, datex, at);
   if (input.roads?.length) {
     const roads = input.roads.map((r) => normaliseRoad(r) ?? r);
@@ -422,7 +546,8 @@ export async function tunnelStatus(input: { tunnel?: string; roads?: string[] },
     tunnels,
     tunnelsFetchedAt: new Date(fetchedAt).toISOString(),
     ...(fallback ? { stale: true, staleNote: tunnelFallbackNote(fetchedAt, fallback.closedByMessage) } : {}),
-    note: "Covers the tunnels vegvesen.no lists on its traffic page, not every tunnel in Norway. A closure in force in Statens vegvesen's DATEX traffic messages that names a tunnel closes it here too (closedBy: datex, with when it lifts), and nextClosure says when one starts within 12 hours. Other tunnel closures show in road_messages.",
+    note: "Covers the tunnels vegvesen.no lists on its traffic page, not every tunnel in Norway. A closure in force in Statens vegvesen's DATEX traffic messages that names a tunnel closes it here too (closedBy: datex, with when it lifts), and nextClosure (also in the summary) says when a planned one starts within 12 hours. timeCheck says when vegvesen.no's list names another closing time than the traffic messages. Other tunnel closures show in road_messages.",
+    plannedNote: PLANNED_NOTE,
     ...meta(snap),
   };
 }
@@ -441,14 +566,17 @@ function webPassId(w: WebPass): string {
 /** Every pass the current source knows, as one shape. The pilot source lists more passes than the curated list. */
 function passViews(snap: Snapshot, at: Date): PassView[] {
   if (snap.web) {
+    const datex = datexOnly(snap);
     return snap.web.passes.map((w) => {
       const state = stateFromWeb(w);
+      const next = state !== "closed" && state !== "winter_closed" ? passNextClosure(w, datex, at) : undefined;
       return {
         id: webPassId(w),
         name: w.name,
         road: w.roadId ?? w.road,
         state,
-        summary: STATE_TEXT[state],
+        summary: summaryWith(STATE_TEXT, state, next, at),
+        ...(next ? { nextClosure: nextClosureOut(next, at) } : {}),
         messages: [webMessage(w)],
         page: w.url,
         ...(w.lat != null && w.lon != null ? { lat: w.lat, lon: w.lon } : {}),
@@ -458,11 +586,7 @@ function passViews(snap: Snapshot, at: Date): PassView[] {
     });
   }
   const active = snap.messages.filter((m) => activeAt(m, at));
-  return PASSES.map((p) => {
-    const ms = messagesForPass(p, active).sort((a, b) => effectRank(a.effect) - effectRank(b.effect));
-    const state = stateFrom(ms);
-    return { id: p.id, name: p.name, road: p.road, state, summary: STATE_TEXT[state], messages: ms.slice(0, 5).map(out) };
-  });
+  return PASSES.map((p) => curatedView(p, active, snap.messages, at));
 }
 
 export async function passChanges(input: { since?: string; passes?: string[] }, signal?: AbortSignal) {

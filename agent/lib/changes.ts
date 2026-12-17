@@ -22,6 +22,17 @@ export interface PassView {
   lon?: number;
   heavyVehicles?: string;
   forecast?: { hours: number; closureRiskPercent?: number; convoyRiskPercent?: number; possibly?: "closed" | "convoy" };
+  /** A planned closure or convoy hours from DATEX that start within 12 hours (agent/lib/queries.ts). */
+  nextClosure?: NextClosureOut;
+}
+
+export interface NextClosureOut {
+  effect: string;
+  from: string;
+  until?: string;
+  line: string;
+  text: string;
+  source: string;
 }
 
 const STATES = ["open", "caution", "intermittent_closures", "convoy", "closed", "winter_closed"] as const;

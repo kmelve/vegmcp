@@ -339,7 +339,7 @@ async function loadLayer(layer: Layer, url = layer.url): Promise<(WebPassRow & {
   }
   const browser = await pw.chromium.launch({ headless: true });
   try {
-    const context = await browser.newContext({ userAgent: WEB_USER_AGENT, locale: "nb-NO" });
+    const context = await browser.newContext({ userAgent: WEB_USER_AGENT, locale: "nb-NO", timezoneId: "Europe/Oslo" });
     const page = await context.newPage();
     let geo: Promise<unknown> | undefined;
     page.on("response", (res: any) => {
