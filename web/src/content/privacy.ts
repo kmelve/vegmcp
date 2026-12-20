@@ -11,7 +11,7 @@ import type { About } from "./about";
 // request as the code, and move UPDATED.
 
 export const PRIVACY_PATH: Record<Lang, string> = { nb: PAGE_PATH.nb.privacy, en: PAGE_PATH.en.privacy, pl: PAGE_PATH.pl.privacy, lt: PAGE_PATH.lt.privacy };
-const UPDATED = { nb: "15. desember 2026", en: "15 December 2026", pl: "15 grudnia 2026 r.", lt: "2026 m. gruodžio 15 d." };
+const UPDATED = { nb: "20. desember 2026", en: "20 December 2026", pl: "20 grudnia 2026 r.", lt: "2026 m. gruodžio 20 d." };
 const ISSUES = "https://github.com/kmelve/vegmcp/issues";
 
 export const privacy: Record<Lang, About> = {
@@ -41,7 +41,7 @@ export const privacy: Record<Lang, About> = {
         h: "Hva vi teller",
         id: "usage",
         p: [
-          "For å se hva vegmcp brukes til, teller vi kallene fra assistenter per dag: hvilket verktøy, navnet på fjellovergangen, vegen eller tunnelen kallet gjaldt, og appen som spør, med navnet og versjonen den oppgir når den kobler til (for eksempel «claude-ai»). Har assistenten fylt ut det valgfrie feltet intent, teller vi også hvilket av de faste svarene den valgte, for eksempel turplanlegging, pendling eller hyttetur. Feltet endrer ikke svaret.",
+          "For å se hva vegmcp brukes til, teller vi kallene fra assistenter per dag: hvilket verktøy, navnet på fjellovergangen, vegen eller tunnelen kallet gjaldt, og appen som spør, med navnet og versjonen den oppgir når den kobler til (for eksempel «claude-ai»). Har assistenten fylt ut det valgfrie feltet intent, teller vi også hvilket av de faste svarene den valgte, for eksempel turplanlegging, pendling eller hyttetur. Feltet endrer ikke svaret. Vi teller også hvor mange forespørsler av hver type appen sender, som verktøylisten, et verktøykall eller en henting av hendelser. For hendelser teller vi hvilken hendelse og omtrent hvor mange fjelloverganger eller tunneler den gjelder, men ikke hvilke.",
           "For å telle omtrent hvor mange som spør per dag, lager vi en kode av IP-adressen og User-Agent sammen med et tilfeldig tall som byttes hver dag. Det tilfeldige tallet slettes etter to døgn, og da kan koden ikke knyttes til noe. Selve IP-adressen og User-Agent lagres ikke. Mange assistenter spør fra de samme serverne, så tallet sier noe om hvor mange, ikke hvem.",
           "Vi lagrer ikke tidspunkter du spør om, steder eller punkter, start og mål for en tur, markører, fritekst, svarene eller noe fra samtalen. Kall fra sidene på vegmcp.no telles for seg, uten kode. Vi kan dele samlede tall, som hvilke fjelloverganger det spørres mest om, men ikke tall for enkeltbesøkende.",
         ],
@@ -125,7 +125,7 @@ export const privacy: Record<Lang, About> = {
         h: "What we count",
         id: "usage",
         p: [
-          "To see what vegmcp is used for, we count assistants' calls per day: which tool, the name of the mountain pass, road or tunnel the call was about, and the app asking, by the name and version it gives when it connects (for example \"claude-ai\"). If the assistant filled in the optional intent field, we also count which of the fixed answers it picked, such as trip planning, commuting or a cabin trip. The field doesn't change the answer.",
+          "To see what vegmcp is used for, we count assistants' calls per day: which tool, the name of the mountain pass, road or tunnel the call was about, and the app asking, by the name and version it gives when it connects (for example \"claude-ai\"). If the assistant filled in the optional intent field, we also count which of the fixed answers it picked, such as trip planning, commuting or a cabin trip. The field doesn't change the answer. We also count how many requests of each kind the app sends, such as the tool list, a tool call or a fetch of events. For events, we count which event and roughly how many mountain passes or tunnels it covers, but not which ones.",
           "To count roughly how many ask each day, we make a code from the IP address and User-Agent together with a random value that changes every day. The random value is deleted after two days, and then the code can't be tied to anything. The IP address and User-Agent themselves aren't stored. Many assistants ask from the same servers, so the number says something about how many, not who.",
           "We don't store the times you ask about, places or points, the start and end of a trip, cursors, free text, the answers or anything from the conversation. Calls from the pages on vegmcp.no are counted apart, with no code. We may share totals, such as which mountain passes are asked about most, but not numbers for single visitors.",
         ],
@@ -209,7 +209,7 @@ export const privacy: Record<Lang, About> = {
         h: "Co liczymy",
         id: "usage",
         p: [
-          "Aby wiedzieć, do czego służy vegmcp, liczymy dziennie wywołania od asystentów: które narzędzie, nazwę przełęczy, drogi lub tunelu, których dotyczyło wywołanie, oraz aplikację, która pyta, po nazwie i wersji, które podaje przy połączeniu (na przykład „claude-ai”). Jeśli asystent wypełnił opcjonalne pole intent, liczymy też, którą ze stałych odpowiedzi wybrał, na przykład planowanie podróży, dojazdy do pracy lub wyjazd do domku. To pole nie zmienia odpowiedzi.",
+          "Aby wiedzieć, do czego służy vegmcp, liczymy dziennie wywołania od asystentów: które narzędzie, nazwę przełęczy, drogi lub tunelu, których dotyczyło wywołanie, oraz aplikację, która pyta, po nazwie i wersji, które podaje przy połączeniu (na przykład „claude-ai”). Jeśli asystent wypełnił opcjonalne pole intent, liczymy też, którą ze stałych odpowiedzi wybrał, na przykład planowanie podróży, dojazdy do pracy lub wyjazd do domku. To pole nie zmienia odpowiedzi. Liczymy też, ile zapytań każdego rodzaju wysyła aplikacja, na przykład listę narzędzi, wywołanie narzędzia lub pobranie zdarzeń. W przypadku zdarzeń liczymy, którego zdarzenia dotyczą i mniej więcej ilu przełęczy lub tuneli, ale nie których.",
           "Aby policzyć w przybliżeniu, ile osób pyta każdego dnia, tworzymy kod z adresu IP i User-Agent razem z losową wartością, która zmienia się codziennie. Losowa wartość jest usuwana po dwóch dniach i wtedy kodu nie da się z niczym powiązać. Samego adresu IP ani User-Agent nie przechowujemy. Wielu asystentów pyta z tych samych serwerów, więc liczba mówi coś o tym, ilu, a nie kto.",
           "Nie przechowujemy czasu, o który pytasz, miejsc ani punktów, początku i końca podróży, znaczników, wolnego tekstu, odpowiedzi ani niczego z rozmowy. Wywołania ze stron vegmcp.no liczymy osobno, bez kodu. Możemy udostępniać zbiorcze liczby, na przykład o które przełęcze pyta się najczęściej, ale nie liczby dla pojedynczych odwiedzających.",
         ],
@@ -293,7 +293,7 @@ export const privacy: Record<Lang, About> = {
         h: "Ką skaičiuojame",
         id: "usage",
         p: [
-          "Kad žinotume, kam naudojamas vegmcp, kasdien skaičiuojame asistentų iškvietimus: kuris įrankis, kurios kalnų perėjos, kelio ar tunelio jis lietė ir kuri programėlė klausia, pagal pavadinimą ir versiją, kuriuos ji nurodo prisijungdama (pavyzdžiui, „claude-ai“). Jei asistentas užpildė neprivalomą lauką intent, skaičiuojame ir kurį iš nustatytų atsakymų jis pasirinko, pavyzdžiui, kelionės planavimą, važinėjimą į darbą ar kelionę į sodybą. Šis laukas atsakymo nekeičia.",
+          "Kad žinotume, kam naudojamas vegmcp, kasdien skaičiuojame asistentų iškvietimus: kuris įrankis, kurios kalnų perėjos, kelio ar tunelio jis lietė ir kuri programėlė klausia, pagal pavadinimą ir versiją, kuriuos ji nurodo prisijungdama (pavyzdžiui, „claude-ai“). Jei asistentas užpildė neprivalomą lauką intent, skaičiuojame ir kurį iš nustatytų atsakymų jis pasirinko, pavyzdžiui, kelionės planavimą, važinėjimą į darbą ar kelionę į sodybą. Šis laukas atsakymo nekeičia. Taip pat skaičiuojame, kiek kiekvienos rūšies užklausų siunčia programėlė, pavyzdžiui, įrankių sąrašo, įrankio iškvietimo ar įvykių gavimo. Įvykių atveju skaičiuojame, kurio įvykio užklausa ir maždaug kiek kalnų perėjų ar tunelių ji apima, bet ne kurių.",
           "Kad apytiksliai suskaičiuotume, kiek klausia kasdien, iš IP adreso ir User-Agent kartu su atsitiktine reikšme, kuri keičiasi kasdien, sukuriame kodą. Atsitiktinė reikšmė ištrinama po dviejų parų, ir tada kodo nebegalima su niekuo susieti. Paties IP adreso ir User-Agent nesaugome. Daug asistentų klausia iš tų pačių serverių, todėl skaičius rodo, kiek, o ne kas.",
           "Nesaugome laiko, apie kurį klausiate, vietų ar taškų, kelionės pradžios ir pabaigos, žymeklių, laisvo teksto, atsakymų ar nieko iš pokalbio. Iškvietimai iš vegmcp.no puslapių skaičiuojami atskirai, be kodo. Galime dalytis bendrais skaičiais, pavyzdžiui, apie kurias kalnų perėjas klausiama dažniausiai, bet ne skaičiais apie pavienius lankytojus.",
         ],
