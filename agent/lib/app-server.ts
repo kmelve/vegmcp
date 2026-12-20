@@ -160,13 +160,16 @@ async function serve(request: Request, html: string, monitor: Monitor | null, co
   }
 }
 
-/** Notes an initialize request's client name and version, and returns where this request's calls are counted. */
+/** Notes an initialize request's client name and version, counts each message by method, and returns where this request's calls are counted. */
 async function countConnect(request: Request, buffer: UsageBuffer): Promise<UsageContext> {
   const caller = callerOf(request);
   if (request.method === "POST") {
     try {
       const body = await request.clone().json();
-      for (const m of Array.isArray(body) ? body : [body]) if (m?.method === "initialize") buffer.connected(caller, m.params?.clientInfo);
+      for (const m of Array.isArray(body) ? body : [body]) {
+        if (m?.method === "initialize") buffer.connected(caller, m.params?.clientInfo);
+        buffer.request(caller, m?.method, m?.params);
+      }
     } catch {
       // Not JSON: the SDK answers with its own parse error.
     }

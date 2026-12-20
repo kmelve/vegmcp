@@ -8,6 +8,10 @@
 // - a visitor id: a hash of the caller's IP address and User-Agent with a random value that
 //   changes every day (usage_salts). The salt is deleted after two days, after which the ids
 //   can't be tied to anything. IP addresses and User-Agents are never stored.
+// - how many requests of each MCP method a client sends (initialize, tools/list, tools/call,
+//   events/poll and the rest of a fixed list), and for events/* which event and how many passes
+//   or tunnels it asks about (a size band, never which ones). Events, tools/list and ping never
+//   reach the tool counts, so without this a client that only polls events doesn't show up.
 // What is never kept: IP addresses, times asked about, points (`near`), trip start or end,
 // cursors, free text, the answers, or anything the user said.
 //
@@ -65,6 +69,20 @@ create table if not exists usage_calls (
   calls integer not null,
   primary key (day, source, visitor, client, tool, intent, item_kind, item)
 );
+create table if not exists usage_methods (
+  day date not null,
+  source text not null,
+  visitor text not null,
+  client text not null,
+  method text not null,
+  detail text not null,
+  requests integer not null,
+  primary key (day, source, visitor, client, method, detail)
+);
+create or replace view usage_methods_by_client as
+select day, client, method, detail, sum(requests)::int as requests, count(distinct visitor)::int as visitors
+from usage_methods where source = 'assistant'
+group by day, client, method, detail;
 create or replace view usage_top_items as
 select day, item_kind, item, sum(calls)::int as calls, count(distinct visitor)::int as visitors
 from usage_calls where source = 'assistant' and item not like '(%'
@@ -132,6 +150,47 @@ export function callerOf(request: Request): Caller {
   };
 }
 
+/** The MCP methods counted by name. Anything else is counted as "(other)", so no free text is kept. */
+export const KNOWN_METHODS = [
+  "initialize",
+  "ping",
+  "server/discover",
+  "tools/list",
+  "tools/call",
+  "resources/list",
+  "resources/read",
+  "resources/templates/list",
+  "prompts/list",
+  "prompts/get",
+  "completion/complete",
+  "logging/setLevel",
+  "events/list",
+  "events/poll",
+  "events/subscribe",
+  "events/unsubscribe",
+  "events/stream",
+  "notifications/initialized",
+  "notifications/cancelled",
+  "notifications/roots/list_changed",
+] as const;
+const EVENT_NAMES = ["pass.status_changed", "tunnel.status_changed"];
+
+/** How many passes or tunnels an events request asks about, as a band. */
+function itemBand(args: unknown): string {
+  const a = (args ?? {}) as Record<string, unknown>;
+  const n = (Array.isArray(a.passes) ? a.passes.length : 0) + (Array.isArray(a.tunnels) ? a.tunnels.length : 0);
+  return n === 0 ? "all" : n === 1 ? "1" : n <= 5 ? "2-5" : n <= 30 ? "6-30" : "over 30";
+}
+
+/** The method as counted, and a detail for events/*: the event name and how many items, never which. */
+export function methodOf(method: unknown, params: unknown): { method: string; detail: string } {
+  const m = typeof method === "string" && (KNOWN_METHODS as readonly string[]).includes(method) ? method : method === undefined ? "(response)" : "(other)";
+  if (!m.startsWith("events/") || m === "events/list") return { method: m, detail: "" };
+  const p = (params ?? {}) as Record<string, unknown>;
+  const name = typeof p.name === "string" && EVENT_NAMES.includes(p.name) ? p.name : p.name === undefined ? "(none)" : "(other)";
+  return { method: m, detail: `${name} · ${itemBand(p.arguments)}` };
+}
+
 const passName = (id: string) => PASSES.find((p) => p.id === id)?.name;
 
 /** Names a call was about, from its answer (Vegvesen's names) and input checked against known lists. Never free text. */
@@ -196,6 +255,7 @@ export function itemsOf(tool: string, input: Record<string, unknown>, result: un
 /** Counts kept in memory until the next write. */
 export class UsageBuffer {
   calls = new Map<string, number>();
+  methods = new Map<string, number>();
   sessions = new Map<string, { day: string; inner: string; client: string; version: string }>();
   /** The client each caller named when it connected, by day, so later calls can be put down to it. */
   clients = new Map<string, string>();
@@ -213,7 +273,7 @@ export class UsageBuffer {
   }
 
   get size() {
-    return this.calls.size + this.sessions.size;
+    return this.calls.size + this.methods.size + this.sessions.size;
   }
 
   /** An initialize request: keep the client's name and version. */
@@ -228,6 +288,19 @@ export class UsageBuffer {
     if (this.sessions.has(key)) return;
     if (this.size >= UsageBuffer.MAX_KEYS) return void this.dropped++;
     this.sessions.set(key, { day, inner: caller.inner, client, version });
+    this.touch();
+  }
+
+  /** One JSON-RPC message, of any method. Counted apart from tool calls, so events and tools/list show too. */
+  request(caller: Caller, method: unknown, params: unknown) {
+    const day = osloDay(this.now());
+    const website = caller.source === "website";
+    const client = website ? "vegmcp.no" : (this.clients.get(`${day}|${caller.inner}`) ?? `ua:${caller.uaApp}`);
+    const inner = website ? "website" : caller.inner;
+    const m = methodOf(method, params);
+    const key = JSON.stringify([day, caller.source, inner, client, m.method, m.detail]);
+    if (!this.methods.has(key) && this.size >= UsageBuffer.MAX_KEYS) return void this.dropped++;
+    this.methods.set(key, (this.methods.get(key) ?? 0) + 1);
     this.touch();
   }
 
@@ -259,10 +332,12 @@ export class UsageBuffer {
   }
 
   /** Writes the counts and clears them. On failure they stay for the next try. */
-  async write(db: Db): Promise<{ calls: number; sessions: number }> {
+  async write(db: Db): Promise<{ calls: number; sessions: number; methods: number }> {
     const calls = [...this.calls];
+    const methods = [...this.methods];
     const sessions = [...this.sessions.values()];
     this.calls = new Map();
+    this.methods = new Map();
     this.sessions = new Map();
     const oldest = this.oldest;
     this.oldest = 0;
@@ -274,7 +349,7 @@ export class UsageBuffer {
       }
       await db.query("begin");
       const today = osloDay(this.now());
-      const days = [...new Set([...sessions.map((s) => s.day), ...calls.map(([k]) => JSON.parse(k)[0] as string)])].sort();
+      const days = [...new Set([...sessions.map((s) => s.day), ...[...calls, ...methods].map(([k]) => JSON.parse(k)[0] as string)])].sort();
       const salts = new Map<string, string>();
       for (const day of days) {
         await db.query("insert into usage_salts (day, salt) values ($1, $2) on conflict (day) do nothing", [day, randomBytes(32).toString("hex")]);
@@ -298,6 +373,13 @@ export class UsageBuffer {
         const k = JSON.stringify(Object.values(row));
         callRows.set(k, { ...row, calls: (callRows.get(k)?.calls ?? 0) + n });
       }
+      const methodRows = new Map<string, { day: string; source: string; visitor: string; client: string; method: string; detail: string; requests: number }>();
+      for (const [key, n] of methods) {
+        const [day, source, inner, client, method, detail] = JSON.parse(key) as string[];
+        const row = { day: day!, source: source!, visitor: visitor(day!, inner!), client: client!, method: method!, detail: detail!, requests: 0 };
+        const k = JSON.stringify(Object.values(row));
+        methodRows.set(k, { ...row, requests: (methodRows.get(k)?.requests ?? 0) + n });
+      }
       const sorted = <T>(m: Map<string, T>) => [...m].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([, v]) => v);
       if (sessionRows.size)
         await db.query(
@@ -314,15 +396,24 @@ export class UsageBuffer {
            on conflict (day, source, visitor, client, tool, intent, item_kind, item) do update set calls = usage_calls.calls + excluded.calls`,
           [JSON.stringify(sorted(callRows))],
         );
+      if (methodRows.size)
+        await db.query(
+          `insert into usage_methods (day, source, visitor, client, method, detail, requests)
+           select day, source, visitor, client, method, detail, requests
+           from jsonb_to_recordset($1::text::jsonb) as r(day date, source text, visitor text, client text, method text, detail text, requests int)
+           on conflict (day, source, visitor, client, method, detail) do update set requests = usage_methods.requests + excluded.requests`,
+          [JSON.stringify(sorted(methodRows))],
+        );
       await db.query("commit");
       this.lastWrite = this.now().getTime();
       // Forget which client each caller named once its day is over.
       for (const k of this.clients.keys()) if (!k.startsWith(`${today}|`)) this.clients.delete(k);
-      return { calls: calls.length, sessions: sessions.length };
+      return { calls: calls.length, sessions: sessions.length, methods: methods.length };
     } catch (e) {
       await db.query("rollback").catch(() => {});
       // Put the counts back for the next try.
       for (const [k, n] of calls) this.calls.set(k, (this.calls.get(k) ?? 0) + n);
+      for (const [k, n] of methods) this.methods.set(k, (this.methods.get(k) ?? 0) + n);
       for (const s of sessions) this.sessions.set(JSON.stringify([s.day, s.inner, s.client, s.version]), s);
       this.oldest = oldest || this.now().getTime();
       throw e;
@@ -351,7 +442,7 @@ export function writeUsageIfDue(waitUntil?: (task: Promise<unknown>) => void, fo
       await new Promise((r) => setTimeout(r, 1000 + Math.random() * 4000));
       return once();
     });
-    console.log(`usage: wrote ${r.calls} call counts and ${r.sessions} clients${buffer.dropped ? `, ${buffer.dropped} dropped for space` : ""}`);
+    console.log(`usage: wrote ${r.calls} call counts, ${r.methods} method counts and ${r.sessions} clients${buffer.dropped ? `, ${buffer.dropped} dropped for space` : ""}`);
     buffer.dropped = 0;
   })()
     .catch((e) => console.error("usage: write failed", e))

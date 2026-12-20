@@ -202,3 +202,56 @@ test("writes work through postgres.js, which JSON-encodes a parameter typed json
   const [s] = await db.query<{ n: number }>("select count(*)::int as n from usage_sessions");
   assert.equal(s!.n, 1);
 });
+
+test("counts every MCP method per client, events by name and size band, never free text", async () => {
+  clearAnswerCache();
+  const buffer = new u.UsageBuffer();
+  const send = (body: unknown) => handleAppRequest(post(body), "<html></html>", undefined, buffer);
+  await send({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "poller", version: "2" } } });
+  await send({ jsonrpc: "2.0", method: "notifications/initialized" });
+  await send({ jsonrpc: "2.0", id: 2, method: "tools/list" });
+  await send({ jsonrpc: "2.0", id: 3, method: "events/poll", params: { name: "pass.status_changed", cursor: null } });
+  await send({ jsonrpc: "2.0", id: 4, method: "events/poll", params: { name: "tunnel.status_changed", cursor: null, arguments: { tunnels: ["Lærdalstunnelen", "Oslofjordtunnelen"] } } });
+  await send({ jsonrpc: "2.0", id: 5, method: "events/poll", params: { name: "my secret event", cursor: null } });
+  await send({ jsonrpc: "2.0", id: 6, method: "drop table usage_calls" });
+  const rows = [...buffer.methods].map(([k, n]) => [...(JSON.parse(k) as string[]).slice(3), n]);
+  const has = (...want: unknown[]) => assert.ok(rows.some((r) => JSON.stringify(r) === JSON.stringify(want)), `counted ${want.join(" ")}: ${JSON.stringify(rows)}`);
+  has("poller", "initialize", "", 1);
+  has("poller", "notifications/initialized", "", 1);
+  has("poller", "tools/list", "", 1);
+  has("poller", "events/poll", "pass.status_changed · all", 1);
+  has("poller", "events/poll", "tunnel.status_changed · 2-5", 1);
+  has("poller", "events/poll", "(other) · all", 1);
+  has("poller", "(other)", "", 1);
+  const kept = JSON.stringify([...buffer.methods.keys()]);
+  for (const secret of ["Lærdal", "Oslofjord", "secret", "drop table", IP]) assert.ok(!kept.includes(secret), `doesn't keep ${secret}`);
+  assert.equal(buffer.calls.size, 0, "only tool calls go in the tool counts");
+});
+
+test("writes the method counts with the day's visitor id and adds them up", async () => {
+  const db = await fresh();
+  const now = new Date("2026-12-20T09:08:00Z");
+  const buffer = new u.UsageBuffer(() => now);
+  const caller = u.callerOf(post({}));
+  buffer.connected(caller, { name: "poller", version: "2" });
+  buffer.request(caller, "events/poll", { name: "pass.status_changed" });
+  buffer.request(caller, "events/poll", { name: "pass.status_changed" });
+  buffer.called(caller, "tunnel_status", undefined, [{ kind: "tunnel", name: "(all)" }]);
+  await buffer.write(db);
+  buffer.request(caller, "events/poll", { name: "pass.status_changed" });
+  await buffer.write(db);
+  const [m] = await db.query<{ visitor: string; client: string; method: string; detail: string; requests: number }>("select visitor, client, method, detail, requests from usage_methods");
+  assert.deepEqual([m!.client, m!.method, m!.detail, m!.requests], ["poller", "events/poll", "pass.status_changed · all", 3]);
+  const [c] = await db.query<{ visitor: string }>("select visitor from usage_calls");
+  assert.equal(m!.visitor, c!.visitor, "methods and calls share the day's id");
+  const [v] = await db.query<{ requests: number; visitors: number }>("select requests, visitors from usage_methods_by_client");
+  assert.deepEqual(v, { requests: 3, visitors: 1 });
+});
+
+test("a failed write keeps the method counts too", async () => {
+  const buffer = new u.UsageBuffer();
+  buffer.request(u.callerOf(post({})), "tools/list", undefined);
+  const broken: Db = { query: async () => { throw Object.assign(new Error("down"), { code: "ECONNREFUSED" }); } };
+  await assert.rejects(buffer.write(broken));
+  assert.equal(buffer.methods.size, 1);
+});

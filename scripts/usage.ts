@@ -1,5 +1,6 @@
 // Prints vegmcp's usage counts for the last few days: most asked-about passes, roads and
-// tunnels, calls per client, visitors per day and why people ask (intent). See agent/lib/usage.ts.
+// tunnels, calls per client, visitors per day, why people ask (intent) and requests per MCP method.
+// See agent/lib/usage.ts.
 //   npm run usage -- [days]
 // Reads DATABASE_URL from .env.local or .env. Assistants only; vegmcp.no's own pages are left out.
 // The same views (usage_top_items, usage_by_client, usage_visitors_per_day, usage_intents) work
@@ -41,6 +42,16 @@ try {
   table(
     "Calls per tool",
     await sql`select tool, sum(calls)::int as calls from usage_calls where source = 'assistant' and day >= ${since} group by tool order by calls desc`,
+  );
+  table(
+    "Requests per MCP method (all of them, events and tools/list included)",
+    await sql`select method, detail, sum(requests)::int as requests, sum(visitors)::int as visitor_days
+      from usage_methods_by_client where day >= ${since} group by method, detail order by requests desc limit 25`,
+  );
+  table(
+    "Requests per client and method",
+    await sql`select client, method, sum(requests)::int as requests, sum(visitors)::int as visitor_days
+      from usage_methods_by_client where day >= ${since} group by client, method order by requests desc limit 25`,
   );
   table(
     "Client versions seen",
