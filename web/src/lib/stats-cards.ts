@@ -3,7 +3,8 @@
 //
 // Share-safe by design: a card only uses totals, never visitor counts, and leaves out any
 // pass, road, tunnel, app or reason with fewer than SHARE_MIN calls, so nothing on a card can
-// point to one person. Apps that gave no name (the "ua:" ones) never show.
+// point to one person. Apps that gave no name (the "ua:" ones) never show by name; the
+// conversations card adds them, with the small apps, into one "Others" row.
 
 import type { Stats } from "./stats";
 import { roadSign } from "./board";
@@ -63,6 +64,10 @@ const T = {
     intent: "Hvorfor assistentene spør",
     intentLine: (pct: number) => `${pct} % av spørsmålene som oppga en grunn`,
     apps: (p: string) => `Hvor spørsmålene kommer fra ${p}`,
+    convos: "Samtaler der KI-assistenter hentet vegdata",
+    convoApps: (p: string) => `Samtaler som hentet vegdata, ${p}`,
+    others: "Andre",
+    convosLine: (p: string) => `${p[0].toUpperCase()}${p.slice(1)}`,
     footer: "vegmcp.no · anonyme tellinger av spørsmål fra KI-assistenter · vegdata: Statens vegvesen (NLOD)",
     intents: { trip_planning: "Planlegger tur", commute: "Pendling", heavy_vehicle: "Tungtransport", cabin_holiday: "Hytte og ferie", checking_conditions: "Sjekker forholdene", other: "Annet" } as Record<string, string>,
     num: "nb-NO",
@@ -83,6 +88,10 @@ const T = {
     intent: "Why assistants ask",
     intentLine: (pct: number) => `${pct}% of the questions that gave a reason`,
     apps: (p: string) => `Where the questions come from ${p}`,
+    convos: "Conversations where AI assistants fetched road data",
+    convoApps: (p: string) => `Conversations that fetched road data, ${p}`,
+    others: "Others",
+    convosLine: (p: string) => `${p[0].toUpperCase()}${p.slice(1)}`,
     footer: "vegmcp.no · anonymous counts of AI assistant questions · road data: Statens vegvesen (NLOD)",
     intents: { trip_planning: "Trip planning", commute: "Commuting", heavy_vehicle: "Heavy vehicles", cabin_holiday: "Cabin and holiday", checking_conditions: "Checking conditions", other: "Other" } as Record<string, string>,
     num: "en-GB",
@@ -144,6 +153,18 @@ export function insightCards(stats: Stats, lang: CardLang, ctx: CardContext = {}
   const named = apps.reduce((s, c) => s + c.calls, 0);
   if (apps.length >= 2 && named > 0) {
     cards.push({ id: "apps", kicker: t.apps(p), big: "", line: "", rows: apps.slice(0, 3).map((c) => ({ label: appName(c.client), value: `${Math.round((c.calls / named) * 100)} %`.replace(" %", lang === "en" ? "%" : " %") })) });
+  }
+
+  // Conversations that called at least one tool. Named apps with enough of them get a row;
+  // unnamed apps and small ones are added up as "Others", shown only when that sum is big enough too.
+  const withTools = stats.conversations.reduce((s, c) => s + c.withTools, 0);
+  if (withTools >= SHARE_MIN) {
+    const shown = stats.conversations.filter((c) => c.withTools >= SHARE_MIN && !c.client.startsWith("ua:")).sort((a, b) => b.withTools - a.withTools).slice(0, 3);
+    cards.push({ id: "conversations", kicker: t.convos, big: n(withTools), line: t.convosLine(p) });
+    const rest = withTools - shown.reduce((s, c) => s + c.withTools, 0);
+    const rows = shown.map((c) => ({ label: appName(c.client), value: n(c.withTools) }));
+    if (rest >= SHARE_MIN) rows.push({ label: t.others, value: n(rest) });
+    if (rows.length >= 2) cards.push({ id: "conversation-apps", kicker: t.convoApps(p), big: "", line: "", rows });
   }
 
   for (const [kind, kicker, id] of [["road", t.topRoad, "top-road"], ["tunnel", t.topTunnel, "top-tunnel"]] as const) {

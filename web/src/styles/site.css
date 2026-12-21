@@ -409,7 +409,7 @@ footer p:last-child { margin-bottom: 0; }
 .stats-totals div { background: var(--tint); border: 1px solid var(--line); border-radius: 12px; padding: var(--space-3) var(--space-4); }
 .stats-totals dt { color: var(--muted); font-size: var(--text-sm); text-wrap: pretty; }
 .stats-totals dd { margin: 0; font-size: 28px; font-weight: 800; font-variant-numeric: tabular-nums; }
-@media (min-width: 640px) { .stats-totals { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 640px) { .stats-totals { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .stats-list ol { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
 .stats-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-3); align-items: baseline; padding: var(--space-2) var(--space-3);
   border-radius: 8px; background: linear-gradient(to right, color-mix(in srgb, var(--sign) 16%, transparent) var(--share), var(--tint) var(--share)); }

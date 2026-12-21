@@ -82,6 +82,13 @@ test("stats read only totals from the usage tables", async () => {
   buffer.called(caller("198.51.100.1"), "mountain_pass_status", "trip_planning", [{ kind: "pass", name: "Haukelifjell" }]);
   buffer.called(caller("198.51.100.1"), "mountain_pass_status", undefined, [{ kind: "pass", name: "Haukelifjell" }]);
   buffer.called(caller("198.51.100.2"), "trip_check", "commute", [{ kind: "road", name: "E6" }]);
+  const tools = ["mountain_pass_status", "crossing_window", "trip_check"];
+  const conversation: [string, string[]][] = [["198.51.100.1", ["mountain_pass_status", "mountain_pass_status"]], ["198.51.100.2", []]];
+  for (const [ip, steps] of conversation) {
+    const session = u.sessionOf(u.newSessionId())!;
+    buffer.step(caller(ip), session, "initialize", undefined, tools);
+    steps.forEach((tool, i) => buffer.step(caller(ip), { ...session, offset: session.offset + 10 * (i + 1) }, "tools/call", tool, tools));
+  }
   await buffer.write(db);
 
   const st = await s.loadStats(db, 7);
@@ -93,9 +100,22 @@ test("stats read only totals from the usage tables", async () => {
   assert.deepEqual(st.clients.map((r) => [r.client, r.calls]), [["claude-ai", 2], ["openai-mcp", 1]]);
   assert.deepEqual(st.intents.map((r) => r.intent).sort(), ["(none)", "commute", "trip_planning"]);
   assert.deepEqual(st.tools.map((r) => [r.tool, r.calls]), [["mountain_pass_status", 2], ["trip_check", 1]]);
+  assert.deepEqual(st.conversations.map((r) => [r.client, r.conversations, r.withTools, r.toolCalls]), [["claude-ai", 1, 1, 2], ["openai-mcp", 1, 0, 0]]);
+  assert.deepEqual([st.totals.conversations, st.totals.withTools], [2, 1]);
+  assert.deepEqual(st.toolOrders, [{ tools: "mountain_pass_status > mountain_pass_status", conversations: 1 }]);
+  assert.equal(s.toolOrderLabel(st.toolOrders[0]!.tools), "mountain_pass_status ×2");
+  assert.equal(s.toolOrderLabel("a > a > b > a"), "a ×2 → b → a");
   const json = JSON.stringify(st);
   assert.ok(!json.includes("198.51.100"), "no addresses");
   assert.ok(!/"visitor"/.test(json), "no visitor codes");
+  assert.ok(!/"session"/.test(json), "no session codes");
+
+  // A database from before conversation counting still shows everything else.
+  await pg.exec("drop view usage_conversations; drop view usage_session_tools; drop table usage_session_steps");
+  const older = await s.loadStats(db, 7);
+  assert.equal(older.ready, true);
+  assert.equal(older.totals.calls, 3);
+  assert.deepEqual([older.conversations, older.toolOrders, older.totals.conversations], [[], [], 0]);
 });
 
 const c = await import("../web/src/lib/stats-cards");
@@ -118,13 +138,37 @@ test("share cards leave out small counts, unnamed apps and visitor counts", () =
   }
 });
 
+test("the conversation cards count named apps and put the rest under Others", () => {
+  const st = structuredClone(s.STATS_FIXTURE);
+  const nb = c.insightCards(st, "nb");
+  assert.deepEqual(pick(nb, "conversations"), { big: "402", line: "Siste 7 dager" });
+  assert.deepEqual(nb.find((x) => x.id === "conversation-apps")!.rows, [
+    { label: "Claude", value: "240" }, { label: "ChatGPT", value: "121" }, { label: "Cursor", value: "30" }, { label: "Andre", value: "11" },
+  ]);
+  const text = JSON.stringify(c.insightCards(st, "en"));
+  assert.ok(text.includes('"Others"') && !text.includes("ua:") && !text.includes("mcpbeat"), "unnamed and small apps are only in Others");
+  // Others needs enough on its own, and a card needs two rows.
+  st.conversations = [{ client: "claude-ai", conversations: 40, withTools: 20, toolCalls: 30 }, { client: "ua:x", conversations: 9, withTools: 4, toolCalls: 4 }];
+  const few = c.insightCards(st, "en");
+  assert.equal(pick(few, "conversations").big, "24");
+  assert.equal(few.find((x) => x.id === "conversation-apps"), undefined);
+  st.conversations = [{ client: "claude-ai", conversations: 9, withTools: 4, toolCalls: 4 }];
+  assert.equal(c.insightCards(st, "en").find((x) => x.id === "conversations"), undefined, "under 5 is no card");
+  for (const card of nb.filter((x) => x.id.startsWith("conversation"))) for (const f of ["wide", "square"] as const) assertFits(c.cardSvg(card, f, "nb"), c.SIZE[f][0]);
+});
+
+const pick = (cards: { id: string; big: string; line: string }[], id: string) => {
+  const card = cards.find((x) => x.id === id)!;
+  return { big: card.big, line: card.line };
+};
+
 test("the rise card needs enough calls on both days", () => {
   const st = structuredClone(s.STATS_FIXTURE);
   const riser = (recent: typeof st.recent) => c.insightCards({ ...st, recent }, "en").find((x) => x.id === "riser");
   assert.equal(riser(st.recent)!.line, "Haukelifjell got 3.1× as many questions today as yesterday");
   assert.equal(riser([{ day: "today", kind: "pass", name: "A", calls: 40 }, { day: "yesterday", kind: "pass", name: "A", calls: 4 }]), undefined);
   assert.equal(riser([{ day: "today", kind: "pass", name: "A", calls: 6 }, { day: "yesterday", kind: "pass", name: "A", calls: 5 }]), undefined);
-  assert.equal(c.insightCards({ ...st, items: [], clients: [], intents: [], recent: [], totals: { ...st.totals, calls: 3 } }, "nb").length, 0);
+  assert.equal(c.insightCards({ ...st, items: [], clients: [], intents: [], recent: [], conversations: [], totals: { ...st.totals, calls: 3 } }, "nb").length, 0);
 });
 
 test("card pictures escape text and keep long names inside the frame", () => {
