@@ -255,3 +255,60 @@ test("a failed write keeps the method counts too", async () => {
   await assert.rejects(buffer.write(broken));
   assert.equal(buffer.methods.size, 1);
 });
+
+test("an initialize gets a conversation id, and later requests are counted as steps of that conversation", async () => {
+  clearAnswerCache();
+  const buffer = new u.UsageBuffer();
+  const send = (body: unknown, headers?: Record<string, string>) => handleAppRequest(post(body, headers), "<html></html>", undefined, buffer);
+  const init = await send({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "claude-ai", version: "1" } } });
+  assert.equal(init.status, 200);
+  const id = init.headers.get("mcp-session-id");
+  assert.match(id ?? "", /^vs1\.[0-9a-z]{6,8}\.[A-Za-z0-9_-]{16}$/);
+  await send({ jsonrpc: "2.0", id: 2, method: "tools/list" }, { "mcp-session-id": id! });
+  const call = await send({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "mountain_pass_status", arguments: { pass: "Hardangervidda" } } }, { "mcp-session-id": id! });
+  assert.ok(!(await call.json()).result.isError, "a request with the id still works on the stateless server");
+  await send({ jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "made up tool", arguments: {} } }, { "mcp-session-id": id! });
+  // Ids vegmcp didn't hand out, or none, count no steps.
+  await send({ jsonrpc: "2.0", id: 5, method: "tools/list" }, { "mcp-session-id": "somebody-elses-id" });
+  await send({ jsonrpc: "2.0", id: 6, method: "tools/list" });
+  const steps = [...buffer.steps].map(([k, n]) => [...(JSON.parse(k) as unknown[]).slice(2), n]);
+  assert.deepEqual(steps.map((s) => s.slice(2, 4)), [["initialize", ""], ["tools/list", ""], ["tools/call", "mountain_pass_status"], ["tools/call", "(other)"]]);
+  assert.ok(steps.every((s) => s[0] === "claude-ai" && s[1] === 0), "put down to the client, seconds rounded down to 10");
+  const kept = JSON.stringify([...buffer.steps.keys()]);
+  for (const secret of [id!, id!.split(".")[2]!, "made up tool", "Hardangervidda", IP]) assert.ok(!kept.includes(secret), `doesn't keep ${secret}`);
+});
+
+test("a conversation id from the future, over a day old or of another shape counts as none", () => {
+  const now = new Date("2026-12-21T12:00:00Z");
+  const id = u.newSessionId(new Date("2026-12-21T11:59:23Z"));
+  assert.deepEqual(u.sessionOf(id, now)?.offset, 30);
+  assert.equal(u.sessionOf(u.newSessionId(new Date("2026-12-21T12:05:00Z")), now), null);
+  assert.equal(u.sessionOf(u.newSessionId(new Date("2026-12-20T11:00:00Z")), now), null);
+  assert.equal(u.sessionOf("vs1.zzzzzz.short", now), null);
+  assert.equal(u.sessionOf(null, now), null);
+  assert.notEqual(u.newSessionId(now), u.newSessionId(now));
+});
+
+test("writes conversation steps under the day's salted id and reads them back in order", async () => {
+  const db = await fresh();
+  let now = new Date("2026-12-21T09:08:00Z");
+  const buffer = new u.UsageBuffer(() => now);
+  const caller = u.callerOf(post({}));
+  const id = u.newSessionId(now);
+  buffer.connected(caller, { name: "claude-ai", version: "1" });
+  const tools = ["mountain_pass_status", "crossing_window"];
+  buffer.step(caller, u.sessionOf(id, now)!, "initialize", undefined, tools);
+  now = new Date("2026-12-21T09:08:25Z");
+  buffer.step(caller, u.sessionOf(id, now)!, "tools/call", "mountain_pass_status", tools);
+  now = new Date("2026-12-21T09:09:10Z");
+  buffer.step(caller, u.sessionOf(id, now)!, "tools/call", "crossing_window", tools);
+  await buffer.write(db);
+  const rows = await db.query<{ session: string; offset_s: number; tool: string }>("select session, offset_s, tool from usage_session_steps order by offset_s");
+  assert.deepEqual(rows.map((r) => [r.offset_s, r.tool]), [[0, ""], [20, "mountain_pass_status"], [70, "crossing_window"]]);
+  assert.match(rows[0]!.session, /^[0-9a-f]{16}$/);
+  assert.ok(!rows.some((r) => id.includes(r.session)));
+  const [c] = await db.query<{ conversations: number; with_tool_calls: number; tool_calls: number }>("select conversations, with_tool_calls, tool_calls from usage_conversations");
+  assert.deepEqual(c, { conversations: 1, with_tool_calls: 1, tool_calls: 2 });
+  const [t] = await db.query<{ tools: string }>("select tools from usage_session_tools");
+  assert.equal(t!.tools, "mountain_pass_status > crossing_window");
+});

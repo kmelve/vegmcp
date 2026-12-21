@@ -16,7 +16,7 @@ import { cachedAnswer } from "./answer-cache";
 import { toolContent } from "./tool-content";
 import { getMonitor, type Monitor } from "./monitoring";
 import { PASS_PROFILE_HTML } from "./ui/pass-profile-html";
-import { INTENT_FIELD, callerOf, itemsOf, usage, usageOn, writeUsageIfDue, type Caller, type UsageBuffer } from "./usage";
+import { INTENT_FIELD, callerOf, itemsOf, newSessionId, sessionOf, usage, usageOn, writeUsageIfDue, type Caller, type UsageBuffer } from "./usage";
 import { crossingWindow, heavyVehicles, listPasses, passChanges, passProfile, passStatus, roadMessages, tripCheck, tunnelStatus } from "./queries";
 
 export const PASS_MAP_URI = "ui://vegmcp/pass-map.html";
@@ -160,33 +160,54 @@ async function serve(request: Request, html: string, monitor: Monitor | null, co
   }
 }
 
-/** Notes an initialize request's client name and version, counts each message by method, and returns where this request's calls are counted. */
-async function countConnect(request: Request, buffer: UsageBuffer): Promise<UsageContext> {
+const TOOL_NAMES = Object.keys(TOOLS);
+
+/**
+ * Notes an initialize request's client name and version, counts each message by method and, in a
+ * conversation, by step, and returns where this request's calls are counted. An initialize gets a
+ * new conversation id, which the caller adds to the answer as Mcp-Session-Id.
+ */
+async function countConnect(request: Request, buffer: UsageBuffer): Promise<{ counting: UsageContext; issued: string | null }> {
   const caller = callerOf(request);
+  let issued: string | null = null;
   if (request.method === "POST") {
     try {
       const body = await request.clone().json();
-      for (const m of Array.isArray(body) ? body : [body]) {
+      const messages = Array.isArray(body) ? body : [body];
+      if (caller.source === "assistant" && messages.some((m) => m?.method === "initialize")) issued = newSessionId();
+      const session = sessionOf(issued ?? request.headers.get("mcp-session-id"));
+      for (const m of messages) {
         if (m?.method === "initialize") buffer.connected(caller, m.params?.clientInfo);
         buffer.request(caller, m?.method, m?.params);
+        if (session) buffer.step(caller, session, m?.method, m?.params?.name, TOOL_NAMES);
       }
     } catch {
       // Not JSON: the SDK answers with its own parse error.
     }
   }
-  return { caller, buffer };
+  return { counting: { caller, buffer }, issued };
+}
+
+/** Adds the conversation id to a successful initialize answer. The server stays stateless: the id is only read for the counts. */
+function withSessionId(response: Response, id: string | null): Response {
+  if (!id || !response.ok) return response;
+  const headers = new Headers(response.headers);
+  headers.set("mcp-session-id", id);
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
 }
 
 /** waitUntil keeps the function alive after the answer, so monitoring can send what it recorded. */
 export async function handleAppRequest(request: Request, html: string, waitUntil?: (task: Promise<unknown>) => void, buffer: UsageBuffer | null = usageOn() ? usage : null): Promise<Response> {
   const limited = await limitRequest(withKnownProtocolVersion(request));
   if (limited instanceof Response) return limited;
-  const counting = buffer ? await countConnect(limited, buffer) : null;
+  const connect = buffer ? await countConnect(limited, buffer) : null;
+  const counting = connect?.counting ?? null;
+  const issued = connect?.issued ?? null;
   if (counting && buffer === usage) writeUsageIfDue(waitUntil);
   const monitor = await getMonitor();
-  if (!monitor) return serve(limited, html, null, counting);
+  if (!monitor) return withSessionId(await serve(limited, html, null, counting), issued);
   try {
-    return await monitor.run(limited, () => serve(limited, html, monitor, counting));
+    return withSessionId(await monitor.run(limited, () => serve(limited, html, monitor, counting)), issued);
   } finally {
     const sent = monitor.flush().catch(() => false);
     if (waitUntil) waitUntil(sent);

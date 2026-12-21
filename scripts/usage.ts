@@ -54,6 +54,15 @@ try {
       from usage_methods_by_client where day >= ${since} group by client, method order by requests desc limit 25`,
   );
   table(
+    "Conversations per client (an Mcp-Session-Id vegmcp handed out)",
+    await sql`select client, sum(conversations)::int as conversations, sum(with_tool_calls)::int as with_tool_calls, coalesce(sum(tool_calls), 0)::int as tool_calls
+      from usage_conversations where day >= ${since} group by client order by conversations desc limit 20`,
+  );
+  table(
+    "Most common tool orders in a conversation",
+    await sql`select tools, count(*)::int as conversations from usage_session_tools where day >= ${since} group by tools order by conversations desc limit 15`,
+  );
+  table(
     "Client versions seen",
     await sql`select client, client_version as version, count(distinct visitor)::int as visitor_days from usage_sessions where day >= ${since} group by client, client_version order by visitor_days desc limit 20`,
   );
