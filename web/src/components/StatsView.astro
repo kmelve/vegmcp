@@ -71,12 +71,15 @@ const lists: { id: string; title: string; sub: string; rows: Row[] }[] = [
   <>
     <dl class="stats-totals">
       <div><dt>Assistant calls</dt><dd>{n(stats.totals.calls)}</dd></div>
-      <div><dt>Visitor-days</dt><dd>{n(stats.totals.visitorDays)}</dd></div>
+      <div><dt><a href="#visitor-days">Visitor-days</a></dt><dd>{n(stats.totals.visitorDays)}</dd></div>
       <div><dt>Apps</dt><dd>{n(stats.totals.clients)}</dd></div>
       <div><dt>Conversations</dt><dd>{n(stats.totals.conversations)}</dd></div>
       <div><dt>Called a tool</dt><dd>{n(stats.totals.withTools)}</dd></div>
       <div><dt>Calls from vegmcp.no</dt><dd>{n(stats.totals.websiteCalls)}</dd></div>
     </dl>
+    <p class="sub" id="visitor-days">
+      <strong>Visitor-days:</strong> a visitor is one network address with one app, counted once a day. The code for it changes every day, so the same person asking on three days counts as three visitor-days. Many people can also share one address, such as an assistant's servers asking for its users, so read it as a rough count of people, not an exact one.
+    </p>
     <section class="stats-cards stack" aria-labelledby="st-cards" style="--gap: var(--space-3)">
       <h2 id="st-cards">Cards to share</h2>
       <p class="sub">Totals only. Anything under {SHARE_MIN} calls and apps without a name are left out, so no card can point to one person.</p>
