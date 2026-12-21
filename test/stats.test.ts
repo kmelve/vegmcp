@@ -82,8 +82,11 @@ test("stats read only totals from the usage tables", async () => {
   buffer.called(caller("198.51.100.1"), "mountain_pass_status", "trip_planning", [{ kind: "pass", name: "Haukelifjell" }]);
   buffer.called(caller("198.51.100.1"), "mountain_pass_status", undefined, [{ kind: "pass", name: "Haukelifjell" }]);
   buffer.called(caller("198.51.100.2"), "trip_check", "commute", [{ kind: "road", name: "E6" }]);
+  // A scripted client asks about everything; none of it may show in the counts.
+  buffer.connected(caller("198.51.100.9"), { name: "canned", version: "v1" });
+  for (let i = 0; i < 40; i++) buffer.called(caller("198.51.100.9"), "tunnel_status", undefined, [{ kind: "tunnel", name: "Scripttunnelen" }]);
   const tools = ["mountain_pass_status", "crossing_window", "trip_check"];
-  const conversation: [string, string[]][] = [["198.51.100.1", ["mountain_pass_status", "mountain_pass_status"]], ["198.51.100.2", []]];
+  const conversation: [string, string[]][] = [["198.51.100.1", ["mountain_pass_status", "mountain_pass_status"]], ["198.51.100.2", []], ["198.51.100.9", ["tunnel_status"]]];
   for (const [ip, steps] of conversation) {
     const session = u.sessionOf(u.newSessionId())!;
     buffer.step(caller(ip), session, "initialize", undefined, tools);
@@ -102,6 +105,9 @@ test("stats read only totals from the usage tables", async () => {
   assert.deepEqual(st.tools.map((r) => [r.tool, r.calls]), [["mountain_pass_status", 2], ["trip_check", 1]]);
   assert.deepEqual(st.conversations.map((r) => [r.client, r.conversations, r.withTools, r.toolCalls]), [["claude-ai", 1, 1, 2], ["openai-mcp", 1, 0, 0]]);
   assert.deepEqual([st.totals.conversations, st.totals.withTools], [2, 1]);
+  assert.deepEqual(st.scripted, [{ client: "canned", calls: 40 }]);
+  assert.ok(!JSON.stringify({ ...st, scripted: [] }).includes("canned") && !JSON.stringify(st).includes("Scripttunnelen"), "the scripted client is only in its own row");
+  assert.deepEqual(st.perDay.map((r) => [r.visitors, r.calls]), [[2, 3]]);
   assert.deepEqual(st.toolOrders, [{ tools: "mountain_pass_status > mountain_pass_status", conversations: 1 }]);
   assert.equal(s.toolOrderLabel(st.toolOrders[0]!.tools), "mountain_pass_status ×2");
   assert.equal(s.toolOrderLabel("a > a > b > a"), "a ×2 → b → a");
