@@ -312,3 +312,11 @@ test("writes conversation steps under the day's salted id and reads them back in
   const [t] = await db.query<{ tools: string }>("select tools from usage_session_tools");
   assert.equal(t!.tools, "mountain_pass_status > crossing_window");
 });
+
+test("the usage report passes arrays the way postgres v4 takes them", async () => {
+  // postgres 4 removed sql.array() and throws ARRAY_REMOVED when it's called; an array goes in as it is.
+  const { readFile } = await import("node:fs/promises");
+  const script = await readFile(new URL("../scripts/usage.ts", import.meta.url), "utf8");
+  assert.ok(!/\bsql\.array\(/.test(script), "scripts/usage.ts calls no sql.array()");
+  assert.match(script, /all\(\$\{\[\.\.\.SCRIPTED_CLIENTS\]\}\)/, "the scripted list goes in as a plain array");
+});
