@@ -19,7 +19,7 @@ if (!url) {
 const sql = postgres(url, { max: 1, prepare: false, idle_timeout: 5, connect_timeout: 15 });
 const since = sql`current_date - ${days - 1}::int`;
 // Scripted clients (web/src/lib/stats.ts) are left out of every table and counted on their own at the end.
-const real = sql`client <> all(${sql.array([...SCRIPTED_CLIENTS])})`;
+const real = sql`client <> all(${[...SCRIPTED_CLIENTS]})`;
 
 const table = (title: string, rows: Record<string, unknown>[]) => {
   console.log(`\n${title}`);
@@ -75,7 +75,7 @@ try {
   table(
     `Scripted clients, left out of every table above (${SCRIPTED_CLIENTS.join(", ")})`,
     await sql`select client, sum(calls)::int as calls, sum(visitors)::int as visitor_days
-      from usage_by_client where client = any(${sql.array([...SCRIPTED_CLIENTS])}) and day >= ${since} group by client order by calls desc`,
+      from usage_by_client where client = any(${[...SCRIPTED_CLIENTS]}) and day >= ${since} group by client order by calls desc`,
   );
 } finally {
   await sql.end({ timeout: 5 });
