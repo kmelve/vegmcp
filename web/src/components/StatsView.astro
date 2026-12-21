@@ -30,6 +30,11 @@ const lists: { id: string; title: string; sub: string; rows: Row[] }[] = [
     rows: stats.clients.filter((r) => keep(r.calls)).map((r) => ({ label: r.client, value: r.calls, extra: `${n(r.visitorDays)} visitor-days` })),
   },
   {
+    id: "scripted", title: "Left out as scripted",
+    sub: "Clients that look like a script, not a person. Their calls are in none of the other counts or cards.",
+    rows: stats.scripted.map((r) => ({ label: r.client, value: r.calls, extra: "calls" })),
+  },
+  {
     id: "conversations", title: "Conversations per app",
     sub: "Counted since 21 December. A conversation starts at an app's first handshake with vegmcp.",
     rows: stats.conversations.filter((r) => keep(r.conversations)).map((r) => ({

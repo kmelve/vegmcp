@@ -80,6 +80,18 @@ export const daysOf = (v: string | null | undefined): number => {
   return (DAY_CHOICES as readonly number[]).includes(n) ? n : 7;
 };
 
+/**
+ * Clients that look like a script rather than a person, by the name they give when they connect.
+ * "canned" (version v1, seen from Dec 15) asked for every tool in turn with no intent, and made
+ * 325 of the 476 assistant calls on Dec 15-16. Their calls are left out of every count and card,
+ * and shown on their own so the raw number isn't lost.
+ */
+export const SCRIPTED_CLIENTS: readonly string[] = ["canned"];
+const quote = (v: string) => `'${v.replace(/'/g, "''")}'`;
+/** SQL that keeps a row unless its client is a scripted one. */
+export const NOT_SCRIPTED = `client not in (${SCRIPTED_CLIENTS.map(quote).join(", ")})`;
+const SCRIPTED = `client in (${SCRIPTED_CLIENTS.map(quote).join(", ")})`;
+
 export interface Db {
   query<T = Record<string, unknown>>(text: string, params?: unknown[]): Promise<T[]>;
 }
@@ -97,12 +109,14 @@ export interface Stats {
   conversations: { client: string; conversations: number; withTools: number; toolCalls: number }[];
   /** The most common orders of tool calls in one conversation, as "tool > tool". */
   toolOrders: { tools: string; conversations: number }[];
+  /** Calls from the scripted clients, which every other count leaves out. */
+  scripted: { client: string; calls: number }[];
   /** Each item's calls today and yesterday, for the "more than yesterday" card. */
   recent: { day: "today" | "yesterday"; kind: string; name: string; calls: number }[];
 }
 
 const EMPTY = (days: number): Stats => ({
-  days, ready: false, totals: { calls: 0, visitorDays: 0, websiteCalls: 0, clients: 0, conversations: 0, withTools: 0 }, items: [], clients: [], perDay: [], intents: [], tools: [], conversations: [], toolOrders: [], recent: [],
+  days, ready: false, totals: { calls: 0, visitorDays: 0, websiteCalls: 0, clients: 0, conversations: 0, withTools: 0 }, items: [], clients: [], perDay: [], intents: [], tools: [], conversations: [], toolOrders: [], scripted: [], recent: [],
 });
 
 /** Reads the totals for the last `days` days (today counts as one). Empty before any count is saved. */
@@ -110,6 +124,7 @@ export async function loadStats(db: Db, days: number): Promise<Stats> {
   const since = [days - 1];
   // Days are Oslo days, as agent/lib/usage.ts counts them.
   const d = "day >= (now() at time zone 'Europe/Oslo')::date - $1::int";
+  const A = `${d} and ${NOT_SCRIPTED}`;
   // The conversation tables came later (#88), so a database without them still shows the rest.
   const later = async <T>(q: Promise<T[]>): Promise<T[]> => {
     try {
@@ -120,37 +135,44 @@ export async function loadStats(db: Db, days: number): Promise<Stats> {
     }
   };
   try {
-    const [items, clients, perDay, intents, tools, totals, recent, conversations, toolOrders] = await Promise.all([
+    const [items, clients, perDay, intents, tools, totals, recent, conversations, toolOrders, scripted] = await Promise.all([
+      // Visitor-days: a visitor counts once a day, as the usage views count them.
       db.query<Stats["items"][number]>(
-        `select item_kind as kind, item as name, sum(calls)::int as calls, sum(visitors)::int as "visitorDays"
-         from usage_top_items where ${d} group by item_kind, item order by calls desc, item limit 25`, since),
+        `select item_kind as kind, item as name, sum(calls)::int as calls, count(distinct (day, visitor))::int as "visitorDays"
+         from usage_calls where source = 'assistant' and item not like '(%' and ${A}
+         group by item_kind, item order by calls desc, item limit 25`, since),
       db.query<Stats["clients"][number]>(
         `select client, sum(calls)::int as calls, sum(visitors)::int as "visitorDays"
-         from usage_by_client where ${d} group by client order by calls desc, client limit 20`, since),
+         from usage_by_client where ${d} and ${NOT_SCRIPTED} group by client order by calls desc, client limit 20`, since),
       db.query<Stats["perDay"][number]>(
-        `select day::text as day, visitors, calls from usage_visitors_per_day where ${d} order by day desc`, since),
+        `select day::text as day, count(distinct visitor)::int as visitors, sum(calls)::int as calls
+         from usage_calls where source = 'assistant' and ${A} group by day order by day desc`, since),
       db.query<Stats["intents"][number]>(
-        `select intent, sum(calls)::int as calls from usage_intents where ${d} group by intent order by calls desc, intent`, since),
+        `select intent, sum(calls)::int as calls from usage_calls where source = 'assistant' and ${A}
+         group by intent order by calls desc, intent`, since),
       db.query<Stats["tools"][number]>(
-        `select tool, sum(calls)::int as calls from usage_calls where source = 'assistant' and ${d} group by tool order by calls desc, tool`, since),
+        `select tool, sum(calls)::int as calls from usage_calls where source = 'assistant' and ${A} group by tool order by calls desc, tool`, since),
       db.query<{ calls: number | null; website: number | null; clients: number }>(
         `select sum(calls) filter (where source = 'assistant')::int as calls, sum(calls) filter (where source = 'website')::int as website,
-         count(distinct client) filter (where source = 'assistant')::int as clients from usage_calls where ${d}`, since),
+         count(distinct client) filter (where source = 'assistant')::int as clients from usage_calls where ${A}`, since),
       db.query<Stats["recent"][number]>(
         `select case when day = (now() at time zone 'Europe/Oslo')::date then 'today' else 'yesterday' end as day,
          item_kind as kind, item as name, sum(calls)::int as calls
-         from usage_top_items where day >= (now() at time zone 'Europe/Oslo')::date - 1 group by 1, item_kind, item`),
+         from usage_calls where source = 'assistant' and item not like '(%' and ${NOT_SCRIPTED}
+         and day >= (now() at time zone 'Europe/Oslo')::date - 1 group by 1, item_kind, item`),
       later(db.query<Stats["conversations"][number]>(
         `select client, sum(conversations)::int as conversations, coalesce(sum(with_tool_calls), 0)::int as "withTools",
-         coalesce(sum(tool_calls), 0)::int as "toolCalls" from usage_conversations where ${d}
+         coalesce(sum(tool_calls), 0)::int as "toolCalls" from usage_conversations where ${A}
          group by client order by conversations desc, client limit 20`, since)),
       later(db.query<Stats["toolOrders"][number]>(
-        `select tools, count(*)::int as conversations from usage_session_tools where ${d}
+        `select tools, count(*)::int as conversations from usage_session_tools where ${A}
          group by tools order by conversations desc, tools limit 5`, since)),
+      db.query<Stats["scripted"][number]>(
+        `select client, sum(calls)::int as calls from usage_by_client where ${d} and ${SCRIPTED} group by client order by calls desc, client`, since),
     ]);
     const t = totals[0];
     return {
-      days, ready: true, items, clients, perDay, intents, tools, recent, conversations, toolOrders,
+      days, ready: true, items, clients, perDay, intents, tools, recent, conversations, toolOrders, scripted,
       totals: {
         conversations: conversations.reduce((n, r) => n + r.conversations, 0),
         withTools: conversations.reduce((n, r) => n + r.withTools, 0),
@@ -274,6 +296,7 @@ export const STATS_FIXTURE: Stats = {
     { tools: "list_mountain_passes > mountain_pass_status > pass_profile > crossing_window > trip_check", conversations: 12 },
     { tools: "tunnel_status", conversations: 4 },
   ],
+  scripted: [{ client: "canned", calls: 325 }],
   recent: [
     { day: "today", kind: "pass", name: "Haukelifjell", calls: 96 },
     { day: "yesterday", kind: "pass", name: "Haukelifjell", calls: 31 },
