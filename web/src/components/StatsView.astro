@@ -1,7 +1,7 @@
 ---
 // The counts on the private stats page (lib/stats.ts). Each list shows a bar for its share of
 // the biggest row, so the order reads at a glance on a phone.
-import { DAY_CHOICES, INTENT_LABEL, type Stats } from "../lib/stats";
+import { DAY_CHOICES, INTENT_LABEL, toolOrderLabel, type Stats } from "../lib/stats";
 import { cardSvg, insightCards, SHARE_MIN, type CardContext, type CardLang } from "../lib/stats-cards";
 interface Props { stats: Stats; base: string; cardLang?: CardLang; all?: boolean; cardContext?: CardContext }
 const { stats, base, cardLang = "nb", all = false, cardContext = {} } = Astro.props;
@@ -16,6 +16,7 @@ const keep = (v: number) => all || v >= SHARE_MIN;
 const n = (v: number) => v.toLocaleString("en-GB");
 const KIND: Record<string, string> = { pass: "Pass", road: "Road", tunnel: "Tunnel" };
 const dayLabel = (d: number) => (d === 1 ? "Today" : `${d} days`);
+const pct = (part: number, whole: number) => `${Math.round((part / Math.max(1, whole)) * 100)}%`;
 const fmtDay = (iso: string) =>
   new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "Europe/Oslo" });
 type Row = { label: string; note?: string; value: number; extra?: string };
@@ -27,6 +28,18 @@ const lists: { id: string; title: string; sub: string; rows: Row[] }[] = [
   {
     id: "clients", title: "Calls per app", sub: "By the name the app gives when it connects.",
     rows: stats.clients.filter((r) => keep(r.calls)).map((r) => ({ label: r.client, value: r.calls, extra: `${n(r.visitorDays)} visitor-days` })),
+  },
+  {
+    id: "conversations", title: "Conversations per app",
+    sub: "Counted since 21 December. A conversation starts at an app's first handshake with vegmcp.",
+    rows: stats.conversations.filter((r) => keep(r.conversations)).map((r) => ({
+      label: r.client, value: r.conversations,
+      extra: `${n(r.withTools)} called a tool (${pct(r.withTools, r.conversations)}), ${n(r.toolCalls)} tool calls`,
+    })),
+  },
+  {
+    id: "orders", title: "Most common tool orders", sub: "The tools one conversation called, in order.",
+    rows: stats.toolOrders.filter((r) => keep(r.conversations)).map((r) => ({ label: toolOrderLabel(r.tools), value: r.conversations, extra: "conversations" })),
   },
   {
     id: "days", title: "Visitors per day", sub: "Visitors are counted per day, so they can't be added up across days.",
@@ -55,6 +68,8 @@ const lists: { id: string; title: string; sub: string; rows: Row[] }[] = [
       <div><dt>Assistant calls</dt><dd>{n(stats.totals.calls)}</dd></div>
       <div><dt>Visitor-days</dt><dd>{n(stats.totals.visitorDays)}</dd></div>
       <div><dt>Apps</dt><dd>{n(stats.totals.clients)}</dd></div>
+      <div><dt>Conversations</dt><dd>{n(stats.totals.conversations)}</dd></div>
+      <div><dt>Called a tool</dt><dd>{n(stats.totals.withTools)}</dd></div>
       <div><dt>Calls from vegmcp.no</dt><dd>{n(stats.totals.websiteCalls)}</dd></div>
     </dl>
     <section class="stats-cards stack" aria-labelledby="st-cards" style="--gap: var(--space-3)">

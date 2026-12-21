@@ -87,18 +87,22 @@ export interface Db {
 export interface Stats {
   days: number;
   ready: boolean;
-  totals: { calls: number; visitorDays: number; websiteCalls: number; clients: number };
+  totals: { calls: number; visitorDays: number; websiteCalls: number; clients: number; conversations: number; withTools: number };
   items: { kind: string; name: string; calls: number; visitorDays: number }[];
   clients: { client: string; calls: number; visitorDays: number }[];
   perDay: { day: string; visitors: number; calls: number }[];
   intents: { intent: string; calls: number }[];
   tools: { tool: string; calls: number }[];
+  /** Conversations per app since session counting began (21 Dec 2026), and how many called a tool. */
+  conversations: { client: string; conversations: number; withTools: number; toolCalls: number }[];
+  /** The most common orders of tool calls in one conversation, as "tool > tool". */
+  toolOrders: { tools: string; conversations: number }[];
   /** Each item's calls today and yesterday, for the "more than yesterday" card. */
   recent: { day: "today" | "yesterday"; kind: string; name: string; calls: number }[];
 }
 
 const EMPTY = (days: number): Stats => ({
-  days, ready: false, totals: { calls: 0, visitorDays: 0, websiteCalls: 0, clients: 0 }, items: [], clients: [], perDay: [], intents: [], tools: [], recent: [],
+  days, ready: false, totals: { calls: 0, visitorDays: 0, websiteCalls: 0, clients: 0, conversations: 0, withTools: 0 }, items: [], clients: [], perDay: [], intents: [], tools: [], conversations: [], toolOrders: [], recent: [],
 });
 
 /** Reads the totals for the last `days` days (today counts as one). Empty before any count is saved. */
@@ -106,8 +110,17 @@ export async function loadStats(db: Db, days: number): Promise<Stats> {
   const since = [days - 1];
   // Days are Oslo days, as agent/lib/usage.ts counts them.
   const d = "day >= (now() at time zone 'Europe/Oslo')::date - $1::int";
+  // The conversation tables came later (#88), so a database without them still shows the rest.
+  const later = async <T>(q: Promise<T[]>): Promise<T[]> => {
+    try {
+      return await q;
+    } catch (err) {
+      if ((err as { code?: string }).code === "42P01") return [];
+      throw err;
+    }
+  };
   try {
-    const [items, clients, perDay, intents, tools, totals, recent] = await Promise.all([
+    const [items, clients, perDay, intents, tools, totals, recent, conversations, toolOrders] = await Promise.all([
       db.query<Stats["items"][number]>(
         `select item_kind as kind, item as name, sum(calls)::int as calls, sum(visitors)::int as "visitorDays"
          from usage_top_items where ${d} group by item_kind, item order by calls desc, item limit 25`, since),
@@ -127,11 +140,20 @@ export async function loadStats(db: Db, days: number): Promise<Stats> {
         `select case when day = (now() at time zone 'Europe/Oslo')::date then 'today' else 'yesterday' end as day,
          item_kind as kind, item as name, sum(calls)::int as calls
          from usage_top_items where day >= (now() at time zone 'Europe/Oslo')::date - 1 group by 1, item_kind, item`),
+      later(db.query<Stats["conversations"][number]>(
+        `select client, sum(conversations)::int as conversations, coalesce(sum(with_tool_calls), 0)::int as "withTools",
+         coalesce(sum(tool_calls), 0)::int as "toolCalls" from usage_conversations where ${d}
+         group by client order by conversations desc, client limit 20`, since)),
+      later(db.query<Stats["toolOrders"][number]>(
+        `select tools, count(*)::int as conversations from usage_session_tools where ${d}
+         group by tools order by conversations desc, tools limit 5`, since)),
     ]);
     const t = totals[0];
     return {
-      days, ready: true, items, clients, perDay, intents, tools, recent,
+      days, ready: true, items, clients, perDay, intents, tools, recent, conversations, toolOrders,
       totals: {
+        conversations: conversations.reduce((n, r) => n + r.conversations, 0),
+        withTools: conversations.reduce((n, r) => n + r.withTools, 0),
         calls: t?.calls ?? 0,
         visitorDays: perDay.reduce((n, r) => n + r.visitors, 0),
         websiteCalls: t?.website ?? 0,
@@ -185,6 +207,17 @@ export const PRIVATE_HEADERS: Record<string, string> = {
   "X-Frame-Options": "DENY",
 };
 
+/** A tool order for reading: "a > a > b" becomes "a ×2 → b". */
+export function toolOrderLabel(tools: string): string {
+  const out: { name: string; times: number }[] = [];
+  for (const name of tools.split(" > ")) {
+    const last = out[out.length - 1];
+    if (last && last.name === name) last.times++;
+    else out.push({ name, times: 1 });
+  }
+  return out.map((t) => (t.times > 1 ? `${t.name} ×${t.times}` : t.name)).join(" → ");
+}
+
 export const INTENT_LABEL: Record<string, string> = {
   trip_planning: "Trip planning",
   commute: "Commute",
@@ -199,7 +232,7 @@ export const INTENT_LABEL: Record<string, string> = {
 export const STATS_FIXTURE: Stats = {
   days: 7,
   ready: true,
-  totals: { calls: 4128, visitorDays: 311, websiteCalls: 902, clients: 9 },
+  totals: { calls: 4128, visitorDays: 311, websiteCalls: 902, clients: 9, conversations: 618, withTools: 402 },
   items: [
     { kind: "pass", name: "Hardangervidda", calls: 412, visitorDays: 61 },
     { kind: "pass", name: "Haukelifjell", calls: 388, visitorDays: 57 },
@@ -226,6 +259,20 @@ export const STATS_FIXTURE: Stats = {
     { tool: "mountain_pass_status", calls: 2100 },
     { tool: "trip_check", calls: 1300 },
     { tool: "crossing_window", calls: 728 },
+  ],
+  conversations: [
+    { client: "claude-ai", conversations: 310, withTools: 240, toolCalls: 905 },
+    { client: "openai-mcp", conversations: 170, withTools: 121, toolCalls: 388 },
+    { client: "Cursor", conversations: 61, withTools: 30, toolCalls: 77 },
+    { client: "ua:Testdataklientmedeksepsjoneltlangtnavnutenmellomrom", conversations: 74, withTools: 9, toolCalls: 12 },
+    { client: "mcpbeat", conversations: 3, withTools: 2, toolCalls: 2 },
+  ],
+  toolOrders: [
+    { tools: "mountain_pass_status", conversations: 140 },
+    { tools: "mountain_pass_status > mountain_pass_status > crossing_window", conversations: 61 },
+    { tools: "trip_check", conversations: 55 },
+    { tools: "list_mountain_passes > mountain_pass_status > pass_profile > crossing_window > trip_check", conversations: 12 },
+    { tools: "tunnel_status", conversations: 4 },
   ],
   recent: [
     { day: "today", kind: "pass", name: "Haukelifjell", calls: 96 },
