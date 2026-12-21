@@ -12,6 +12,11 @@
 //   events/poll and the rest of a fixed list), and for events/* which event and how many passes
 //   or tunnels it asks about (a size band, never which ones). Events, tools/list and ping never
 //   reach the tool counts, so without this a client that only polls events doesn't show up.
+// - conversations: vegmcp hands out a random Mcp-Session-Id when an app connects
+//   (initialize), and the app sends it back with each request. The id itself is never stored:
+//   only a hash of it with the day's salt, and for each conversation which methods and tools
+//   came in, in what order (seconds since the id was handed out, rounded down to 10). That gives
+//   conversations per app, tools per conversation and their order, not who is asking.
 // What is never kept: IP addresses, times asked about, points (`near`), trip start or end,
 // cursors, free text, the answers, or anything the user said.
 //
@@ -79,6 +84,26 @@ create table if not exists usage_methods (
   requests integer not null,
   primary key (day, source, visitor, client, method, detail)
 );
+create table if not exists usage_session_steps (
+  day date not null,
+  session text not null,
+  client text not null,
+  offset_s integer not null,
+  method text not null,
+  tool text not null,
+  requests integer not null,
+  primary key (day, session, client, offset_s, method, tool)
+);
+create or replace view usage_conversations as
+select day, client, count(distinct session)::int as conversations,
+  count(distinct session) filter (where method = 'tools/call')::int as with_tool_calls,
+  sum(requests) filter (where method = 'tools/call')::int as tool_calls
+from usage_session_steps
+group by day, client;
+create or replace view usage_session_tools as
+select day, client, session, string_agg(tool, ' > ' order by offset_s, tool) as tools, count(*)::int as steps
+from usage_session_steps where method = 'tools/call'
+group by day, client, session;
 create or replace view usage_methods_by_client as
 select day, client, method, detail, sum(requests)::int as requests, count(distinct visitor)::int as visitors
 from usage_methods where source = 'assistant'
@@ -191,6 +216,27 @@ export function methodOf(method: unknown, params: unknown): { method: string; de
   return { method: m, detail: `${name} · ${itemBand(p.arguments)}` };
 }
 
+/** A conversation id vegmcp hands out: a version, when it was made (seconds, base 36) and 16 random characters. */
+const SESSION_ID = /^vs1\.([0-9a-z]{6,8})\.([A-Za-z0-9_-]{16})$/;
+/** Seconds into a conversation are kept rounded down to this. */
+export const STEP_SECONDS = 10;
+
+export function newSessionId(now = new Date()): string {
+  return `vs1.${Math.floor(now.getTime() / 1000).toString(36)}.${randomBytes(12).toString("base64url")}`;
+}
+
+/** Reads an Mcp-Session-Id that vegmcp handed out. Anything else, or one from the future or over a day old, counts as none. */
+export function sessionOf(id: string | null | undefined, now = new Date()): { inner: string; offset: number } | null {
+  const m = SESSION_ID.exec(id ?? "");
+  if (!m) return null;
+  const age = Math.floor(now.getTime() / 1000) - parseInt(m[1]!, 36);
+  if (age < -60 || age > 24 * 3600) return null;
+  return {
+    inner: createHash("sha256").update(`session|${id}`).digest("hex"),
+    offset: Math.floor(Math.max(0, age) / STEP_SECONDS) * STEP_SECONDS,
+  };
+}
+
 const passName = (id: string) => PASSES.find((p) => p.id === id)?.name;
 
 /** Names a call was about, from its answer (Vegvesen's names) and input checked against known lists. Never free text. */
@@ -256,6 +302,7 @@ export function itemsOf(tool: string, input: Record<string, unknown>, result: un
 export class UsageBuffer {
   calls = new Map<string, number>();
   methods = new Map<string, number>();
+  steps = new Map<string, number>();
   sessions = new Map<string, { day: string; inner: string; client: string; version: string }>();
   /** The client each caller named when it connected, by day, so later calls can be put down to it. */
   clients = new Map<string, string>();
@@ -273,7 +320,7 @@ export class UsageBuffer {
   }
 
   get size() {
-    return this.calls.size + this.methods.size + this.sessions.size;
+    return this.calls.size + this.methods.size + this.steps.size + this.sessions.size;
   }
 
   /** An initialize request: keep the client's name and version. */
@@ -301,6 +348,19 @@ export class UsageBuffer {
     const key = JSON.stringify([day, caller.source, inner, client, m.method, m.detail]);
     if (!this.methods.has(key) && this.size >= UsageBuffer.MAX_KEYS) return void this.dropped++;
     this.methods.set(key, (this.methods.get(key) ?? 0) + 1);
+    this.touch();
+  }
+
+  /** One message in a conversation: its method and, for tools/call, the tool (only names from `tools`). */
+  step(caller: Caller, session: { inner: string; offset: number }, method: unknown, tool: unknown, tools: readonly string[]) {
+    if (caller.source !== "assistant") return;
+    const day = osloDay(this.now());
+    const client = this.clients.get(`${day}|${caller.inner}`) ?? `ua:${caller.uaApp}`;
+    const m = methodOf(method, undefined).method;
+    const t = m === "tools/call" ? (typeof tool === "string" && tools.includes(tool) ? tool : "(other)") : "";
+    const key = JSON.stringify([day, session.inner, client, session.offset, m, t]);
+    if (!this.steps.has(key) && this.size >= UsageBuffer.MAX_KEYS) return void this.dropped++;
+    this.steps.set(key, (this.steps.get(key) ?? 0) + 1);
     this.touch();
   }
 
@@ -332,9 +392,10 @@ export class UsageBuffer {
   }
 
   /** Writes the counts and clears them. On failure they stay for the next try. */
-  async write(db: Db): Promise<{ calls: number; sessions: number; methods: number }> {
+  async write(db: Db): Promise<{ calls: number; sessions: number; methods: number; steps: number }> {
     const calls = [...this.calls];
     const methods = [...this.methods];
+    const steps = [...this.steps];
     const sessions = [...this.sessions.values()];
     this.calls = new Map();
     this.methods = new Map();
@@ -349,7 +410,7 @@ export class UsageBuffer {
       }
       await db.query("begin");
       const today = osloDay(this.now());
-      const days = [...new Set([...sessions.map((s) => s.day), ...[...calls, ...methods].map(([k]) => JSON.parse(k)[0] as string)])].sort();
+      const days = [...new Set([...sessions.map((s) => s.day), ...[...calls, ...methods, ...steps].map(([k]) => JSON.parse(k)[0] as string)])].sort();
       const salts = new Map<string, string>();
       for (const day of days) {
         await db.query("insert into usage_salts (day, salt) values ($1, $2) on conflict (day) do nothing", [day, randomBytes(32).toString("hex")]);
@@ -380,6 +441,13 @@ export class UsageBuffer {
         const k = JSON.stringify(Object.values(row));
         methodRows.set(k, { ...row, requests: (methodRows.get(k)?.requests ?? 0) + n });
       }
+      const stepRows = new Map<string, { day: string; session: string; client: string; offset_s: number; method: string; tool: string; requests: number }>();
+      for (const [key, n] of steps) {
+        const [day, inner, client, offset, method, tool] = JSON.parse(key) as [string, string, string, number, string, string];
+        const row = { day, session: visitor(day, inner), client, offset_s: offset, method, tool, requests: 0 };
+        const k = JSON.stringify(Object.values(row));
+        stepRows.set(k, { ...row, requests: (stepRows.get(k)?.requests ?? 0) + n });
+      }
       const sorted = <T>(m: Map<string, T>) => [...m].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([, v]) => v);
       if (sessionRows.size)
         await db.query(
@@ -404,16 +472,25 @@ export class UsageBuffer {
            on conflict (day, source, visitor, client, method, detail) do update set requests = usage_methods.requests + excluded.requests`,
           [JSON.stringify(sorted(methodRows))],
         );
+      if (stepRows.size)
+        await db.query(
+          `insert into usage_session_steps (day, session, client, offset_s, method, tool, requests)
+           select day, session, client, offset_s, method, tool, requests
+           from jsonb_to_recordset($1::text::jsonb) as r(day date, session text, client text, offset_s int, method text, tool text, requests int)
+           on conflict (day, session, client, offset_s, method, tool) do update set requests = usage_session_steps.requests + excluded.requests`,
+          [JSON.stringify(sorted(stepRows))],
+        );
       await db.query("commit");
       this.lastWrite = this.now().getTime();
       // Forget which client each caller named once its day is over.
       for (const k of this.clients.keys()) if (!k.startsWith(`${today}|`)) this.clients.delete(k);
-      return { calls: calls.length, sessions: sessions.length, methods: methods.length };
+      return { calls: calls.length, sessions: sessions.length, methods: methods.length, steps: steps.length };
     } catch (e) {
       await db.query("rollback").catch(() => {});
       // Put the counts back for the next try.
       for (const [k, n] of calls) this.calls.set(k, (this.calls.get(k) ?? 0) + n);
       for (const [k, n] of methods) this.methods.set(k, (this.methods.get(k) ?? 0) + n);
+      for (const [k, n] of steps) this.steps.set(k, (this.steps.get(k) ?? 0) + n);
       for (const s of sessions) this.sessions.set(JSON.stringify([s.day, s.inner, s.client, s.version]), s);
       this.oldest = oldest || this.now().getTime();
       throw e;
@@ -442,7 +519,7 @@ export function writeUsageIfDue(waitUntil?: (task: Promise<unknown>) => void, fo
       await new Promise((r) => setTimeout(r, 1000 + Math.random() * 4000));
       return once();
     });
-    console.log(`usage: wrote ${r.calls} call counts, ${r.methods} method counts and ${r.sessions} clients${buffer.dropped ? `, ${buffer.dropped} dropped for space` : ""}`);
+    console.log(`usage: wrote ${r.calls} call counts, ${r.methods} method counts, ${r.steps} conversation steps and ${r.sessions} clients${buffer.dropped ? `, ${buffer.dropped} dropped for space` : ""}`);
     buffer.dropped = 0;
   })()
     .catch((e) => console.error("usage: write failed", e))
