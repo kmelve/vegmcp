@@ -1,0 +1,103 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "vegstatus",
+  "version": "0.1.0",
+  "description": "Live status of Norwegian mountain passes, tunnels and traffic messages from Statens vegvesen.",
+  "author": {
+    "name": "Knut Melvær",
+    "url": "https://vegmcp.no/en/"
+  },
+  "homepage": "https://vegmcp.no/en/",
+  "repository": "https://github.com/kmelve/vegmcp",
+  "license": "MIT",
+  "keywords": ["norway", "roads", "mountain passes", "tunnels", "traffic", "winter driving", "travel"],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Vegstatus",
+        "shortDescription": "Norwegian road and pass status",
+        "longDescription": "Vegstatus gives ChatGPT the current status of Norwegian roads from Statens vegvesen, the Norwegian Public Roads Administration. Ask whether a mountain pass is open, whether there's convoy driving over Haukelifjell, or whether Oslofjordtunnelen is closed tonight, and ChatGPT answers from the latest data with the source and the time it was read.\n\n- Mountain passes: about 90 passes with their status (open, convoy driving, closed for periods, closed or closed for the winter) and, for many, Statens vegvesen's outlook for the next six hours.\n- Trip check: give the roads and when you leave, and ChatGPT checks the passes and tunnels on the way for that time.\n- Tunnels: about 40 tunnels, among them Oslofjordtunnelen.\n- Traffic messages: closures, road work, rockfalls and accidents by road number, type, time or area.\n- Changes: what changed since the last time ChatGPT checked.\n- Crossing window: the best times to cross a pass over the next 48 hours, from MET Norway's forecast at points along the road and the risk of closure.\n- Pass profile: how high, steep and winding a pass is, from the national road database (NVDB).\n- Heavy vehicles: winter rules for vehicles over 3,500 kg in English, Norwegian, Polish or Lithuanian, each with its Statens vegvesen source.\n\nAnswers about passes, tunnels and trips come with a map in the conversation, coloured by status. Messages are quoted in Norwegian exactly as Statens vegvesen publishes them.\n\nFor anyone driving in Norway: people planning a trip over the mountains, holiday and cabin drivers, and lorry drivers. It covers Norwegian roads only. It only reads public data, needs no account and stores nothing you ask. It is not affiliated with Statens vegvesen. Check vegvesen.no/trafikk or call 175 before you drive.",
+        "developerName": "Knut Melvær",
+        "category": "Travel",
+        "capabilities": [
+          "Mountain pass status",
+          "Trip check",
+          "Tunnel status",
+          "Traffic messages",
+          "Pass changes",
+          "When to cross a pass",
+          "Pass profile",
+          "Rules for heavy vehicles"
+        ],
+        "websiteURL": "https://vegmcp.no/en/",
+        "supportURL": "https://github.com/kmelve/vegmcp/issues",
+        "privacyPolicyURL": "https://vegmcp.no/en/privacy/",
+        "termsOfServiceURL": "https://vegmcp.no/en/terms/",
+        "defaultPrompt": [
+          "Is Haukelifjell open right now?",
+          "I'm driving Oslo to Bergen on Rv7 tomorrow at 8. Anything I should know?",
+          "Is Oslofjordtunnelen closed tonight?"
+        ],
+        "brandColor": "#0057A8",
+        "composerIcon": "./assets/icon.png",
+        "logo": "./assets/icon.png"
+      },
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Status of one mountain pass",
+              "prompt": "Is Haukelifjell open right now?",
+              "tools_triggered": "mountain_pass_status",
+              "expected_behavior": "Calls mountain_pass_status with pass Haukelifjell. Gives the status (for example open or convoy driving), quotes any message in Norwegian, names Statens vegvesen and the time the data was read, and shows the map. The status itself depends on the live data."
+            },
+            {
+              "description": "Check a planned trip",
+              "prompt": "I'm driving Oslo to Bergen on Rv7 tomorrow at 8. Anything I should know?",
+              "tools_triggered": "trip_check",
+              "expected_behavior": "Calls trip_check with roads [\"Rv7\"] and tomorrow at 08:00 as departure. Reports Hardangervidda and any tunnels or messages on Rv7 in that window, with the six-hour outlook where there is one, and shows the map."
+            },
+            {
+              "description": "Status of one tunnel",
+              "prompt": "Is Oslofjordtunnelen closed tonight?",
+              "tools_triggered": "tunnel_status",
+              "expected_behavior": "Calls tunnel_status with tunnel Oslofjordtunnelen. Says whether it is open or closed and any planned closure in the message, with the source and the time the data was read."
+            },
+            {
+              "description": "Traffic messages on a road",
+              "prompt": "Any road work or closures on E6 in Trøndelag?",
+              "tools_triggered": "road_messages",
+              "expected_behavior": "Calls road_messages with roads [\"E6\"], near a point in Trøndelag where the model gives one. Lists the messages in Norwegian with road, place and time, or says there are none."
+            },
+            {
+              "description": "Best time to cross a pass",
+              "prompt": "When is the best time to drive over Filefjell in the next two days?",
+              "tools_triggered": "crossing_window",
+              "expected_behavior": "Calls crossing_window with pass Filefjell. Names the best departure windows and the times to avoid over the next 48 hours, from MET Norway's forecast and the risk of closure, with the sources."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Weather question, not road status",
+              "prompt": "What's the weather in Tromsø this weekend?"
+            },
+            {
+              "description": "Booking, which Vegstatus can't do",
+              "prompt": "Book me a ferry from Bodø to Moskenes."
+            },
+            {
+              "description": "A road outside Norway",
+              "prompt": "Is Donner Pass on I-80 open?"
+            }
+          ]
+        },
+        "commerce": false,
+        "commerce_description": "Vegstatus doesn't sell anything or take payments."
+      },
+      "publication": {
+        "countries": [],
+        "release_notes": "First release: mountain passes, trip checks, tunnels, traffic messages, changes, crossing windows, pass profiles and winter rules for heavy vehicles, with a map in the conversation."
+      }
+    }
+  }
+}

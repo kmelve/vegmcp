@@ -12,3 +12,4 @@
 dist
 node_modules
 .pilot-state.json
+vegstatus-plugin.zip
