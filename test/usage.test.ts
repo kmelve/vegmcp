@@ -36,6 +36,8 @@ test("every hosted tool offers intent as an optional list, and says it changes n
     assert.deepEqual(intent.enum, [...u.INTENTS]);
     assert.ok(!(t.inputSchema.required ?? []).includes("intent"), `${t.name}: intent is optional`);
     assert.match(intent.description, /doesn't change the answer/);
+    assert.match(intent.description, /only when the user has said/);
+    assert.match(intent.description, /leave it out: don't pick one to match the tool/);
   }
 });
 
