@@ -41,13 +41,15 @@ export const INTENTS = ["trip_planning", "commute", "heavy_vehicle", "cabin_holi
 export type Intent = (typeof INTENTS)[number];
 
 /** The optional field every hosted tool takes. Leaving it out changes nothing in the answer, and a value
- * outside the list is dropped rather than refused, so a guess can never make a call fail. */
+ * outside the list is dropped rather than refused, so a guess can never make a call fail. Assistants are
+ * asked to fill it in only when the user said why: up to Dec 22, 689 of 746 "trip_planning" calls came
+ * with trip_check, so the field mostly echoed the tool rather than the reason. */
 export const INTENT_FIELD = z
   .enum(INTENTS)
   .optional()
   .catch(undefined)
   .describe(
-    "Optional. Why the user is asking, for vegmcp's anonymous counts of what the tools are used for: trip_planning, commute, heavy_vehicle (truck, bus or other vehicle over 3,500 kg), cabin_holiday, checking_conditions, or other. Pick the closest or leave it out. It doesn't change the answer, and nothing the user said is stored.",
+    "Optional, and only when the user has said or clearly shown why they're asking: trip_planning (a trip they're about to make or are planning), commute (their regular trip to work or school), heavy_vehicle (they drive a truck, bus or other vehicle over 3,500 kg), cabin_holiday (a trip to a cabin or on holiday), checking_conditions (how things are now, with no trip in mind) or other. If they haven't said why, leave it out: don't pick one to match the tool. It's only for vegmcp's anonymous counts of what the tools are used for. It doesn't change the answer, and nothing the user said is stored.",
   );
 
 export const USAGE_SCHEMA = `
