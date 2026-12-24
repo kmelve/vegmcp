@@ -82,8 +82,25 @@ export function withSlugs<T extends { name: string; road: string }>(rows: T[]): 
 
 type Row = { kind: Kind; item_id: string; name: string; road: string; state: string; since: Date; seen_at: Date; lat?: number | null; lon?: number | null };
 
-/** Every pass or tunnel we have logged, by name. Empty when there is no log yet. */
+/**
+ * The history log couldn't be read: the database is down, paused or over its quota. A road page
+ * answers 503 for it (pages/503.astro), not 404, so a search engine waits instead of dropping
+ * the page and Vercel's edge doesn't keep a "not found" for a pass that exists.
+ */
+export class RoadLogDown extends Error {}
+
+/** Every pass or tunnel we have logged, by name. Empty when there is no log yet or it can't be read. */
 export async function listItems(kind: Kind): Promise<RoadItem[]> {
+  try {
+    return await readItems(kind);
+  } catch (err) {
+    if (err instanceof RoadLogDown) return [];
+    throw err;
+  }
+}
+
+/** Like listItems, but throws RoadLogDown when road_state can't be read. */
+async function readItems(kind: Kind): Promise<RoadItem[]> {
   if (FIXTURES) return fixtureList(kind);
   const s = db();
   if (!s) return [];
@@ -107,14 +124,14 @@ export async function listItems(kind: Kind): Promise<RoadItem[]> {
     }));
   } catch (err) {
     console.error("road pages: couldn't read road_state", err instanceof Error ? err.message : err);
-    return [];
+    throw new RoadLogDown(err instanceof Error ? err.message : String(err));
   }
 }
 
-/** One item and its newest events, or null when the slug isn't one we have logged. */
+/** One item and its newest events, or null when the slug isn't one we have logged. Throws RoadLogDown when the log can't be read. */
 export async function getItem(kind: Kind, slug: string): Promise<{ item: RoadItem; events: RoadEvent[] } | null> {
   if (!/^[a-z0-9-]{1,120}$/.test(slug)) return null;
-  const item = (await listItems(kind)).find((i) => i.slug === slug);
+  const item = (await readItems(kind)).find((i) => i.slug === slug);
   if (FIXTURES) {
     if (!item) return null;
     // fx-5's message says "i dag" and was logged two days ago, so the page shows its note on the day.

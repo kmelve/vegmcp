@@ -1,10 +1,17 @@
 ---
 // An unknown slug shows the 404 page (pages/404.astro) with a 404 status.
 import Road from "../../../layouts/Road.astro";
-import { getItem } from "../../../lib/roads";
+import { getItem, RoadLogDown } from "../../../lib/roads";
 export const prerender = false;
 const { slug } = Astro.params;
-const found = slug ? await getItem("pass", slug) : null;
+let found: Awaited<ReturnType<typeof getItem>> = null;
+try {
+  found = slug ? await getItem("pass", slug) : null;
+} catch (err) {
+  // The history log can't be read: answer 503 (pages/503.astro), never 404, for a page that may exist.
+  if (err instanceof RoadLogDown) return Astro.rewrite("/503");
+  throw err;
+}
 if (!found) return Astro.rewrite("/404");
 ---
 <Road lang="pl" kind="pass" slug={slug} found={found} />

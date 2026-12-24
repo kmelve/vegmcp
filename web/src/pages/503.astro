@@ -1,0 +1,72 @@
+---
+// The page a pass or tunnel page shows when the history log can't be read (pages/*/[slug].astro
+// rewrite to it): status 503 with Retry-After, never cached, so search engines come back later
+// instead of dropping the page, and Vercel's edge never keeps it in place of the real page.
+// The road ends at a closed pass under the sky over Oslo. The language comes from the address's prefix.
+export const prerender = false;
+import { copy, REPO_URL, AUTHOR } from "../content/copy";
+import { roadCopy } from "../content/roads";
+import { langOfPath } from "../content/notfound";
+import { unavailable } from "../content/unavailable";
+import { PAGE_PATH } from "../content/langs";
+import { PRIVACY_PATH, privacy } from "../content/privacy";
+import { TERMS_PATH, terms } from "../content/terms";
+import { heroClass, OSLO, sceneFor } from "../lib/scene";
+import { sunElevation } from "../lib/sun";
+import RoadScene from "../components/RoadScene.astro";
+import SiteHeader from "../components/SiteHeader.astro";
+import Translated from "../components/Translated.astro";
+import "../styles/site.css";
+
+Astro.response.status = 503;
+Astro.response.headers.set("Retry-After", "120");
+Astro.response.headers.set("Cache-Control", "no-store");
+
+const lang = langOfPath(Astro.originPathname || Astro.url.pathname);
+const t = copy[lang];
+const r = roadCopy[lang];
+const u = unavailable[lang];
+const home = PAGE_PATH[lang].home;
+const month = Number(new Date().toLocaleString("en-GB", { month: "numeric", timeZone: "Europe/Oslo" }));
+const scene = { ...sceneFor("pass", "closed", null, month, sunElevation(OSLO.lat, OSLO.lon, new Date())), traffic: "none" as const, truck: "none" as const, chains: false };
+const alternates = Object.fromEntries(Object.entries(PAGE_PATH).map(([l, p]) => [l, p.home]));
+---
+<!doctype html>
+<html lang={t.lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0057a8" />
+    <meta name="robots" content="noindex" />
+    <title>{u.title} · vegmcp</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <header id="top" class={heroClass(scene)}>
+      <div class="wrap">
+        <SiteHeader lang={lang} alternates={alternates} />
+        <div class="intro about-intro road-intro">
+          <h1>{u.h1}</h1>
+          <p class="lead">{u.lead}</p>
+        </div>
+      </div>
+      <RoadScene scene={scene} kind="pass" />
+    </header>
+    <main class="wrap prose road-body lost-body">
+      <Translated lang={lang} original={PAGE_PATH.nb.home} />
+      <p>{u.still}</p>
+      <p><a class="btn back" href={home}>{u.home}</a></p>
+    </main>
+    <footer>
+      <div class="wrap">
+        <p><strong>{t.creditH}.</strong> {r.credit}</p>
+        <p>{t.built} <a href={REPO_URL}>{t.source}</a> · <a href={PRIVACY_PATH[lang]}>{privacy[lang].h1}</a> · <a href={TERMS_PATH[lang]}>{terms[lang].h1}</a></p>
+        <p>{t.madeBy} {AUTHOR.name} · <a href={AUTHOR.x} rel="me">X</a> · <a href={AUTHOR.linkedin} rel="me">LinkedIn</a></p>
+      </div>
+    </footer>
+  </body>
+</html>
