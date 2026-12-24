@@ -10,14 +10,12 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { answerEvents, eventsCapability } from "./events-endpoint";
 import { LATEST_PROTOCOL_VERSION, SUPPORTED_PROTOCOL_VERSIONS } from "@modelcontextprotocol/sdk/types.js";
-import { PASSES } from "./passes";
 import { TOOLS, TOOL_META } from "./schemas";
-import { cachedAnswer } from "./answer-cache";
+import { runTool } from "./tools-run";
 import { toolContent } from "./tool-content";
 import { getMonitor, type Monitor } from "./monitoring";
 import { PASS_PROFILE_HTML } from "./ui/pass-profile-html";
 import { INTENT_FIELD, callerOf, itemsOf, newSessionId, sessionOf, usage, usageOn, writeUsageIfDue, type Caller, type UsageBuffer } from "./usage";
-import { crossingWindow, heavyVehicles, listPasses, passChanges, passProfile, passStatus, roadMessages, tripCheck, tunnelStatus } from "./queries";
 
 export const PASS_MAP_URI = "ui://vegmcp/pass-map.html";
 export const PASS_PROFILE_URI = "ui://vegmcp/pass-profile.html";
@@ -26,36 +24,7 @@ const TILE_ORIGIN = "https://cache.kartverket.no";
 const UI_META = { ui: { resourceUri: PASS_MAP_URI } };
 const PROFILE_META = { ui: { resourceUri: PASS_PROFILE_URI } };
 
-type Run = (input: any) => Promise<unknown>;
-const RUN: Record<keyof typeof TOOLS, Run> = {
-  list_mountain_passes: () => listPasses(),
-  mountain_pass_status: (i) => passStatus(i).then(withPositions),
-  road_messages: (i) => roadMessages(i),
-  trip_check: (i) => tripCheck(i).then(withPositions),
-  pass_changes: (i) => passChanges(i),
-  tunnel_status: (i) => tunnelStatus(i),
-  crossing_window: (i) => crossingWindow(i),
-  heavy_vehicles: (i) => heavyVehicles(i),
-  pass_profile: (i) => passProfile(i),
-};
 const WITH_MAP = new Set<keyof typeof TOOLS>(["mountain_pass_status", "trip_check", "tunnel_status"]);
-
-const norm = (s: string) => s.trim().toLowerCase().replace(/\s*[-–—]\s*/g, "-");
-
-/** Adds lat/lon to each pass the map can place: the snapshot's own, else the curated point. */
-export function withPositions<T>(result: T): T {
-  const r = result as { passes?: Array<Record<string, unknown>> };
-  if (!r || !Array.isArray(r.passes)) return result;
-  for (const p of r.passes) {
-    if (typeof p.lat === "number" && typeof p.lon === "number") continue;
-    const name = norm(String(p.name ?? ""));
-    const c =
-      PASSES.find((c) => c.id === p.id) ??
-      PASSES.find((c) => c.road === p.road && (norm(c.name) === name || c.keywords.includes(name)));
-    if (c) Object.assign(p, { lat: c.point.lat, lon: c.point.lon });
-  }
-  return result;
-}
 
 /** Who is calling and where to count it. Only the hosted endpoint passes one; see agent/lib/usage.ts. */
 export interface UsageContext {
@@ -78,7 +47,7 @@ export function createAppServer(html: string, monitor?: Monitor | null, counting
         const { intent, ...input } = args ?? {};
         let result: unknown;
         try {
-          result = await cachedAnswer(name, input, () => RUN[name](input));
+          result = await runTool(name, input);
         } catch (e) {
           counting?.buffer.called(counting.caller, name, intent as string | undefined, itemsOf(name, input, null, true));
           throw e;

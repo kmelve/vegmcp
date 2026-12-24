@@ -9,7 +9,10 @@
   },
   "dependencies": {
     "@astrojs/vercel": "^8.2.11",
+    "@vercel/blob": "^2.9.0",
+    "@vercel/functions": "^4.0.8",
     "astro": "^5",
+    "fast-xml-parser": "^5.12.2",
     "postgres": "^4.3.0"
   }
 }

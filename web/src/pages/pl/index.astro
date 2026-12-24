@@ -1,5 +1,7 @@
 ---
 export const prerender = false;
 import Page from "../../layouts/Page.astro";
+import { homeBoard } from "../../lib/home";
+const home = await homeBoard(Astro.response.headers);
 ---
-<Page lang="pl" />
+<Page lang="pl" home={home} />

@@ -1,7 +1,8 @@
-// The "when to cross" section on a pass page: the same crossing_window call an assistant makes,
-// against this deployment's own /mcp, so the page and the assistants show the same windows.
+// The "when to cross" section on a pass page: the same crossing_window tool an assistant calls
+// (lib/live.ts), so the page and the assistants show the same windows.
 // The hero can show any hour of it: ?ved= (nb) or ?at= (en) with an ISO time picks the hour.
 
+import { callTool } from "./live";
 import { skyOf, type Weather } from "./weather";
 
 export type Level = 0 | 1 | 2;
@@ -53,35 +54,16 @@ export interface Crossing {
 
 const TIMEOUT_MS = 5000;
 
-/** The windows out of an MCP tools/call answer (JSON or a one-event stream). Null if it isn't one or has no weather. */
-export function parseCrossing(body: string): Crossing | null {
-  try {
-    const line = body.split("\n").find((l) => l.startsWith("data:"));
-    const msg = JSON.parse(line ? line.slice(5) : body);
-    const res = msg?.result;
-    if (!res || res.isError) return null;
-    const d = res.structuredContent;
-    if (!d || d.weatherAvailable !== true || !Array.isArray(d.hours) || !Array.isArray(d.best)) return null;
-    return { best: d.best, avoid: d.avoid ?? [], hours: d.hours, outlook: d.outlook ?? [], minutesOver: d.window?.minutesOver ?? 45 };
-  } catch {
-    return null;
-  }
+/** The windows out of a crossing_window answer. Null if it has no weather. */
+export function crossingFrom(data: unknown): Crossing | null {
+  const d = data as { weatherAvailable?: unknown; hours?: unknown; best?: unknown; avoid?: Crossing["avoid"]; outlook?: CrossDay[]; window?: { minutesOver?: number } } | null;
+  if (!d || d.weatherAvailable !== true || !Array.isArray(d.hours) || !Array.isArray(d.best)) return null;
+  return { best: d.best, avoid: d.avoid ?? [], hours: d.hours, outlook: d.outlook ?? [], minutesOver: d.window?.minutesOver ?? 45 };
 }
 
-/** The windows for a pass, or null when /mcp or MET doesn't answer in time. The page then leaves the section out. */
-export async function loadCrossing(origin: URL, name: string, timeoutMs = TIMEOUT_MS): Promise<Crossing | null> {
-  try {
-    const r = await fetch(new URL("/mcp", origin), {
-      method: "POST",
-      headers: { "content-type": "application/json", accept: "application/json, text/event-stream", "user-agent": "vegmcp-web (road page)" },
-      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "crossing_window", arguments: { pass: name } } }),
-      signal: AbortSignal.timeout(timeoutMs),
-    });
-    if (!r.ok) return null;
-    return parseCrossing(await r.text());
-  } catch {
-    return null;
-  }
+/** The windows for a pass, or null when the tool or MET doesn't answer in time. The page then leaves the section out. */
+export async function loadCrossing(name: string, timeoutMs = TIMEOUT_MS): Promise<Crossing | null> {
+  return crossingFrom(await callTool("crossing_window", { pass: name }, timeoutMs));
 }
 
 /** The hour that `at` falls in, if the forecast has it. */
@@ -146,6 +128,6 @@ export function fixtureCrossing(now = Date.now()): Crossing {
 }
 
 /** loadCrossing, or the made-up windows when the pages run on fixtures. */
-export async function crossingFor(origin: URL, name: string): Promise<Crossing | null> {
-  return FIXTURES ? fixtureCrossing() : loadCrossing(origin, name);
+export async function crossingFor(name: string): Promise<Crossing | null> {
+  return FIXTURES ? fixtureCrossing() : loadCrossing(name);
 }

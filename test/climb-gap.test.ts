@@ -2,15 +2,14 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 test("a pass page knows why it has no climb section", async () => {
-  const { parseClimb, hasClimb } = await import("../web/src/lib/profile");
-  const answer = (structuredContent: unknown) => JSON.stringify({ jsonrpc: "2.0", id: 1, result: { structuredContent } });
-  assert.deepEqual(parseClimb(answer({ profileGap: "no-ends", profileUnavailable: "…" })), { gap: "no-ends" });
-  assert.deepEqual(parseClimb(answer({ profileGap: "no-road-line" })), { gap: "no-road-line" });
-  assert.deepEqual(parseClimb(answer({ profileGap: "not-measured" })), { gap: "not-measured" });
-  assert.deepEqual(parseClimb(answer({ profileGap: "something-new" })), { gap: "unavailable" });
-  assert.deepEqual(parseClimb("not json"), { gap: "unavailable" });
-  assert.deepEqual(parseClimb(JSON.stringify({ result: { isError: true } })), { gap: "unavailable" });
-  const ok = parseClimb(`event: message\ndata: ${answer({ profile: { elevation: [1, 2], shape: [[0, 0]] } })}`);
+  const { climbFrom, hasClimb } = await import("../web/src/lib/profile");
+  assert.deepEqual(climbFrom({ profileGap: "no-ends", profileUnavailable: "…" }), { gap: "no-ends" });
+  assert.deepEqual(climbFrom({ profileGap: "no-road-line" }), { gap: "no-road-line" });
+  assert.deepEqual(climbFrom({ profileGap: "not-measured" }), { gap: "not-measured" });
+  assert.deepEqual(climbFrom({ profileGap: "something-new" }), { gap: "unavailable" });
+  // No answer: the tool failed or took too long.
+  assert.deepEqual(climbFrom(null), { gap: "unavailable" });
+  const ok = climbFrom({ profile: { elevation: [1, 2], shape: [[0, 0]] } });
   assert.ok(hasClimb(ok));
   assert.equal(hasClimb({ gap: "no-ends" }), false);
 });

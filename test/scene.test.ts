@@ -92,16 +92,17 @@ test("sceneFor: a lorry drives, queues or waits in a lay-by, with chains on a sn
   assert.deepEqual([sc.sceneFor("tunnel", "open", null, 1).truck, sc.sceneFor("tunnel", "open", null, 1).chains], ["drive", false]);
 });
 
-test("parseItem finds the pass or tunnel and its coordinates", () => {
-  const body = JSON.stringify({ jsonrpc: "2.0", id: 1, result: { structuredContent: { passes: [
+test("itemFrom finds the pass or tunnel and its coordinates", () => {
+  const body = { passes: [
     { name: "Sognefjellet (Fv55)", road: "Fv55", state: "winter_closed", lat: 61.56, lon: 7.99 },
     { name: "Haukelifjell", road: "E134", state: "open", lat: 59.81, lon: 7.2 },
-  ] } } });
-  assert.deepEqual(b.parseItem(body, "pass", "Haukelifjell", "E134"), { state: "open", lat: 59.81, lon: 7.2 });
-  assert.deepEqual(b.parseItem(body, "pass", "Sognefjellet", "Fv55"), { state: "winter_closed", lat: 61.56, lon: 7.99 });
-  assert.equal(b.parseItem(body, "pass", "Valdresflye", "Fv51"), null);
-  const t = JSON.stringify({ result: { structuredContent: { tunnels: [{ name: "Oslofjordtunnelen", road: "E134", state: "closed" }] } } });
-  assert.deepEqual(b.parseItem(t, "tunnel", "Oslofjordtunnelen", "E134"), { state: "closed", lat: undefined, lon: undefined });
+  ] };
+  assert.deepEqual(b.itemFrom(body, "pass", "Haukelifjell", "E134"), { state: "open", lat: 59.81, lon: 7.2 });
+  assert.deepEqual(b.itemFrom(body, "pass", "Sognefjellet", "Fv55"), { state: "winter_closed", lat: 61.56, lon: 7.99 });
+  assert.equal(b.itemFrom(body, "pass", "Valdresflye", "Fv51"), null);
+  assert.equal(b.itemFrom(null, "pass", "Valdresflye", "Fv51"), null);
+  const t = { tunnels: [{ name: "Oslofjordtunnelen", road: "E134", state: "closed" }] };
+  assert.deepEqual(b.itemFrom(t, "tunnel", "Oslofjordtunnelen", "E134"), { state: "closed", lat: undefined, lon: undefined });
 });
 
 test("the weather line reads naturally in both languages", () => {

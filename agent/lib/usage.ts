@@ -20,9 +20,10 @@
 // What is never kept: IP addresses, times asked about, points (`near`), trip start or end,
 // cursors, free text, the answers, or anything the user said.
 //
-// Calls from vegmcp.no's own pages (server-rendered pages send "vegmcp-web" as User-Agent,
-// the front-page board calls from the browser on the same origin) are counted apart, with no
-// visitor id, so the numbers show what assistants ask about.
+// Calls from vegmcp.no's own pages (the front-page board calls from the browser on the same
+// origin; "vegmcp-web" is the User-Agent the server-rendered pages sent before Dec 24, when they
+// started running the tools in their own function and stopped calling /mcp) are counted apart,
+// with no visitor id, so the numbers show what assistants ask about.
 //
 // Neon's free plan has 100 compute hours a month and stops after 5 idle minutes. A write per
 // call would keep it awake all day, so counts add up in this instance's memory and are written

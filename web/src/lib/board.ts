@@ -1,7 +1,8 @@
 // The "Mountain passes now" board, read on the server so the page arrives with the status in it.
-// It makes the same mountain_pass_status call an assistant makes, against this deployment's
-// own /mcp, so the page and the assistants always show the same answer from the same cache.
+// It runs the same mountain_pass_status tool an assistant calls (lib/live.ts), so the page and
+// the assistants always show the same answer.
 import { LOCALE, type Lang } from "../content/langs";
+import { callTool } from "./live";
 
 export interface BoardPass {
   name: string;
@@ -17,63 +18,27 @@ export interface Board {
 
 const TIMEOUT_MS = 6000;
 
-/** Pull the passes out of an MCP tools/call answer (JSON or a one-event stream). Null if it isn't one. */
-export function parseBoard(body: string): Board | null {
-  try {
-    const line = body.split("\n").find((l) => l.startsWith("data:"));
-    const msg = JSON.parse(line ? line.slice(5) : body);
-    const res = msg?.result;
-    if (!res || res.isError) return null;
-    const data = res.structuredContent ?? JSON.parse(res.content?.[0]?.text ?? "{}");
-    if (!Array.isArray(data.passes)) return null;
-    return {
-      passes: data.passes.map((p: { name: string; road: string; state: string; messages?: { text?: string }[] }) => ({
-        name: String(p.name).replace(/ \(.*\)$/, ""),
-        road: p.road,
-        state: p.state,
-        text: (p.messages ?? []).map((m) => m.text).filter(Boolean)[0],
-      })),
-      fetchedAt: typeof data.dataFetchedAt === "string" ? data.dataFetchedAt : undefined,
-    };
-  } catch {
-    return null;
-  }
+/** The board out of a mountain_pass_status answer. Null if it has no passes. */
+export function boardFrom(data: unknown): Board | null {
+  const d = data as { passes?: unknown; dataFetchedAt?: unknown } | null;
+  if (!d || !Array.isArray(d.passes)) return null;
+  return {
+    passes: d.passes.map((p: { name: string; road: string; state: string; messages?: { text?: string }[] }) => ({
+      name: String(p.name).replace(/ \(.*\)$/, ""),
+      road: p.road,
+      state: p.state,
+      text: (p.messages ?? []).map((m) => m.text).filter(Boolean)[0],
+    })),
+    fetchedAt: typeof d.dataFetchedAt === "string" ? d.dataFetchedAt : undefined,
+  };
 }
 
-/**
- * The public address this request came in on. On Vercel the page function can see its own
- * deployment address (a *.vercel.app host behind deployment protection), so a call to that
- * address gets a sign-in wall instead of /mcp. The proxy's forwarded host is the one the
- * visitor used, such as vegmcp.no.
- */
-export function publicOrigin(url: URL, headers: Headers): URL {
-  const host = headers.get("x-forwarded-host")?.split(",")[0]?.trim();
-  const proto = headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
-  if (!host || !/^[a-z0-9.-]+(:\d+)?$/i.test(host)) return url;
-  return new URL(`${proto === "http" ? "http" : "https"}://${host}/`);
+/** The board for this request, or null when the tool doesn't answer in time; the page then loads it in the browser. */
+export async function loadBoard(): Promise<Board | null> {
+  return boardFrom(await callTool("mountain_pass_status", {}, TIMEOUT_MS));
 }
 
-/** The board for this request, or null when /mcp doesn't answer in time; the page then loads it in the browser. */
-export async function loadBoard(origin: URL): Promise<Board | null> {
-  try {
-    const r = await fetch(new URL("/mcp", origin), {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        accept: "application/json, text/event-stream",
-        "user-agent": "vegmcp-web (front page board)",
-      },
-      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "mountain_pass_status", arguments: {} } }),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    });
-    if (!r.ok) return null;
-    return parseBoard(await r.text());
-  } catch {
-    return null;
-  }
-}
-
-/** Where a pass or tunnel is and its status, as /mcp has it now. */
+/** Where a pass or tunnel is and its status, as the tools have it now. */
 export interface LiveItem {
   state: string;
   lat?: number;
@@ -82,52 +47,27 @@ export interface LiveItem {
   next?: { effect: string; from: string; until?: string };
 }
 
-/** One pass or tunnel out of a tools/call answer, matched on name and road. Null if it isn't there. */
-export function parseItem(body: string, kind: "pass" | "tunnel", name: string, road: string): LiveItem | null {
-  try {
-    const line = body.split("\n").find((l) => l.startsWith("data:"));
-    const msg = JSON.parse(line ? line.slice(5) : body);
-    const res = msg?.result;
-    if (!res || res.isError) return null;
-    const data = res.structuredContent ?? JSON.parse(res.content?.[0]?.text ?? "{}");
-    const rows: { name?: string; road?: string; state?: string; lat?: number; lon?: number; nextClosure?: { effect?: unknown; from?: unknown; until?: unknown } }[] = (kind === "pass" ? data.passes : data.tunnels) ?? [];
-    const plain = (n: unknown) => String(n ?? "").replace(/ \(.*\)$/, "").toLowerCase();
-    const hit = rows.find((r) => plain(r.name) === name.toLowerCase() && r.road === road) ?? rows.find((r) => plain(r.name) === name.toLowerCase());
-    if (!hit || typeof hit.state !== "string") return null;
-    const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
-    const n = hit.nextClosure;
-    const iso = (v: unknown) => (typeof v === "string" && Number.isFinite(Date.parse(v)) ? v : undefined);
-    const from = iso(n?.from);
-    const next = from && typeof n?.effect === "string" ? { effect: n.effect, from, until: iso(n.until) } : undefined;
-    return { state: hit.state, lat: num(hit.lat), lon: num(hit.lon), ...(next ? { next } : {}) };
-  } catch {
-    return null;
-  }
+/** One pass or tunnel out of a mountain_pass_status or tunnel_status answer, matched on name and road. Null if it isn't there. */
+export function itemFrom(data: unknown, kind: "pass" | "tunnel", name: string, road: string): LiveItem | null {
+  const d = data as { passes?: unknown; tunnels?: unknown } | null;
+  const rows: { name?: string; road?: string; state?: string; lat?: number; lon?: number; nextClosure?: { effect?: unknown; from?: unknown; until?: unknown } }[] =
+    ((kind === "pass" ? d?.passes : d?.tunnels) as never) ?? [];
+  if (!Array.isArray(rows)) return null;
+  const plain = (n: unknown) => String(n ?? "").replace(/ \(.*\)$/, "").toLowerCase();
+  const hit = rows.find((r) => plain(r.name) === name.toLowerCase() && r.road === road) ?? rows.find((r) => plain(r.name) === name.toLowerCase());
+  if (!hit || typeof hit.state !== "string") return null;
+  const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
+  const n = hit.nextClosure;
+  const iso = (v: unknown) => (typeof v === "string" && Number.isFinite(Date.parse(v)) ? v : undefined);
+  const from = iso(n?.from);
+  const next = from && typeof n?.effect === "string" ? { effect: n.effect, from, until: iso(n.until) } : undefined;
+  return { state: hit.state, lat: num(hit.lat), lon: num(hit.lon), ...(next ? { next } : {}) };
 }
 
-/** A pass or tunnel from this deployment's own /mcp, the same call an assistant makes. Null when it doesn't answer in time. */
-export async function loadItem(origin: URL, kind: "pass" | "tunnel", name: string, road: string, timeoutMs = 3000): Promise<LiveItem | null> {
-  try {
-    const r = await fetch(new URL("/mcp", origin), {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        accept: "application/json, text/event-stream",
-        "user-agent": "vegmcp-web (road page)",
-      },
-      body: JSON.stringify({
-        jsonrpc: "2.0",
-        id: 1,
-        method: "tools/call",
-        params: kind === "pass" ? { name: "mountain_pass_status", arguments: { pass: name } } : { name: "tunnel_status", arguments: { tunnel: name } },
-      }),
-      signal: AbortSignal.timeout(timeoutMs),
-    });
-    if (!r.ok) return null;
-    return parseItem(await r.text(), kind, name, road);
-  } catch {
-    return null;
-  }
+/** A pass or tunnel, from the same tool call an assistant makes. Null when it doesn't answer in time. */
+export async function loadItem(kind: "pass" | "tunnel", name: string, road: string, timeoutMs = 3000): Promise<LiveItem | null> {
+  const data = await callTool(kind === "pass" ? "mountain_pass_status" : "tunnel_status", kind === "pass" ? { pass: name } : { tunnel: name }, timeoutMs);
+  return itemFrom(data, kind, name, road);
 }
 
 export function readTime(iso: string, lang: Lang): string {

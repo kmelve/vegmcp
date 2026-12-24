@@ -3,7 +3,7 @@
 import Message from "../components/Message.astro";
 import { copy, REPO_URL, AUTHOR, type Lang } from "../content/copy";
 import { nextClosureText, roadCopy } from "../content/roads";
-import { loadItem, publicOrigin, roadClass } from "../lib/board";
+import { loadItem, roadClass } from "../lib/board";
 import { heroClass, OSLO, sceneFor } from "../lib/scene";
 import { loadWeather, type Weather } from "../lib/weather";
 import { sunElevation } from "../lib/sun";
@@ -35,25 +35,25 @@ const home = PAGE_PATH[lang].home;
 const stateOf = (s: string) => (s in t.board.states ? s : "unknown");
 const label = (s: string) => t.board.states[stateOf(s)];
 
+// Before any await: Astro sends no header that a layout sets after one (test/cache-header.test.ts).
+Astro.response.headers.set("Cache-Control", "public, s-maxage=300, stale-while-revalidate=600");
 const found = slug ? (Astro.props.found ?? (await getItem(kind, slug))) : null;
 const list = slug ? [] : await listItems(kind);
-Astro.response.headers.set("Cache-Control", "public, s-maxage=300, stale-while-revalidate=600");
 
 const item = found?.item;
 // The newest status we can get (the same call an assistant makes) and the weather where the item is.
 // The weather uses the place the log stored, so it doesn't wait on the status call, which can be slow
 // when Vegvesen's feed is. Each has a short timeout; without them the scene shows the logged status and no weather.
-const origin = publicOrigin(Astro.url, Astro.request.headers);
 const stored = item?.lat != null && item.lon != null ? { lat: item.lat, lon: item.lon } : null;
 // The list of all passes or tunnels shows an open road under the sky over Oslo.
 const weatherPlace = stored ?? (slug ? null : OSLO);
 // Pass pages also ask for the crossing windows (MET along the road plus Vegvesen's risk), in parallel.
 const [live, storedWeather, crossing, heavy, climb] = await Promise.all([
-  item ? loadItem(origin, kind, item.name, item.road) : Promise.resolve(null),
+  item ? loadItem(kind, item.name, item.road) : Promise.resolve(null),
   weatherPlace ? loadWeather(weatherPlace.lat, weatherPlace.lon) : Promise.resolve(null),
-  item && kind === "pass" ? crossingFor(origin, item.name) : Promise.resolve(null as Crossing | null),
-  item && kind === "pass" ? heavyFor(origin, item.name, lang) : Promise.resolve(null as PassHeavy | null),
-  item && kind === "pass" ? climbFor(origin, item.name) : Promise.resolve(null as ClimbResult | null),
+  item && kind === "pass" ? crossingFor(item.name) : Promise.resolve(null as Crossing | null),
+  item && kind === "pass" ? heavyFor(item.name, lang) : Promise.resolve(null as PassHeavy | null),
+  item && kind === "pass" ? climbFor(item.name) : Promise.resolve(null as ClimbResult | null),
 ]);
 const h = passHeavy[lang];
 const chainRule = heavyRules(lang).find((x) => x.id === "chains-carry")!;
