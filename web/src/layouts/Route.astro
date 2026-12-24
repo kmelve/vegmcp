@@ -40,7 +40,7 @@ const other = data.crossings.filter((x) => x.state !== "open").map((x) => `${nam
 const path = `${ROUTE_PATH[lang]}${route.slug}`;
 const alternates = Object.fromEntries(ROUTE_LANGS.map((l) => [l, `${ROUTE_PATH[l]}${route.slug}`]));
 const title = rc.title(name);
-const description = rc.description(name);
+const description = rc.description(name, route.crossings.length);
 const pageUrl = new URL(path, Astro.site).toString();
 const ogImage = new URL(`/og-${lang}.png`, Astro.site).toString();
 const passHref = (slug: string | null) => (slug ? `${ROAD_PATH[lang].pass}${slug}` : null);
@@ -87,7 +87,7 @@ const jsonLd = {
         <SiteHeader lang={lang} alternates={alternates} />
         <div class="intro about-intro road-intro">
           <h1>{rc.h1(name)}</h1>
-          <p class="lead">{rc.lead}</p>
+          <p class="lead">{rc.lead(route.crossings.length)}</p>
         </div>
       </div>
       <RoadScene scene={scene} kind="pass" />

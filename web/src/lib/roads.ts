@@ -40,6 +40,8 @@ const fixtureItems: Omit<RoadItem, "slug" | "since" | "seenAt">[] = [
   { kind: "pass", itemId: "fx-7", name: "Valdresflye", road: "Fv51", state: "convoy", lat: 61.38, lon: 8.83 },
   { kind: "pass", itemId: "fx-8", name: "Filefjell", road: "E16", state: "open", lat: 61.17, lon: 8.22 },
   { kind: "pass", itemId: "fx-9", name: "Hardangervidda", road: "Rv7", state: "open", lat: 60.42, lon: 7.6 },
+  { kind: "pass", itemId: "fx-10", name: "Dovrefjell", road: "E6", state: "open", lat: 62.25, lon: 9.55 },
+  { kind: "pass", itemId: "fx-11", name: "Kvikne", road: "Rv3", state: "convoy", lat: 62.55, lon: 10.3 },
   { kind: "pass", itemId: "fx-4", name: "Sognefjellet", road: "Fv55", state: "winter_closed", lat: 61.55, lon: 7.99 },
   { kind: "tunnel", itemId: "fx-5", name: "Oslofjordtunnelen", road: "Rv23", state: "closed", lat: 59.66, lon: 10.6 },
   { kind: "tunnel", itemId: "fx-6", name: "Lærdalstunnelen", road: "E16", state: "open", lat: 61.07, lon: 7.45 },
