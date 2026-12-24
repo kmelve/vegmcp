@@ -37,10 +37,12 @@ const PAGES = [
   "/dev/stats",
   // The 404 page (web/src/pages/404.astro), in Norwegian and in English, and for a pass that doesn't exist.
   "/finnes-ikke/", "/en/nowhere/", "/fjell/finnes-ikke",
+  // The 503 page (web/src/pages/503.astro) that a pass or tunnel page shows when the history log can't be read.
+  "/503",
 ];
 // Pages that must answer 404 (and still lay out like any other page).
 const NOT_FOUND = new Set(["/finnes-ikke/", "/en/nowhere/", "/fjell/finnes-ikke"]);
-const expected = (path) => (NOT_FOUND.has(path) ? 404 : 200);
+const expected = (path) => (NOT_FOUND.has(path) ? 404 : path === "/503" ? 503 : 200);
 const TAP = 44;
 // Desktop widths: every page still fits, and every heading starts on the header's left edge, so no
 // section sits centred or indented on its own while the rest of the page lines up (it used to:
