@@ -1,0 +1,58 @@
+---
+// The site map at the top of every page's footer: short groups of links, each road group ending
+// with the full list. The words are in content/footer.ts; the layouts keep their own credit lines
+// under it, since those depend on what the page shows.
+import { footer, FOOTER_PASSES, FOOTER_SOURCES, FOOTER_TUNNELS, licenceHref } from "../content/footer";
+import { PAGE_PATH, type Lang } from "../content/langs";
+import { about, ABOUT_PATH } from "../content/about";
+import { privacy, PRIVACY_PATH } from "../content/privacy";
+import { terms, TERMS_PATH } from "../content/terms";
+import { trucks, TRUCK_PATH } from "../content/trucks";
+import { isRouteLang, ROUTES, ROUTE_PATH } from "../content/routes";
+import { REPO_URL, copy } from "../content/copy";
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const f = footer[lang];
+// Route pages exist in Norwegian and English; Polish and Lithuanian readers get the English one.
+const routeLang = isRouteLang(lang) ? lang : "en";
+---
+<nav class="site-map" aria-label={f.label}>
+  <section>
+    <h2>{f.passes}</h2>
+    <ul>
+      {FOOTER_PASSES.map((p) => <li><a href={`${PAGE_PATH[lang].pass}${p.slug}`}>{p.name}</a></li>)}
+      <li><a class="all" href={PAGE_PATH[lang].pass}>{f.allPasses}</a></li>
+    </ul>
+  </section>
+  <section>
+    <h2>{f.routes}</h2>
+    <ul>
+      {ROUTES.map((r) => (
+        <li><a href={`${ROUTE_PATH[routeLang]}${r.slug}`} hreflang={routeLang === lang ? undefined : routeLang}>{r.name[routeLang]}{f.inEnglish && <span class="note"> {f.inEnglish}</span>}</a></li>
+      ))}
+    </ul>
+    <h2>{f.tunnels}</h2>
+    <ul>
+      {FOOTER_TUNNELS.map((t) => <li><a href={`${PAGE_PATH[lang].tunnel}${t.slug}`}>{t.name}</a></li>)}
+      <li><a class="all" href={PAGE_PATH[lang].tunnel}>{f.allTunnels}</a></li>
+    </ul>
+  </section>
+  <section>
+    <h2>{f.sources}</h2>
+    <ul>
+      {FOOTER_SOURCES.map((s) => (
+        <li><a href={s.href}>{s.name}</a> <span class="note">(<a href={licenceHref(s.licence, lang)}>{s.licence}</a>)</span></li>
+      ))}
+    </ul>
+  </section>
+  <section>
+    <h2>{f.site}</h2>
+    <ul>
+      <li><a href={ABOUT_PATH[lang]}>{about[lang].h1}</a></li>
+      <li><a href={TRUCK_PATH[lang]}>{trucks[lang].h1}</a></li>
+      <li><a href={PRIVACY_PATH[lang]}>{privacy[lang].h1}</a></li>
+      <li><a href={TERMS_PATH[lang]}>{terms[lang].h1}</a></li>
+      <li><a href={REPO_URL}>{copy[lang].source}</a></li>
+    </ul>
+  </section>
+</nav>

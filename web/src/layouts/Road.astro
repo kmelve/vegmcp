@@ -11,6 +11,7 @@ import { AT_PARAM, crossingFor, hourAt, hourKey, weatherOfHour, type Crossing } 
 import RoadScene from "../components/RoadScene.astro";
 import AreaPicker from "../components/AreaPicker.astro";
 import SiteHeader from "../components/SiteHeader.astro";
+import SiteFooter from "../components/SiteFooter.astro";
 import { getItem, latestMessage, listItems, osloTime, startUnknown, ROAD_PATH, type Kind, type RoadEvent } from "../lib/roads";
 import { PRIVACY_PATH, privacy } from "../content/privacy";
 import { TERMS_PATH, terms } from "../content/terms";
@@ -333,8 +334,9 @@ const jsonLd = item && {
     </main>
     <footer>
       <div class="wrap">
+        <SiteFooter lang={lang} />
         <p><strong>{t.creditH}.</strong> {r.credit}{weather && <>{" "}{r.weatherCredit}{" "}<a href="https://www.met.no/">MET Norway</a> (CC BY 4.0).</>}{crossing && <>{" "}{c.credit}{" "}<a href="https://www.met.no/">MET Norway</a> (CC BY 4.0).</>}{heavy?.road && <>{" "}{h.credit}</>}{hasClimb(climb) && <>{" "}{passClimb[lang].credit}</>}{chargers && <>{" "}{ch.credit}</>}</p>
-        <p>{t.built} <a href={REPO_URL}>{t.source}</a> · <a href={PRIVACY_PATH[lang]}>{privacy[lang].h1}</a> · <a href={TERMS_PATH[lang]}>{terms[lang].h1}</a></p>
+        <p>{t.built}</p>
         <p>{t.madeBy} {AUTHOR.name} · <a href={AUTHOR.x} rel="me">X</a> · <a href={AUTHOR.linkedin} rel="me">LinkedIn</a></p>
       </div>
     </footer>

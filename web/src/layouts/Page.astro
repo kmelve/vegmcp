@@ -9,6 +9,7 @@ import Message from "../components/Message.astro";
 import { copy, REPO_URL, AUTHOR, type Lang } from "../content/copy";
 import WebMcp from "../components/WebMcp.astro";
 import SiteHeader from "../components/SiteHeader.astro";
+import SiteFooter from "../components/SiteFooter.astro";
 import AreaPicker from "../components/AreaPicker.astro";
 import { readTime, roadClass } from "../lib/board";
 import type { HomeBoard } from "../lib/home";
@@ -387,8 +388,9 @@ const snowNear = flakes(220, 1.6, 2.8);
 
     <footer>
       <div class="wrap">
+        <SiteFooter lang={lang} />
         <p><strong>{t.creditH}.</strong> <Fragment set:html={linkify(t.credit)} /></p>
-        <p>{t.built} <a href={ABOUT_PATH[lang]}>{about[lang].h1}</a> · <a href={REPO_URL}>{t.source}</a> · <a href={PRIVACY_PATH[lang]}>{privacy[lang].h1}</a> · <a href={TERMS_PATH[lang]}>{terms[lang].h1}</a></p>
+        <p>{t.built}</p>
         <p>{t.measured} <a href={`${ABOUT_PATH[lang]}#${MEASURE_ID[lang]}`}>{t.measuredLink}</a></p>
         <p>{t.madeBy} {AUTHOR.name} · <a href={AUTHOR.x} rel="me">X</a> · <a href={AUTHOR.linkedin} rel="me">LinkedIn</a></p>
       </div>

@@ -15,6 +15,7 @@ import { heroClass, OSLO, sceneFor } from "../lib/scene";
 import { sunElevation } from "../lib/sun";
 import RoadScene from "../components/RoadScene.astro";
 import SiteHeader from "../components/SiteHeader.astro";
+import SiteFooter from "../components/SiteFooter.astro";
 import Translated from "../components/Translated.astro";
 import "../styles/site.css";
 
@@ -63,8 +64,9 @@ const alternates = Object.fromEntries(Object.entries(PAGE_PATH).map(([l, p]) => 
     </main>
     <footer>
       <div class="wrap">
+        <SiteFooter lang={lang} />
         <p><strong>{t.creditH}.</strong> {r.credit}</p>
-        <p>{t.built} <a href={REPO_URL}>{t.source}</a> · <a href={PRIVACY_PATH[lang]}>{privacy[lang].h1}</a> · <a href={TERMS_PATH[lang]}>{terms[lang].h1}</a></p>
+        <p>{t.built}</p>
         <p>{t.madeBy} {AUTHOR.name} · <a href={AUTHOR.x} rel="me">X</a> · <a href={AUTHOR.linkedin} rel="me">LinkedIn</a></p>
       </div>
     </footer>

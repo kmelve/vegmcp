@@ -13,7 +13,8 @@ When a change adds, removes or changes a tool, a data source, a setting, a page,
 | `web/src/content/roads.ts` | Copy for the pass and tunnel pages. |
 | `README.md` | The tools table, data sources, source modes, settings (every environment variable the code reads), history, limits, monitoring and project layout. |
 | `web/public/llms.txt` | Tools and pages, for agents that read the site. |
-| `web/public/sitemap.xml` | Every public page with a fixed address, with nb and en alternates. |
+| `web/src/lib/sitemap.ts` | The sitemap (`/sitemap.xml`, built per request from the history log): every public page in every language it has. Add a new kind of page here. |
+| `web/src/content/footer.ts` | The site map in every footer: the picked passes and tunnels (slugs the log has), the routes, the data sources with their licences. |
 | `agent/tools/*.ts` descriptions | What the tool returns, in the words the docs use. |
 
 ## Rules
