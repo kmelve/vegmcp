@@ -28,6 +28,8 @@ const PAGES = [
   "/fjell/", "/en/pass/",
   "/fjell/kvalsund-bru-hammerfest", "/en/pass/kvalsund-bru-hammerfest",
   "/fjell/hemsedalsfjellet", "/en/pass/hemsedalsfjellet", "/en/pass/sognefjellet", "/fjell/haukelifjell", "/fjell/valdresflye",
+  // Route pages (layouts/Route.astro), Norwegian and English only.
+  "/rute/oslo-bergen", "/en/route/oslo-bergen",
   "/tunnel/", "/en/tunnel/",
   "/tunnel/oslofjordtunnelen", "/en/tunnel/laerdalstunnelen",
   "/lastebil/", "/en/trucks/", "/pl/ciezarowki/", "/lt/sunkvezimiai/",

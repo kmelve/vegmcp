@@ -17,7 +17,8 @@ test("a pass page can tell a log it can't read from a pass that doesn't exist", 
 
 test("every pass and tunnel page answers 503, not 404, when the log can't be read", async () => {
   const pages = new URL("../web/src/pages/", import.meta.url);
-  const slugPages = (await readdir(pages, { recursive: true })).filter((f) => f.endsWith("[slug].astro"));
+  // Route pages always exist (content/routes.ts) and show what they can without the log, so they are left out.
+  const slugPages = (await readdir(pages, { recursive: true })).filter((f) => f.endsWith("[slug].astro") && !/(^|[\\/])(rute|route)[\\/]/.test(f));
   assert.equal(slugPages.length, 8);
   for (const f of slugPages) {
     const src = await readFile(new URL(f, pages), "utf8");

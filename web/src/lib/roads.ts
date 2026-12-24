@@ -38,6 +38,8 @@ const fixtureItems: Omit<RoadItem, "slug" | "since" | "seenAt">[] = [
   { kind: "pass", itemId: "fx-2", name: "Haukelifjell", road: "E134", state: "closed", lat: 59.82, lon: 7.2 },
   { kind: "pass", itemId: "fx-3", name: "Hemsedalsfjellet", road: "Rv52", state: "intermittent_closures", lat: 61.04, lon: 8.3 },
   { kind: "pass", itemId: "fx-7", name: "Valdresflye", road: "Fv51", state: "convoy", lat: 61.38, lon: 8.83 },
+  { kind: "pass", itemId: "fx-8", name: "Filefjell", road: "E16", state: "open", lat: 61.17, lon: 8.22 },
+  { kind: "pass", itemId: "fx-9", name: "Hardangervidda", road: "Rv7", state: "open", lat: 60.42, lon: 7.6 },
   { kind: "pass", itemId: "fx-4", name: "Sognefjellet", road: "Fv55", state: "winter_closed", lat: 61.55, lon: 7.99 },
   { kind: "tunnel", itemId: "fx-5", name: "Oslofjordtunnelen", road: "Rv23", state: "closed", lat: 59.66, lon: 10.6 },
   { kind: "tunnel", itemId: "fx-6", name: "Lærdalstunnelen", road: "E16", state: "open", lat: 61.07, lon: 7.45 },
@@ -227,4 +229,53 @@ export async function boardFromHistory(): Promise<{ passes: { name: string; road
     console.error("front page: couldn't read road_state", err instanceof Error ? err.message : err);
     return null;
   }
+}
+
+/** What a pass has been through since our log began: closures and convoys that started while we logged, and the longest closure. */
+export interface WinterSummary {
+  /** Closures (closed or closed at times) that started while we were logging. */
+  closures: number;
+  /** Convoy periods that started while we were logging. */
+  convoys: number;
+  /** The longest full closure, in hours, one decimal; a closure still going counts up to now. Null if none. */
+  longestClosedH: number | null;
+  /** When our log first saw the pass. */
+  since: string;
+}
+
+/**
+ * Each pass's summary, by item id, from the state_periods view (agent/lib/history.ts). Passes we
+ * have no rows for are left out; so is everything when the log can't be read. A gap in our log
+ * (the database was paused on Dec 23 to 24, 2026) can make a closure that spans it look longer.
+ */
+export async function winterSummaries(kind: Kind, itemIds: string[]): Promise<Map<string, WinterSummary>> {
+  const out = new Map<string, WinterSummary>();
+  if (!itemIds.length) return out;
+  if (FIXTURES) {
+    const at = new Date(Date.now() - 14 * 86_400_000).toISOString();
+    itemIds.forEach((id, i) => out.set(id, { closures: i * 2, convoys: i === 1 ? 0 : i + 3, longestClosedH: i ? 3.5 * i : null, since: at }));
+    return out;
+  }
+  const s = db();
+  if (!s) return out;
+  try {
+    const rows = await s.unsafe<{ item_id: string; closures: string | number; convoys: string | number; longest_s: string | number | null; since: Date }[]>(
+      `select item_id,
+              count(*) filter (where start_known and state in ('closed', 'intermittent_closures')) as closures,
+              count(*) filter (where start_known and state = 'convoy') as convoys,
+              max(extract(epoch from coalesce(duration, now() - started_at))) filter (where start_known and state = 'closed') as longest_s,
+              min(started_at) as since
+         from state_periods
+        where kind = $1 and item_id = any($2)
+        group by item_id`,
+      [kind, itemIds],
+    );
+    for (const r of rows) {
+      const longest = r.longest_s == null ? null : Math.round((Number(r.longest_s) / 3600) * 10) / 10;
+      out.set(r.item_id, { closures: Number(r.closures), convoys: Number(r.convoys), longestClosedH: longest, since: new Date(r.since).toISOString() });
+    }
+  } catch (err) {
+    console.error("route pages: couldn't read state_periods", err instanceof Error ? err.message : err);
+  }
+  return out;
 }

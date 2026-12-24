@@ -46,8 +46,12 @@ test("every pass and tunnel page sends an unknown slug to the 404 page", () => {
     }
   };
   walk("web/src/pages");
-  assert.equal(pages.length, 8);
-  for (const p of pages) {
+  // Route pages (layouts/Route.astro) are fixed in content/routes.ts and checked below.
+  const route = (p: string) => /[\\/](rute|route)[\\/]/.test(p);
+  assert.equal(pages.filter((p) => !route(p)).length, 8);
+  for (const p of pages.filter(route)) assert.match(readFileSync(p, "utf8"), /if \(!route\) return Astro\.rewrite\("\/404"\);/, p);
+  assert.equal(pages.filter(route).length, 2);
+  for (const p of pages.filter((p) => !route(p))) {
     const src = readFileSync(p, "utf8");
     assert.match(src, /if \(!found\) return Astro\.rewrite\("\/404"\);/, p);
     assert.match(src, /found=\{found\}/, p);

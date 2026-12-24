@@ -428,3 +428,19 @@ footer p:last-child { margin-bottom: 0; }
 .stats-card-pic svg { display: block; width: 100%; height: auto; border-radius: 12px; }
 .stats-card button { min-height: var(--tap); font: inherit; font-weight: 600; padding: 0 var(--space-4); border: 1px solid var(--line); border-radius: 99px; background: var(--bg); color: var(--ink); cursor: pointer; }
 .stats-card button[data-share] { background: var(--sign); color: var(--sign-ink); border-color: var(--sign); }
+
+/* Route pages (layouts/Route.astro): one card per way over the mountains, a 1px border all round, no side bars (AGENTS.md). */
+.route-answer { font-size: var(--text-lead); font-weight: 600; margin: 0 0 var(--space-1); }
+.ways { list-style: none; padding: 0; margin: var(--space-4) 0; display: grid; gap: var(--space-3); }
+@media (min-width: 820px) { .ways { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.way { border: 1px solid var(--line); border-radius: 10px; padding: var(--space-3) var(--space-4); background: var(--tint); min-width: 0; }
+.way h3 { margin: 0 0 var(--space-1); font-size: 18px; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); overflow-wrap: anywhere; }
+.way p { margin: var(--space-1) 0 0; overflow-wrap: anywhere; }
+.way .via { color: var(--muted); }
+.way .state { font-weight: 800; display: inline-flex; align-items: center; gap: 8px; }
+.way .state::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: currentColor; flex: none; }
+.way .more { display: inline-flex; align-items: center; min-height: var(--tap); font-weight: 600; }
+.chargers h3 { margin: var(--space-5) 0 var(--space-2); font-size: 18px; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.chargers .board .name, .chargers .board .text { overflow-wrap: anywhere; min-width: 0; }
+.part-of { margin: 0 0 var(--space-4); }
+.part-of a { display: inline-flex; align-items: center; min-height: var(--tap); font-weight: 600; }

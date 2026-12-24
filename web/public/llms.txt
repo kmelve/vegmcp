@@ -46,3 +46,4 @@
 - [Terms of use](https://vegmcp.no/en/terms/)
 - [Fjelloverganger](https://vegmcp.no/fjell/) and [Mountain passes](https://vegmcp.no/en/pass/): a page per pass with its status history
 - [Tunneler](https://vegmcp.no/tunnel/) and [Tunnels](https://vegmcp.no/en/tunnel/): a page per tunnel with its status history
+- [Oslo–Bergen over fjellet](https://vegmcp.no/rute/oslo-bergen) and [Oslo to Bergen over the mountains](https://vegmcp.no/en/route/oslo-bergen): the four mountain passes between Oslo and Bergen side by side, with status, the best time to cross, the highest point and fast chargers near each pass

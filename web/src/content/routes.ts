@@ -1,0 +1,156 @@
+// Route pages: one page per corridor over the mountains, with every way over it side by side
+// (layouts/Route.astro). Norwegian is the original and English follows it; Polish and Lithuanian
+// route pages are not made yet, so the language menu sends those readers to their front page.
+// The route guide text is a first draft for Knut to rewrite in his own words.
+
+import type { Lang } from "./langs";
+
+export type RouteLang = "nb" | "en";
+export const ROUTE_LANGS: RouteLang[] = ["nb", "en"];
+export const isRouteLang = (l: Lang): l is RouteLang => l === "nb" || l === "en";
+export const ROUTE_PATH: Record<RouteLang, string> = { nb: "/rute/", en: "/en/route/" };
+
+export interface Crossing {
+  /** The pass as Statens vegvesen names it, so the tools find it. */
+  pass: string;
+  road: string;
+  /** A tunnel on this way that can close it too. */
+  tunnel?: { name: string; road: string };
+  via: Record<RouteLang, string>;
+}
+
+export interface Route {
+  slug: string;
+  name: Record<RouteLang, string>;
+  crossings: Crossing[];
+  guide: Record<RouteLang, string[]>;
+}
+
+export const ROUTES: Route[] = [
+  {
+    slug: "oslo-bergen",
+    name: { nb: "Oslo–Bergen", en: "Oslo to Bergen" },
+    crossings: [
+      { pass: "Filefjell", road: "E16", tunnel: { name: "Lærdalstunnelen", road: "E16" }, via: { nb: "Via Valdres og Lærdalstunnelen", en: "Through Valdres and the Lærdal Tunnel" } },
+      { pass: "Hemsedalsfjellet", road: "Rv52", tunnel: { name: "Lærdalstunnelen", road: "E16" }, via: { nb: "Via Gol og Hemsedal, inn på E16 ved Borlaug og gjennom Lærdalstunnelen", en: "Through Gol and Hemsedal, joining the E16 at Borlaug and going through the Lærdal Tunnel" } },
+      { pass: "Hardangervidda", road: "Rv7", via: { nb: "Via Geilo, over vidda og ned til Eidfjord", en: "Through Geilo, across the plateau and down to Eidfjord" } },
+      { pass: "Haukelifjell", road: "E134", via: { nb: "Via Kongsberg og Røldal, den sørligste vegen", en: "Through Kongsberg and Røldal, the southernmost road" } },
+    ],
+    guide: {
+      nb: [
+        "Mellom Oslo og Bergen går det fire veger over fjellet. Når én er stengt eller har kolonnekjøring, er ofte en av de andre åpen, så sjekk alle fire før du velger.",
+        "E16 over Filefjell og Rv52 over Hemsedalsfjellet går begge gjennom Lærdalstunnelen. Er tunnelen stengt, hjelper det ikke at fjellet er åpent.",
+        "Rv7 over Hardangervidda og E134 over Haukelifjell går lenger sør og har ingen felles tunnel med de to andre.",
+      ],
+      en: [
+        "Four roads cross the mountains between Oslo and Bergen. When one is closed or has convoy driving, another is often open, so check all four before you choose.",
+        "The E16 over Filefjell and the Rv52 over Hemsedalsfjellet both go through the Lærdal Tunnel. If the tunnel is closed, an open pass doesn't help.",
+        "The Rv7 over Hardangervidda and the E134 over Haukelifjell run further south and share no tunnel with the other two.",
+      ],
+    },
+  },
+];
+
+export const findRoute = (slug: string | undefined) => ROUTES.find((r) => r.slug === slug) ?? null;
+
+/** The routes a pass is part of, for the link on its page. */
+export const routesWith = (pass: string, road: string) =>
+  ROUTES.filter((r) => r.crossings.some((c) => c.pass.toLowerCase() === pass.toLowerCase() && c.road === road));
+
+const clock = (iso: string, lang: RouteLang) => new Date(iso).toLocaleTimeString(lang === "nb" ? "nb-NO" : "en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Oslo" });
+const day = (iso: string, lang: RouteLang) => new Intl.DateTimeFormat(lang === "nb" ? "nb-NO" : "en-GB", { day: "numeric", month: "long", timeZone: "Europe/Oslo" }).format(new Date(iso));
+const dec = (n: number, lang: RouteLang) => n.toLocaleString(lang === "nb" ? "nb-NO" : "en-GB", { maximumFractionDigits: 1 });
+const list = (items: string[], lang: RouteLang) => new Intl.ListFormat(lang === "nb" ? "nb-NO" : "en-GB", { type: "conjunction" }).format(items);
+
+export const routeCopy = {
+  nb: {
+    title: (name: string) => `${name} med bil om vinteren: fjelloverganger, vær og lading`,
+    description: (name: string) => `Hvilken veg over fjellet mellom ${name.replace("–", " og ")} er åpen nå? Status, beste tid å kjøre over, stigning og hurtigladere for alle fire vegene.`,
+    h1: (name: string) => `${name} over fjellet`,
+    lead: "Alle fire vegene over fjellet på ett sted: hva som er åpent nå, når været er best for å kjøre over, hvor høyt det går og hvor du kan hurtiglade før du kjører opp.",
+    todayH: "I dag",
+    today: (open: string[], other: string[]) =>
+      open.length
+        ? `Åpne nå: ${list(open, "nb")}.${other.length ? ` ${list(other, "nb")} har problemer.` : ""}`
+        : `Ingen av vegene er helt åpne nå: ${list(other, "nb")}.`,
+    read: (iso: string) => `Sist sjekket kl. ${clock(iso, "nb")}.`,
+    via: "Vegen",
+    status: "Status nå",
+    risk: (closure: number | undefined, convoy: number | undefined, hours: number) => {
+      const parts = [closure != null ? `${closure} % for stenging` : "", convoy != null ? `${convoy} % for kolonnekjøring` : ""].filter(Boolean);
+      return parts.length ? `Statens vegvesens risiko de neste ${hours} timene: ${list(parts, "nb")}.` : "";
+    },
+    best: "Beste tid på toppen",
+    top: (m: number) => `Høyeste punkt ${dec(m, "nb")} moh.`,
+    winter: (s: { closures: number; convoys: number; longestClosedH: number | null; since: string }) =>
+      `Siden ${day(s.since, "nb")}: ${s.closures} ${s.closures === 1 ? "stenging" : "stenginger"} og ${s.convoys} ${s.convoys === 1 ? "periode" : "perioder"} med kolonnekjøring${s.longestClosedH != null ? `, lengste stenging ${dec(s.longestClosedH, "nb")} timer` : ""}.`,
+    tunnel: (name: string, state: string) => `${name}: ${state.toLowerCase()}.`,
+    passLink: (name: string) => `Alt om ${name}`,
+    chargersH: "Hurtigladere nær fjellet",
+    chargersLead: (km: number) => `Offentlige ladestasjoner med minst 50 kW innen ${km} km fra midten av fjellovergangen, nærmest først. Avstanden er i luftlinje, ikke langs vegen.`,
+    charger: (c: { maxKw: number; fastPoints: number; km: number }) => `opptil ${c.maxKw} kW, ${c.fastPoints} ${c.fastPoints === 1 ? "hurtigpunkt" : "hurtigpunkter"}, ${dec(c.km, "nb")} km unna`,
+    open24h: "døgnåpen",
+    noChargers: "Ingen offentlige hurtigladere i nærheten ifølge NOBIL.",
+    chargersSource: "Kilde: [NOBIL](https://info.nobil.no/api) fra Enova, CC BY 4.0. Sjekk at laderen virker før du regner med den.",
+    guideH: "Slik velger du veg",
+    historyNote: "Tellingen starter da vi begynte å logge, 11. desember 2026. Hull i loggen kan få en stenging til å se lengre ut.",
+    askH: "Spør assistenten din",
+    ask: "Med vegmcp i ChatGPT eller Claude får du svaret i samtalen, med de samme dataene som på denne siden.",
+    prompts: (name: string) => [
+      `Hvilken veg over fjellet er best mellom ${name.replace("–", " og ")} i morgen tidlig?`,
+      `Jeg kjører elbil fra ${name.split("–")[0]} i ettermiddag. Hvilken fjellovergang bør jeg velge, og hvor lader jeg før fjellet?`,
+    ],
+    askCta: "Legg til vegmcp i ChatGPT eller Claude",
+    caution: "Siden sier ikke at det er trygt å kjøre. Stenginger kan komme på kort varsel. Sjekk [vegvesen.no/trafikk](https://www.vegvesen.no/trafikk/) eller ring 175 før du drar, og ha med vinterutstyr.",
+    credit: "Inneholder data under NLOD tilgjengeliggjort av Statens vegvesen. Historikken er satt sammen av vegmcp. Værvarselet er fra",
+    nobilCredit: "Ladestasjoner: NOBIL fra Enova, CC BY 4.0.",
+    climbCredit: "Høyder fra NVDB, Statens vegvesen, NLOD.",
+    home: "Til forsiden",
+    partOf: (name: string) => `Del av ruta ${name}`,
+  },
+  en: {
+    title: (name: string) => `${name} by car in winter: mountain passes, weather and charging`,
+    description: (name: string) => `Which road over the mountains from ${name.replace(" to ", " to ")} is open now? Status, the best time to cross, the climb and fast chargers for all four roads.`,
+    h1: (name: string) => `${name} over the mountains`,
+    lead: "All four roads over the mountains in one place: what's open now, when the weather is best for crossing, how high each goes and where to fast-charge before you climb.",
+    todayH: "Today",
+    today: (open: string[], other: string[]) =>
+      open.length
+        ? `Open now: ${list(open, "en")}.${other.length ? ` ${list(other, "en")} ${other.length === 1 ? "has" : "have"} problems.` : ""}`
+        : `None of the roads is fully open now: ${list(other, "en")}.`,
+    read: (iso: string) => `Last checked at ${clock(iso, "en")}.`,
+    via: "The road",
+    status: "Status now",
+    risk: (closure: number | undefined, convoy: number | undefined, hours: number) => {
+      const parts = [closure != null ? `${closure}% for a closure` : "", convoy != null ? `${convoy}% for convoy driving` : ""].filter(Boolean);
+      return parts.length ? `Statens vegvesen's risk over the next ${hours} hours: ${list(parts, "en")}.` : "";
+    },
+    best: "Best time on top",
+    top: (m: number) => `Highest point ${dec(m, "en")} m above sea level.`,
+    winter: (s: { closures: number; convoys: number; longestClosedH: number | null; since: string }) =>
+      `Since ${day(s.since, "en")}: ${s.closures} ${s.closures === 1 ? "closure" : "closures"} and ${s.convoys} ${s.convoys === 1 ? "period" : "periods"} of convoy driving${s.longestClosedH != null ? `, longest closure ${dec(s.longestClosedH, "en")} hours` : ""}.`,
+    tunnel: (name: string, state: string) => `${name}: ${state.toLowerCase()}.`,
+    passLink: (name: string) => `All about ${name}`,
+    chargersH: "Fast chargers near the pass",
+    chargersLead: (km: number) => `Public charging stations with at least 50 kW within ${km} km of the middle of the pass, nearest first. Distances are in a straight line, not along the road.`,
+    charger: (c: { maxKw: number; fastPoints: number; km: number }) => `up to ${c.maxKw} kW, ${c.fastPoints} fast ${c.fastPoints === 1 ? "point" : "points"}, ${dec(c.km, "en")} km away`,
+    open24h: "open 24 hours",
+    noChargers: "No public fast chargers nearby, according to NOBIL.",
+    chargersSource: "Source: [NOBIL](https://info.nobil.no/api) by Enova, CC BY 4.0. Check that a charger works before you count on it.",
+    guideH: "How to choose a road",
+    historyNote: "The count starts when our log began, on 11 December 2026. Gaps in the log can make a closure look longer.",
+    askH: "Ask your assistant",
+    ask: "With vegmcp in ChatGPT or Claude you get the answer in the chat, from the same data as this page.",
+    prompts: (name: string) => [
+      `Which road over the mountains is best from ${name.replace(" to ", " to ")} tomorrow morning?`,
+      `I'm driving an EV from ${name.split(" to ")[0]} this afternoon. Which mountain pass should I take, and where do I charge before it?`,
+    ],
+    askCta: "Add vegmcp to ChatGPT or Claude",
+    caution: "This page doesn't say it's safe to drive. Closures can come at short notice. Check [vegvesen.no/trafikk](https://www.vegvesen.no/trafikk/) or call 175 before you leave, and bring winter gear.",
+    credit: "Contains data under NLOD made available by Statens vegvesen (the Norwegian Public Roads Administration). The history is compiled by vegmcp. The weather forecast is from",
+    nobilCredit: "Charging stations: NOBIL by Enova, CC BY 4.0.",
+    climbCredit: "Heights from NVDB, Statens vegvesen, NLOD.",
+    home: "To the front page",
+    partOf: (name: string) => `Part of the route ${name}`,
+  },
+};
