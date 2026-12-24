@@ -49,6 +49,42 @@ export const ROUTES: Route[] = [
       ],
     },
   },
+  {
+    slug: "oslo-trondheim",
+    name: { nb: "Oslo–Trondheim", en: "Oslo to Trondheim" },
+    crossings: [
+      { pass: "Dovrefjell", road: "E6", via: { nb: "Via Gudbrandsdalen og over Dovrefjell", en: "Up Gudbrandsdalen and over Dovrefjell" } },
+      { pass: "Kvikne", road: "Rv3", via: { nb: "Via Østerdalen og over Kvikne, inn på E6 ved Ulsberg", en: "Up Østerdalen and over Kvikne, joining the E6 at Ulsberg" } },
+    ],
+    guide: {
+      nb: [
+        "Mellom Oslo og Trondheim går det to veger over fjellet: E6 gjennom Gudbrandsdalen over Dovrefjell, og Rv3 gjennom Østerdalen over Kvikne. De møtes ved Ulsberg, så resten av turen til Trondheim er felles.",
+        "Er Dovrefjell stengt eller har kolonnekjøring, kan Rv3 være et alternativ, og omvendt. Sjekk begge før du velger, og husk at en omkjøring kan bety en annen ladeplan.",
+      ],
+      en: [
+        "Two roads cross the mountains between Oslo and Trondheim: the E6 up Gudbrandsdalen over Dovrefjell, and the Rv3 up Østerdalen over Kvikne. They meet at Ulsberg, so the rest of the drive to Trondheim is the same.",
+        "When Dovrefjell is closed or has convoy driving, the Rv3 can be the way round, and the other way about. Check both before you choose, and remember that a detour can mean a different charging plan.",
+      ],
+    },
+  },
+  {
+    slug: "oslo-haugesund",
+    name: { nb: "Oslo–Haugesund", en: "Oslo to Haugesund" },
+    crossings: [
+      { pass: "Haukelifjell", road: "E134", via: { nb: "Via Kongsberg, Haukeli og Røldal", en: "Through Kongsberg, Haukeli and Røldal" } },
+      { pass: "Hardangervidda", road: "Rv7", via: { nb: "Via Geilo og Hardangervidda, ned Hardanger og Sørfjorden til Odda, og inn på E134 vest for Røldal", en: "Through Geilo and over Hardangervidda, down Hardanger and the Sørfjord to Odda, joining the E134 west of Røldal" } },
+    ],
+    guide: {
+      nb: [
+        "E134 over Haukelifjell er den korteste vegen fra Oslo til Haugesund og Karmøy. Vest for Røldal går den også over strekningen Seljestad–Håra, som Statens vegvesen melder som egen fjellovergang.",
+        "Er Haukelifjell stengt, er Rv7 over Hardangervidda og videre via Odda den vanlige vegen rundt. Den er lengre, så regn med mer tid og flere ladestopp.",
+      ],
+      en: [
+        "The E134 over Haukelifjell is the shortest road from Oslo to Haugesund and Karmøy. West of Røldal it also crosses the Seljestad–Håra stretch, which Statens vegvesen reports as a pass of its own.",
+        "When Haukelifjell is closed, the Rv7 over Hardangervidda and on through Odda is the usual way round. It is longer, so plan for more time and more charging stops.",
+      ],
+    },
+  },
 ];
 
 export const findRoute = (slug: string | undefined) => ROUTES.find((r) => r.slug === slug) ?? null;
@@ -62,12 +98,19 @@ const day = (iso: string, lang: RouteLang) => new Intl.DateTimeFormat(lang === "
 const dec = (n: number, lang: RouteLang) => n.toLocaleString(lang === "nb" ? "nb-NO" : "en-GB", { maximumFractionDigits: 1 });
 const list = (items: string[], lang: RouteLang) => new Intl.ListFormat(lang === "nb" ? "nb-NO" : "en-GB", { type: "conjunction" }).format(items);
 
+/** "Both roads", "all four roads": the route's crossings, counted in words. */
+const ALL: Record<RouteLang, Record<number, string>> = {
+  nb: { 2: "begge vegene", 3: "alle tre vegene", 4: "alle fire vegene" },
+  en: { 2: "both roads", 3: "all three roads", 4: "all four roads" },
+};
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
 export const routeCopy = {
   nb: {
     title: (name: string) => `${name} med bil om vinteren: fjelloverganger, vær og lading`,
-    description: (name: string) => `Hvilken veg over fjellet mellom ${name.replace("–", " og ")} er åpen nå? Status, beste tid å kjøre over, stigning og hurtigladere for alle fire vegene.`,
+    description: (name: string, n: number) => `Hvilken veg over fjellet mellom ${name.replace("–", " og ")} er åpen nå? Status, beste tid å kjøre over, stigning og hurtigladere for ${ALL.nb[n] ?? "alle vegene"}.`,
     h1: (name: string) => `${name} over fjellet`,
-    lead: "Alle fire vegene over fjellet på ett sted: hva som er åpent nå, når været er best for å kjøre over, hvor høyt det går og hvor du kan hurtiglade før du kjører opp.",
+    lead: (n: number) => `${cap(ALL.nb[n] ?? "alle vegene")} over fjellet på ett sted: hva som er åpent nå, når været er best for å kjøre over, hvor høyt det går og hvor du kan hurtiglade før du kjører opp.`,
     todayH: "I dag",
     today: (open: string[], other: string[]) =>
       open.length
@@ -110,9 +153,9 @@ export const routeCopy = {
   },
   en: {
     title: (name: string) => `${name} by car in winter: mountain passes, weather and charging`,
-    description: (name: string) => `Which road over the mountains from ${name.replace(" to ", " to ")} is open now? Status, the best time to cross, the climb and fast chargers for all four roads.`,
+    description: (name: string, n: number) => `Which road over the mountains from ${name} is open now? Status, the best time to cross, the climb and fast chargers for ${ALL.en[n] ?? "every road"}.`,
     h1: (name: string) => `${name} over the mountains`,
-    lead: "All four roads over the mountains in one place: what's open now, when the weather is best for crossing, how high each goes and where to fast-charge before you climb.",
+    lead: (n: number) => `${cap(ALL.en[n] ?? "every road")} over the mountains in one place: what's open now, when the weather is best for crossing, how high each goes and where to fast-charge before you climb.`,
     todayH: "Today",
     today: (open: string[], other: string[]) =>
       open.length

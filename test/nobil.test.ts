@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { chargersFrom, fastChargersNear, kwOf, positionOf, resetNobilCache } from "../agent/lib/nobil";
-import { routesWith, findRoute, ROUTES } from "../web/src/content/routes";
+import { routesWith, findRoute, ROUTES, routeCopy } from "../web/src/content/routes";
 import { riskFrom } from "../web/src/lib/route";
 
 // A NOBIL v3 search answer in the shape the API docs give (csmd, attr.st, attr.conn by connector number).
@@ -79,10 +79,21 @@ test("the Oslo to Bergen route has its four crossings, and pass pages find it", 
   const r = findRoute("oslo-bergen");
   assert.ok(r);
   assert.deepEqual(r.crossings.map((c) => `${c.road} ${c.pass}`), ["E16 Filefjell", "Rv52 Hemsedalsfjellet", "Rv7 Hardangervidda", "E134 Haukelifjell"]);
-  assert.deepEqual(routesWith("Haukelifjell", "E134").map((x) => x.slug), ["oslo-bergen"]);
-  assert.deepEqual(routesWith("Dovrefjell", "E6"), []);
+  assert.deepEqual(routesWith("Haukelifjell", "E134").map((x) => x.slug), ["oslo-bergen", "oslo-haugesund"]);
+  assert.deepEqual(routesWith("Dovrefjell", "E6").map((x) => x.slug), ["oslo-trondheim"]);
+  assert.deepEqual(routesWith("Vikafjellet", "Rv13"), []);
   assert.equal(findRoute("nowhere"), null);
   for (const route of ROUTES) for (const l of ["nb", "en"] as const) assert.ok(route.guide[l].length && route.name[l] && route.crossings.every((c) => c.via[l]));
+  // Every route offers a choice, and its slugs are unique.
+  for (const route of ROUTES) assert.ok(route.crossings.length >= 2, route.slug);
+  assert.equal(new Set(ROUTES.map((r) => r.slug)).size, ROUTES.length);
+});
+
+test("route copy counts the roads in words", () => {
+  assert.match(routeCopy.nb.lead(2), /^Begge vegene/);
+  assert.match(routeCopy.nb.lead(4), /^Alle fire vegene/);
+  assert.match(routeCopy.en.lead(2), /^Both roads/);
+  assert.match(routeCopy.en.description("Oslo to Trondheim", 2), /both roads\.$/);
 });
 
 test("Statens vegvesen's risk for one pass out of a status answer", () => {
