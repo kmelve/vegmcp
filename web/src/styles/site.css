@@ -63,7 +63,7 @@ section.band { padding-block: clamp(40px, 6vw, 80px); }
    in the header row from 900 px. aria-current marks the list you're in. */
 .nav .road-link { display: none; }
 .roadnav { display: flex; gap: var(--space-2); padding-bottom: var(--space-3); }
-.roadnav a { flex: 1 1 0; min-width: 0; display: inline-flex; align-items: center; justify-content: center; min-height: var(--tap); padding: 0 var(--space-3); border-radius: 10px; background: rgba(255,255,255,.12); font-weight: 700; text-decoration: none; text-align: center; overflow-wrap: anywhere; }
+.roadnav a { flex: 1 1 0; min-width: 0; display: inline-flex; align-items: center; justify-content: center; min-height: var(--tap); padding: 0 var(--space-3); border-radius: 10px; background: rgba(255,255,255,.12); font-weight: 700; text-decoration: none; text-align: center; overflow-wrap: break-word; }
 .roadnav a[aria-current=page], .nav .road-link[aria-current=page] { text-decoration: underline; text-underline-offset: 4px; }
 .roadnav a:hover, .roadnav a:focus-visible { background: rgba(255,255,255,.22); }
 @media (min-width: 900px) {
@@ -141,6 +141,12 @@ canvas.snow[data-ready] ~ * .snow-still, .hero:has(canvas.snow[data-ready]) .sno
 .board .state { font-weight: 800; white-space: nowrap; display: flex; align-items: center; gap: 8px; }
 .board .state::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: currentColor; }
 .board .text { grid-column: 1 / -1; color: var(--muted); font-size: 15px; }
+.board .risk { grid-column: 1 / -1; color: var(--muted); font-size: 14px; text-wrap: pretty; }
+.hub-count { font-size: 18px; font-weight: 600; margin: var(--space-5) 0 0; max-width: 60ch; text-wrap: pretty; }
+.hub-faq { margin-top: var(--space-6); max-width: 70ch; }
+.hub-faq h3 { margin: var(--space-5) 0 4px; font-size: 18px; text-wrap: pretty; }
+.hub-faq p { text-wrap: pretty; overflow-wrap: break-word; }
+.hub-answer a { display: inline-flex; align-items: center; min-height: var(--tap); font-weight: 600; }
 .s-open { color: var(--open); } .s-caution, .s-convoy, .s-intermittent_closures { color: var(--warn); }
 .s-closed, .s-winter_closed { color: var(--pole); } .s-unknown { color: var(--muted); }
 .board .empty { color: var(--muted); border: 0; }
@@ -170,7 +176,7 @@ canvas.snow[data-ready] ~ * .snow-still, .hero:has(canvas.snow[data-ready]) .sno
 /* install */
 .url { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; background: var(--sign); color: #fff; border-radius: 12px; padding: 14px 16px; margin: 0 0 20px; }
 .url span { font-weight: 600; }
-.url code { flex: 1 1 220px; font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+.url code { flex: 1 1 220px; font-size: 17px; font-weight: 600; overflow-wrap: break-word; }
 .copy { font: 800 15px/1 Overpass, ui-sans-serif, system-ui, sans-serif; border: 0; border-radius: 8px; min-height: 44px; padding: 0 16px; cursor: pointer; background: var(--tint); color: var(--ink); flex: none; }
 .url .copy { background: #fff; color: var(--sign); }
 .apps { border-top: 1px solid var(--line); }
@@ -221,7 +227,7 @@ footer p:last-child { margin-bottom: 0; }
 .site-map ul { list-style: none; margin: 0 0 var(--space-4); padding: 0; }
 .site-map ul:last-child { margin-bottom: 0; }
 .site-map li { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--space-1); min-width: 0; }
-.site-map a { display: inline-flex; align-items: center; min-height: var(--tap); min-width: 0; overflow-wrap: anywhere; }
+.site-map a { display: inline-flex; align-items: center; min-height: var(--tap); min-width: 0; overflow-wrap: break-word; }
 .site-map .all { font-weight: 700; }
 .site-map .note { color: var(--muted); }
 @media (min-width: 768px) { .site-map { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-6); } }
@@ -295,14 +301,14 @@ footer p:last-child { margin-bottom: 0; }
 .pick { border: 1px solid var(--line); border-radius: 10px; padding: var(--space-3) var(--space-4); background: var(--tint); min-width: 0; }
 .pick p { margin: 0; }
 .pick-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--space-1) var(--space-3); }
-.pick .when { font-weight: 800; overflow-wrap: anywhere; }
-.pick .why { color: var(--muted); font-size: var(--text-sm); margin-top: var(--space-1); overflow-wrap: anywhere; }
+.pick .when { font-weight: 800; overflow-wrap: break-word; }
+.pick .why { color: var(--muted); font-size: var(--text-sm); margin-top: var(--space-1); overflow-wrap: break-word; }
 .pick .show { display: inline-flex; align-items: center; min-height: var(--tap); font-size: var(--text-sm); font-weight: 600; }
 .l-0 { --lvl: var(--open); } .l-1 { --lvl: var(--warn); } .l-2 { --lvl: var(--pole); }
 .lvl { font-weight: 800; color: var(--lvl); white-space: nowrap; display: inline-flex; align-items: center; gap: 8px; }
 /* The same dot as the board's status, so a level reads the same everywhere. No coloured side borders (see AGENTS.md). */
 .lvl::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: currentColor; flex: none; }
-.avoid { margin: 0; padding-left: 1.2em; } .avoid li { overflow-wrap: anywhere; }
+.avoid { margin: 0; padding-left: 1.2em; } .avoid li { overflow-wrap: break-word; }
 .strip-wrap { overflow-x: auto; overscroll-behavior-x: contain; margin: 0 calc(-1 * var(--space-1)); padding: 0 var(--space-1) var(--space-2); }
 .strip { list-style: none; display: flex; gap: 2px; padding: 0; margin: 0; width: max-content; }
 .strip .h a { display: grid; grid-template-rows: 18px 44px 18px; width: 22px; text-decoration: none; color: var(--muted); font-size: 12px; }
@@ -350,13 +356,13 @@ footer p:last-child { margin-bottom: 0; }
 .heavy-facts dt { color: var(--muted); font-size: var(--text-sm); font-weight: 600; }
 .heavy-facts dd { margin: 0; font-size: 26px; font-weight: 800; line-height: 1.2; }
 .heavy-facts dd.none { font-size: var(--text-base); font-weight: 600; }
-.heavy-facts .where { display: block; font-size: var(--text-sm); font-weight: 600; color: var(--muted); overflow-wrap: anywhere; }
+.heavy-facts .where { display: block; font-size: var(--text-sm); font-weight: 600; color: var(--muted); overflow-wrap: break-word; }
 .heavy a.more, .climb a.more { display: inline-flex; align-items: center; min-height: var(--tap); font-weight: 600; }
 /* truck pages: the language links under the title, and each rule with its source under it */
 .rules { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--space-4); }
 .rules li { border-bottom: 1px solid var(--line); padding-bottom: var(--space-4); }
 .rules p { margin: 0; }
-.rules .src { margin-top: var(--space-1); font-size: var(--text-sm); color: var(--muted); overflow-wrap: anywhere; }
+.rules .src { margin-top: var(--space-1); font-size: var(--text-sm); color: var(--muted); overflow-wrap: break-word; }
 
 /* Climb and bends on pass pages (components/PassClimb.astro): an altitude sparkline and the road
    seen from above. Lines use the ink colour; the steepest stretches and hairpins use --pole. */
@@ -402,9 +408,9 @@ footer p:last-child { margin-bottom: 0; }
 /* The latest message sits with the status, under its own time, so the two read together. */
 .now-msg { margin-top: var(--space-4); }
 .now-msg .sub { margin: 0 0 var(--space-2); }
-.now-msg > p { text-wrap: pretty; overflow-wrap: anywhere; }
+.now-msg > p { text-wrap: pretty; overflow-wrap: break-word; }
 .next-note { margin-top: var(--space-3); border: 1px solid var(--line); border-radius: 10px; padding: var(--space-3) var(--space-4); background: var(--tint); max-width: 60ch; }
-.next-note p { margin: 0; text-wrap: pretty; overflow-wrap: anywhere; }
+.next-note p { margin: 0; text-wrap: pretty; overflow-wrap: break-word; }
 .next-note .sub { margin-top: var(--space-1); }
 .day-note { border: 1px solid var(--line); border-radius: 10px; padding: var(--space-3) var(--space-4); background: var(--tint); max-width: 60ch; }
 
@@ -446,8 +452,8 @@ footer p:last-child { margin-bottom: 0; }
 .ways { list-style: none; padding: 0; margin: var(--space-4) 0; display: grid; gap: var(--space-3); }
 @media (min-width: 820px) { .ways { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .way { border: 1px solid var(--line); border-radius: 10px; padding: var(--space-3) var(--space-4); background: var(--tint); min-width: 0; }
-.way h3 { margin: 0 0 var(--space-1); font-size: 18px; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); overflow-wrap: anywhere; }
-.way p { margin: var(--space-1) 0 0; overflow-wrap: anywhere; }
+.way h3 { margin: 0 0 var(--space-1); font-size: 18px; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); overflow-wrap: break-word; }
+.way p { margin: var(--space-1) 0 0; overflow-wrap: break-word; }
 .way .via { color: var(--muted); }
 .way .state { font-weight: 800; display: inline-flex; align-items: center; gap: 8px; }
 .way .state::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: currentColor; flex: none; }
