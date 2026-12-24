@@ -35,7 +35,7 @@ export const privacy: Record<Lang, About> = {
           "Svaret holdes i minnet på serveren i opptil 60 sekunder, slik at like spørsmål kan dele svar. Det skrives ikke ned. Verktøyene pass_changes og crossing_window gir assistenten en markør som assistenten selv tar vare på. Vi lagrer den ikke.",
           "For crossing_window henter serveren værvarsel fra [Meteorologisk institutt](https://api.met.no/) for noen punkter langs fjellovergangen. Meteorologisk institutt får de punktene og serverens adresse, ikke noe om deg eller hva du spurte om.",
           "For heavy_vehicles, pass_profile og avsnittene om tunge kjøretøy og stigning på sidene for fjelloverganger spør serveren [NVDB](https://nvdbapiles.atlas.vegvesen.no/), Statens vegvesens vegdatabase, om vegnummeret og et område rundt fjellovergangen. NVDB får det og serverens adresse, ikke noe om deg.",
-          "For hurtigladerne på rutesidene spør serveren [NOBIL](https://info.nobil.no/api), Enovas register over ladestasjoner, om stasjoner innen 40 km fra midten av hver fjellovergang. NOBIL får det punktet og serverens adresse, ikke noe om deg. Svaret holdes i minnet i opptil seks timer.",
+          "For hurtigladerne på sidene for fjelloverganger og rutesidene spør serveren [NOBIL](https://info.nobil.no/api), Enovas register over ladestasjoner, om stasjoner innen 40 km fra midten av hver fjellovergang. NOBIL får det punktet og serverens adresse, ikke noe om deg. Svaret holdes i minnet i opptil seks timer.",
         ],
       },
       {
@@ -121,7 +121,7 @@ export const privacy: Record<Lang, About> = {
           "The answer is held in the server's memory for up to 60 seconds, so identical questions can share it. It isn't written down. The pass_changes and crossing_window tools give your assistant a cursor that the assistant keeps. We don't store it.",
           "For crossing_window the server fetches MET Norway's forecast from [api.met.no](https://api.met.no/) for a few points along the pass. MET Norway gets those points and the server's address, nothing about you or what you asked.",
           "For heavy_vehicles, pass_profile and the heavy vehicles and climb sections on pass pages, the server asks [NVDB](https://nvdbapiles.atlas.vegvesen.no/), Statens vegvesen's road database, about the road number and an area around the pass. NVDB gets that and the server's address, nothing about you.",
-          "For the fast chargers on the route pages, the server asks [NOBIL](https://info.nobil.no/api), Enova's register of charging stations, for stations within 40 km of the middle of each pass. NOBIL gets that point and the server's address, nothing about you. The answer is held in memory for up to six hours.",
+          "For the fast chargers on the mountain pass and route pages, the server asks [NOBIL](https://info.nobil.no/api), Enova's register of charging stations, for stations within 40 km of the middle of each pass. NOBIL gets that point and the server's address, nothing about you. The answer is held in memory for up to six hours.",
         ],
       },
       {
@@ -207,7 +207,7 @@ export const privacy: Record<Lang, About> = {
           "Odpowiedź jest trzymana w pamięci serwera do 60 sekund, żeby identyczne pytania mogły z niej skorzystać. Nie jest nigdzie zapisywana. Narzędzia pass_changes i crossing_window dają asystentowi kursor, który przechowuje asystent. My go nie przechowujemy.",
           "Dla crossing_window serwer pobiera prognozę Norweskiego Instytutu Meteorologicznego z [api.met.no](https://api.met.no/) dla kilku punktów wzdłuż przełęczy. Instytut dostaje te punkty i adres serwera, nic o tobie ani o twoim pytaniu.",
           "Dla heavy_vehicles, pass_profile oraz sekcji o pojazdach ciężkich i podjeździe na stronach przełęczy serwer pyta [NVDB](https://nvdbapiles.atlas.vegvesen.no/), bazę danych dróg Statens vegvesen, o numer drogi i obszar wokół przełęczy. NVDB dostaje to i adres serwera, nic o tobie.",
-          "Dla szybkich ładowarek na stronach tras serwer pyta [NOBIL](https://info.nobil.no/api), rejestr stacji ładowania prowadzony przez Enova, o stacje w promieniu 40 km od środka każdej przełęczy. NOBIL dostaje ten punkt i adres serwera, nic o tobie. Odpowiedź jest trzymana w pamięci do sześciu godzin.",
+          "Dla szybkich ładowarek na stronach przełęczy i tras serwer pyta [NOBIL](https://info.nobil.no/api), rejestr stacji ładowania prowadzony przez Enova, o stacje w promieniu 40 km od środka każdej przełęczy. NOBIL dostaje ten punkt i adres serwera, nic o tobie. Odpowiedź jest trzymana w pamięci do sześciu godzin.",
         ],
       },
       {
@@ -293,7 +293,7 @@ export const privacy: Record<Lang, About> = {
           "Atsakymas laikomas serverio atmintyje iki 60 sekundžių, kad vienodi klausimai galėtų juo pasinaudoti. Jis niekur neįrašomas. Įrankiai pass_changes ir crossing_window duoda asistentui žymeklį, kurį saugo asistentas. Mes jo nesaugome.",
           "Įrankiui crossing_window serveris parsisiunčia Norvegijos meteorologijos instituto prognozę iš [api.met.no](https://api.met.no/) keliems taškams palei perėją. Institutas gauna tuos taškus ir serverio adresą, nieko apie jus ar jūsų klausimą.",
           "Įrankiams heavy_vehicles ir pass_profile bei sunkiųjų transporto priemonių ir kilimo skyriams perėjų puslapiuose serveris klausia [NVDB](https://nvdbapiles.atlas.vegvesen.no/), Statens vegvesen kelių duomenų bazės, apie kelio numerį ir vietovę aplink perėją. NVDB gauna tai ir serverio adresą, nieko apie jus.",
-          "Greitiesiems įkrovikliams maršrutų puslapiuose serveris klausia [NOBIL](https://info.nobil.no/api), Enova įkrovimo stočių registro, apie stotis 40 km spinduliu nuo kiekvienos perėjos vidurio. NOBIL gauna tą tašką ir serverio adresą, nieko apie jus. Atsakymas laikomas atmintyje iki šešių valandų.",
+          "Greitiesiems įkrovikliams perėjų ir maršrutų puslapiuose serveris klausia [NOBIL](https://info.nobil.no/api), Enova įkrovimo stočių registro, apie stotis 40 km spinduliu nuo kiekvienos perėjos vidurio. NOBIL gauna tą tašką ir serverio adresą, nieko apie jus. Atsakymas laikomas atmintyje iki šešių valandų.",
         ],
       },
       {
