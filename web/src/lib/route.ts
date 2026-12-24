@@ -47,12 +47,15 @@ export async function loadRoute(route: Route): Promise<{ crossings: RouteCrossin
     Promise.all(tunnels.map(async (t) => [t.name, (await loadItem("tunnel", t.name, t.road))?.state ?? tunnelItems.find((i) => i.name === t.name)?.state ?? null] as const)),
     ...route.crossings.map(async (c) => {
       const item = itemOf(c.pass, c.road);
-      const [status, crossing, climb, chargers] = await Promise.all([
+      // Chargers wait for the climb profile, since it says where the pass starts and ends.
+      const climbP = climbFor(c.pass);
+      const [status, crossing, climb, search] = await Promise.all([
         callTool("mountain_pass_status", { pass: c.pass }, 3000),
         crossingFor(c.pass),
-        climbFor(c.pass),
-        chargersFor(c.pass, c.road, item),
+        climbP,
+        climbP.then((cl) => chargersFor(c.pass, c.road, item, hasClimb(cl) ? [cl.profile.start, cl.profile.end] : null)),
       ]);
+      const chargers = search?.chargers ?? null;
       return { c, item, status, crossing, climb, chargers };
     }),
   ]);

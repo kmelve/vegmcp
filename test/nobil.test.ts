@@ -109,7 +109,8 @@ test("the pass page charger section has words in every language", async () => {
     const c = passChargers[lang];
     assert.ok(c.h && c.none && c.open24h && c.credit.includes("CC BY 4.0"), lang);
     assert.match(c.source, /\[NOBIL\]\(https:\/\/info\.nobil\.no\/api\)/, lang);
-    assert.match(c.lead(40), /40/, lang);
+    assert.match(c.lead(40, "middle"), /40/, lang);
+    assert.notEqual(c.lead(40, "ends"), c.lead(40, "middle"), lang);
     assert.match(c.row({ maxKw: 150, fastPoints: 2, km: 6.4 }), /150/, lang);
   }
 });
