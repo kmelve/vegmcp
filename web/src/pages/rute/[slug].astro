@@ -1,0 +1,9 @@
+---
+// A route over the mountains (content/routes.ts). An unknown slug shows the 404 page.
+import Route from "../../layouts/Route.astro";
+import { findRoute } from "../../content/routes";
+export const prerender = false;
+const route = findRoute(Astro.params.slug);
+if (!route) return Astro.rewrite("/404");
+---
+<Route lang="nb" route={route} />

@@ -1,0 +1,174 @@
+---
+// One page per route over the mountains (content/routes.ts): every way over it side by side,
+// with the same live data as the pass pages, fast chargers near each pass and the route guide.
+import { copy, REPO_URL, AUTHOR } from "../content/copy";
+import { roadCopy } from "../content/roads";
+import { routeCopy, ROUTE_LANGS, ROUTE_PATH, type Route, type RouteLang } from "../content/routes";
+import { roadClass } from "../lib/board";
+import { heroClass, OSLO, sceneFor } from "../lib/scene";
+import { loadWeather } from "../lib/weather";
+import { sunElevation } from "../lib/sun";
+import { loadRoute, CHARGER_RADIUS_KM } from "../lib/route";
+import { ROAD_PATH } from "../lib/roads";
+import { linkify } from "../lib/links";
+import RoadScene from "../components/RoadScene.astro";
+import SiteHeader from "../components/SiteHeader.astro";
+import Translated from "../components/Translated.astro";
+import { PRIVACY_PATH, privacy } from "../content/privacy";
+import { TERMS_PATH, terms } from "../content/terms";
+import { LOCALE, PAGE_PATH } from "../content/langs";
+import "../styles/site.css";
+interface Props { lang: RouteLang; route: Route }
+const { lang, route } = Astro.props;
+const t = copy[lang];
+const r = roadCopy[lang];
+const rc = routeCopy[lang];
+const c = r.cross;
+// Before any await: Astro sends no header that a layout sets after one (test/cache-header.test.ts).
+Astro.response.headers.set("Cache-Control", "public, s-maxage=300, stale-while-revalidate=600");
+const stateOf = (s: string) => (s in t.board.states ? s : "unknown");
+const label = (s: string) => t.board.states[stateOf(s)];
+const [data, weather] = await Promise.all([loadRoute(route), loadWeather(OSLO.lat, OSLO.lon)]);
+const now = new Date();
+const month = Number(now.toLocaleString("en-GB", { month: "numeric", timeZone: "Europe/Oslo" }));
+const scene = sceneFor("pass", "open", weather, month, sunElevation(OSLO.lat, OSLO.lon, now));
+const name = route.name[lang];
+const nameOf = (x: { pass: string; road: string }) => `${x.road} ${x.pass}`;
+const open = data.crossings.filter((x) => x.state === "open").map(nameOf);
+const other = data.crossings.filter((x) => x.state !== "open").map((x) => `${nameOf(x)} (${label(x.state).toLowerCase()})`);
+const path = `${ROUTE_PATH[lang]}${route.slug}`;
+const alternates = Object.fromEntries(ROUTE_LANGS.map((l) => [l, `${ROUTE_PATH[l]}${route.slug}`]));
+const title = rc.title(name);
+const description = rc.description(name);
+const pageUrl = new URL(path, Astro.site).toString();
+const ogImage = new URL(`/og-${lang}.png`, Astro.site).toString();
+const passHref = (slug: string | null) => (slug ? `${ROAD_PATH[lang].pass}${slug}` : null);
+const anyChargers = data.crossings.some((x) => x.chargers);
+const anyClimb = data.crossings.some((x) => x.highestM != null);
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "WebPage",
+  name: title,
+  url: pageUrl,
+  inLanguage: LOCALE[lang],
+  description,
+  about: data.crossings.map((x) => ({ "@type": "Place", name: `${x.pass} (${x.road})`, containedInPlace: { "@type": "Country", name: "Norway" } })),
+};
+---
+<!doctype html>
+<html lang={t.lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0057a8" />
+    <title>{title} · vegmcp</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={pageUrl} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="vegmcp" />
+    <meta property="og:url" content={pageUrl} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={ogImage} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    {ROUTE_LANGS.map((l) => <link rel="alternate" hreflang={l} href={new URL(alternates[l], Astro.site)} />)}
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet" />
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+    <script is:inline>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+    <script is:inline defer src="/_vercel/insights/script.js"></script>
+  </head>
+  <body>
+    <header id="top" class={heroClass(scene)}>
+      <div class="wrap">
+        <SiteHeader lang={lang} alternates={alternates} />
+        <div class="intro about-intro road-intro">
+          <h1>{rc.h1(name)}</h1>
+          <p class="lead">{rc.lead}</p>
+        </div>
+      </div>
+      <RoadScene scene={scene} kind="pass" />
+    </header>
+    <main class="wrap prose road-body route-body">
+      <Translated lang={lang} original={alternates.nb} />
+      <section>
+        <h2>{rc.todayH}</h2>
+        <p class="route-answer">{rc.today(open, other)}</p>
+        <p class="sub">{rc.read(data.readAt)}</p>
+        <ol class="ways">
+          {data.crossings.map((x) => (
+            <li class="way">
+              <h3><span class={roadClass("road-id", x.road)}>{x.road}</span> {x.pass}</h3>
+              <p class="via">{route.crossings.find((k) => k.pass === x.pass)?.via[lang]}</p>
+              <p><span class={`state s-${stateOf(x.state)}`}>{label(x.state)}</span></p>
+              {x.risk && <p class="sub">{rc.risk(x.risk.closure, x.risk.convoy, x.risk.hours)}</p>}
+              {x.tunnel && <p class="sub">{rc.tunnel(x.tunnel.name, label(x.tunnel.state))}</p>}
+              {x.best && (
+                <p class="best"><strong>{rc.best}:</strong> {c.span(x.best.leaveFrom, x.best.leaveTo)} <span class={`lvl l-${x.best.level}`}>{c.level[x.best.level]}</span></p>
+              )}
+              {x.highestM != null && <p class="sub">{rc.top(x.highestM)}</p>}
+              {x.winter && <p class="sub">{rc.winter(x.winter)}</p>}
+              {passHref(x.slug) && <p><a class="more" href={passHref(x.slug)}>{rc.passLink(x.pass)}</a></p>}
+            </li>
+          ))}
+        </ol>
+        <p class="sub">{rc.historyNote}</p>
+        <p class="sub caution" set:html={linkify(rc.caution)} />
+      </section>
+      {anyChargers && (
+        <section class="chargers">
+          <h2>{rc.chargersH}</h2>
+          <p class="sub">{rc.chargersLead(CHARGER_RADIUS_KM)}</p>
+          {data.crossings.map((x) => x.chargers && (
+            <>
+              <h3><span class={roadClass("road-id", x.road)}>{x.road}</span> {x.pass}</h3>
+              {x.chargers.length ? (
+                <ul class="board history">
+                  {x.chargers.map((ch) => (
+                    <li>
+                      <span class="name">{ch.name}</span>
+                      <span class="text">{ch.place ? `${ch.place}, ` : ""}{rc.charger(ch)}{ch.open24h ? `, ${rc.open24h}` : ""}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : <p>{rc.noChargers}</p>}
+            </>
+          ))}
+          <p class="sub" set:html={linkify(rc.chargersSource)} />
+        </section>
+      )}
+      <section>
+        <h2>{rc.guideH}</h2>
+        {route.guide[lang].map((p) => <p>{p}</p>)}
+      </section>
+      <section class="ask-road">
+        <h2>{rc.askH}</h2>
+        <p class="sub">{rc.ask}</p>
+        <ul class="prompts">
+          {rc.prompts(name).map((p) => <li><q>{p}</q><button type="button" class="copy" data-copy={p}>{t.copy}</button></li>)}
+        </ul>
+        <p><a class="btn primary add" href={`${PAGE_PATH[lang].home}#install`}>{rc.askCta}</a></p>
+      </section>
+      <p><a class="btn primary back" href={PAGE_PATH[lang].home}>{rc.home}</a></p>
+    </main>
+    <footer>
+      <div class="wrap">
+        <p><strong>{t.creditH}.</strong> {rc.credit} <a href="https://www.met.no/">MET Norway</a> (CC BY 4.0).{anyClimb && <>{" "}{rc.climbCredit}</>}{anyChargers && <>{" "}{rc.nobilCredit}</>}</p>
+        <p>{t.built} <a href={REPO_URL}>{t.source}</a> · <a href={PRIVACY_PATH[lang]}>{privacy[lang].h1}</a> · <a href={TERMS_PATH[lang]}>{terms[lang].h1}</a></p>
+        <p>{t.madeBy} {AUTHOR.name} · <a href={AUTHOR.x} rel="me">X</a> · <a href={AUTHOR.linkedin} rel="me">LinkedIn</a></p>
+      </div>
+    </footer>
+    <script is:inline define:vars={{ copied: t.copied }}>
+      for (const btn of document.querySelectorAll("button.copy")) {
+        const label = btn.textContent;
+        btn.addEventListener("click", async () => {
+          try { await navigator.clipboard.writeText(btn.dataset.copy); btn.textContent = copied; }
+          catch { btn.textContent = "⚠"; }
+          setTimeout(() => (btn.textContent = label), 1500);
+        });
+      }
+    </script>
+  </body>
+</html>

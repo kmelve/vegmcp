@@ -196,4 +196,14 @@
     <xhtml:link rel="alternate" hreflang="pl" href="https://vegmcp.no/pl/ciezarowki/" />
     <xhtml:link rel="alternate" hreflang="lt" href="https://vegmcp.no/lt/sunkvezimiai/" />
   </url>
+  <url>
+    <loc>https://vegmcp.no/rute/oslo-bergen</loc>
+    <xhtml:link rel="alternate" hreflang="nb" href="https://vegmcp.no/rute/oslo-bergen" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://vegmcp.no/en/route/oslo-bergen" />
+  </url>
+  <url>
+    <loc>https://vegmcp.no/en/route/oslo-bergen</loc>
+    <xhtml:link rel="alternate" hreflang="nb" href="https://vegmcp.no/rute/oslo-bergen" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://vegmcp.no/en/route/oslo-bergen" />
+  </url>
 </urlset>

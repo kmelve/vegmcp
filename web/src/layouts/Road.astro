@@ -25,6 +25,7 @@ import ClimbGapNote from "../components/ClimbGap.astro";
 import { passClimb } from "../content/climb";
 import Translated from "../components/Translated.astro";
 import { LANGS, LOCALE, PAGE_PATH } from "../content/langs";
+import { isRouteLang, routeCopy, routesWith, ROUTE_PATH } from "../content/routes";
 import "../styles/site.css";
 // A pass or tunnel page passes the item it already read (pages/*/[slug].astro), so it is read once.
 interface Props { lang: Lang; kind: Kind; slug?: string; found?: Awaited<ReturnType<typeof getItem>> }
@@ -76,6 +77,8 @@ const scene = sceneFor(kind, item ? nowState : "open", heroWeather, heroMonth, s
 const hourHref = (iso: string) => `${path}?${AT_PARAM[lang]}=${hourKey(iso)}#top`;
 const c = r.cross;
 const events: RoadEvent[] = found?.events ?? [];
+// Route pages (layouts/Route.astro) this pass is on, linked from its page. Route pages are in Norwegian and English only.
+const partOf = item && kind === "pass" && isRouteLang(lang) ? routesWith(item.name, item.road) : [];
 const path = slug ? `${ROAD_PATH[lang][kind]}${slug}` : ROAD_PATH[lang][kind];
 const pathIn = (l: Lang) => (slug ? `${ROAD_PATH[l][kind]}${slug}` : ROAD_PATH[l][kind]);
 const alternates = Object.fromEntries(LANGS.map((l) => [l, pathIn(l)])) as Record<Lang, string>;
@@ -159,6 +162,7 @@ const jsonLd = item && {
     </header>
     <main class="wrap prose road-body">
       <Translated lang={lang} original={alternates.nb} />
+      {isRouteLang(lang) && partOf.map((rt) => <p class="part-of"><a href={`${ROUTE_PATH[lang]}${rt.slug}`}>{routeCopy[lang].partOf(rt.name[lang])}</a></p>)}
       {item && (
         <>
           <section>
