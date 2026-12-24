@@ -26,7 +26,9 @@ import ClimbGapNote from "../components/ClimbGap.astro";
 import { passClimb } from "../content/climb";
 import Translated from "../components/Translated.astro";
 import { LANGS, LOCALE, PAGE_PATH } from "../content/langs";
-import { chargersFor, CHARGER_RADIUS_KM, type Charger } from "../lib/chargers";
+import { chargersFor, CHARGER_RADIUS_KM, type ChargerSearch } from "../lib/chargers";
+import { mapsUrl } from "../lib/maps";
+import { mapsCopy } from "../content/maps";
 import { passChargers } from "../content/chargers";
 import { isRouteLang, routeCopy, routesWith, ROUTE_PATH } from "../content/routes";
 import "../styles/site.css";
@@ -52,14 +54,17 @@ const stored = item?.lat != null && item.lon != null ? { lat: item.lat, lon: ite
 // The list of all passes or tunnels shows an open road under the sky over Oslo.
 const weatherPlace = stored ?? (slug ? null : OSLO);
 // Pass pages also ask for the crossing windows (MET along the road plus Vegvesen's risk), in parallel.
-const [live, storedWeather, crossing, heavy, climb, chargers] = await Promise.all([
+// Chargers wait for the climb profile, since it says where the pass starts and ends.
+const climbP = item && kind === "pass" ? climbFor(item.name) : Promise.resolve(null as ClimbResult | null);
+const [live, storedWeather, crossing, heavy, climb, chargerSearch] = await Promise.all([
   item ? loadItem(kind, item.name, item.road) : Promise.resolve(null),
   weatherPlace ? loadWeather(weatherPlace.lat, weatherPlace.lon) : Promise.resolve(null),
   item && kind === "pass" ? crossingFor(item.name) : Promise.resolve(null as Crossing | null),
   item && kind === "pass" ? heavyFor(item.name, lang) : Promise.resolve(null as PassHeavy | null),
-  item && kind === "pass" ? climbFor(item.name) : Promise.resolve(null as ClimbResult | null),
-  item && kind === "pass" ? chargersFor(item.name, item.road, item) : Promise.resolve(null as Charger[] | null),
+  climbP,
+  climbP.then((cl) => (item && kind === "pass" ? chargersFor(item.name, item.road, item, hasClimb(cl) ? [cl.profile.start, cl.profile.end] : null) : null as ChargerSearch | null)),
 ]);
+const chargers = chargerSearch?.chargers ?? null;
 const ch = passChargers[lang];
 const h = passHeavy[lang];
 const chainRule = heavyRules(lang).find((x) => x.id === "chains-carry")!;
@@ -152,6 +157,7 @@ const jsonLd = item && {
               ) : weather && <p class="weather-now">{r.weather(item.name, weather)}</p>}
               <p class="fav-row">
                 <button type="button" class="btn ghost fav" data-fav={`${kind}:${item.slug}`} data-on={r.near.favOn[kind]} data-off={r.near.favOff} aria-pressed="false"><span data-icon aria-hidden="true">☆</span> {r.near.fav}</button>
+                {stored && <a class="btn ghost map" href={mapsUrl(stored)}>{mapsCopy[lang].show}</a>}
                 <span class="fav-note" data-fav-note aria-live="polite"></span>
               </p>
             </>
@@ -256,18 +262,18 @@ const jsonLd = item && {
           {chargers && (
             <section class="chargers">
               <h2>{ch.h}</h2>
-              <p class="sub">{ch.lead(CHARGER_RADIUS_KM)}</p>
+              <p class="sub">{ch.lead(CHARGER_RADIUS_KM, chargerSearch!.from)}</p>
               {chargers.length ? (
                 <ul class="board history">
                   {chargers.map((c) => (
                     <li>
-                      <span class="name">{c.name}</span>
+                      <a class="name" href={mapsUrl(c)} aria-label={mapsCopy[lang].charger(c.name)}>{c.name}</a>
                       <span class="text">{c.place ? `${c.place}, ` : ""}{ch.row(c)}{c.open24h ? `, ${ch.open24h}` : ""}</span>
                     </li>
                   ))}
                 </ul>
               ) : <p>{ch.none}</p>}
-              <p class="sub" set:html={linkify(ch.source)} />
+              <p class="sub">{chargers.length > 0 && <>{mapsCopy[lang].tap} </>}<Fragment set:html={linkify(ch.source)} /></p>
             </section>
           )}
           {heavy && (

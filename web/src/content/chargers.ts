@@ -8,7 +8,7 @@ type Row = { maxKw: number; fastPoints: number; km: number };
 
 export const passChargers: Record<Lang, {
   h: string;
-  lead: (km: number) => string;
+  lead: (km: number, from: "ends" | "middle") => string;
   row: (c: Row) => string;
   open24h: string;
   none: string;
@@ -17,7 +17,7 @@ export const passChargers: Record<Lang, {
 }> = {
   nb: {
     h: "Hurtigladere nær fjellet",
-    lead: (km) => `Offentlige ladestasjoner med minst 50 kW innen ${km} km fra midten av fjellovergangen, nærmest først. Avstanden er i luftlinje, ikke langs vegen.`,
+    lead: (km, from) => `Offentlige ladestasjoner med minst 50 kW innen ${km} km fra ${from === "ends" ? "hver ende av fjellovergangen" : "midten av fjellovergangen"}, nærmest først. Avstanden er i luftlinje, ikke langs vegen.`,
     row: (c) => `opptil ${c.maxKw} kW, ${c.fastPoints} ${c.fastPoints === 1 ? "hurtigpunkt" : "hurtigpunkter"}, ${num(c.km, "nb")} km unna`,
     open24h: "døgnåpen",
     none: "Ingen offentlige hurtigladere i nærheten ifølge NOBIL.",
@@ -26,7 +26,7 @@ export const passChargers: Record<Lang, {
   },
   en: {
     h: "Fast chargers near the pass",
-    lead: (km) => `Public charging stations with at least 50 kW within ${km} km of the middle of the pass, nearest first. Distances are in a straight line, not along the road.`,
+    lead: (km, from) => `Public charging stations with at least 50 kW within ${km} km of ${from === "ends" ? "either end of the pass" : "the middle of the pass"}, nearest first. Distances are in a straight line, not along the road.`,
     row: (c) => `up to ${c.maxKw} kW, ${c.fastPoints} fast ${c.fastPoints === 1 ? "point" : "points"}, ${num(c.km, "en")} km away`,
     open24h: "open 24 hours",
     none: "No public fast chargers nearby, according to NOBIL.",
@@ -35,7 +35,7 @@ export const passChargers: Record<Lang, {
   },
   pl: {
     h: "Szybkie ładowarki w pobliżu przełęczy",
-    lead: (km) => `Publiczne stacje ładowania o mocy co najmniej 50 kW w promieniu ${km} km od środka przełęczy, od najbliższej. Odległość w linii prostej, nie wzdłuż drogi.`,
+    lead: (km, from) => `Publiczne stacje ładowania o mocy co najmniej 50 kW w promieniu ${km} km od ${from === "ends" ? "każdego z końców przełęczy" : "środka przełęczy"}, od najbliższej. Odległość w linii prostej, nie wzdłuż drogi.`,
     row: (c) => `do ${c.maxKw} kW, szybkie punkty: ${c.fastPoints}, ${num(c.km, "pl")} km stąd`,
     open24h: "czynna całą dobę",
     none: "Według NOBIL w pobliżu nie ma publicznych szybkich ładowarek.",
@@ -44,7 +44,7 @@ export const passChargers: Record<Lang, {
   },
   lt: {
     h: "Greitieji įkrovikliai prie perėjos",
-    lead: (km) => `Viešos įkrovimo stotys, kurių galia ne mažesnė kaip 50 kW, iki ${km} km nuo perėjos vidurio, artimiausios pirmos. Atstumas tiesia linija, ne keliu.`,
+    lead: (km, from) => `Viešos įkrovimo stotys, kurių galia ne mažesnė kaip 50 kW, iki ${km} km nuo ${from === "ends" ? "kurio nors perėjos galo" : "perėjos vidurio"}, artimiausios pirmos. Atstumas tiesia linija, ne keliu.`,
     row: (c) => `iki ${c.maxKw} kW, greitųjų taškų: ${c.fastPoints}, už ${num(c.km, "lt")} km`,
     open24h: "veikia visą parą",
     none: "Pasak NOBIL, netoliese viešų greitųjų įkroviklių nėra.",

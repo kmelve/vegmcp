@@ -9,6 +9,8 @@ import { heroClass, OSLO, sceneFor } from "../lib/scene";
 import { loadWeather } from "../lib/weather";
 import { sunElevation } from "../lib/sun";
 import { loadRoute, CHARGER_RADIUS_KM } from "../lib/route";
+import { mapsUrl } from "../lib/maps";
+import { mapsCopy } from "../content/maps";
 import { ROAD_PATH } from "../lib/roads";
 import { linkify } from "../lib/links";
 import RoadScene from "../components/RoadScene.astro";
@@ -129,7 +131,7 @@ const jsonLd = {
                 <ul class="board history">
                   {x.chargers.map((ch) => (
                     <li>
-                      <span class="name">{ch.name}</span>
+                      <a class="name" href={mapsUrl(ch)} aria-label={mapsCopy[lang].charger(ch.name)}>{ch.name}</a>
                       <span class="text">{ch.place ? `${ch.place}, ` : ""}{rc.charger(ch)}{ch.open24h ? `, ${rc.open24h}` : ""}</span>
                     </li>
                   ))}
@@ -137,7 +139,7 @@ const jsonLd = {
               ) : <p>{rc.noChargers}</p>}
             </>
           ))}
-          <p class="sub" set:html={linkify(rc.chargersSource)} />
+          <p class="sub">{mapsCopy[lang].tap} <Fragment set:html={linkify(rc.chargersSource)} /></p>
         </section>
       )}
       <section>
