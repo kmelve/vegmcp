@@ -142,6 +142,8 @@ function inspectAlign() {
   const problems = [];
   for (const h of document.querySelectorAll("h1, h2")) {
     if (h.closest(".top")) continue;
+    // The footer's site map sets its groups in columns on purpose; only its first column is on the edge.
+    if (h.closest(".site-map")) continue;
     const r = h.getBoundingClientRect();
     if (!r.width || getComputedStyle(h).visibility === "hidden") continue;
     if (Math.abs(r.left - left) > 2) problems.push(`the heading "${h.textContent.trim().slice(0, 40)}" starts at ${Math.round(r.left)} px, not on the header's edge at ${Math.round(left)} px`);
@@ -288,9 +290,10 @@ function inspect(tap) {
     }
   }
   // 4. Every page has the site map in its footer, and its links are big enough to tap.
+  // (The dev pages have no footer.)
   const map = document.querySelector("footer .site-map");
-  if (!map) problems.push("no site map (.site-map) in the footer");
-  else for (const a of map.querySelectorAll("a")) {
+  if (document.querySelector("footer") && !map) problems.push("no site map (.site-map) in the footer");
+  if (map) for (const a of map.querySelectorAll("a")) {
     const h = a.getBoundingClientRect().height;
     if (h > 0 && h < tap - 0.5) problems.push(`${name(a)} in the site map is ${Math.round(h)} px tall, under the ${tap} px tap target`);
   }
