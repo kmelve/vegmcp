@@ -3,7 +3,7 @@
 // with the same live data as the pass pages, fast chargers near each pass and the route guide.
 import { copy, REPO_URL, AUTHOR } from "../content/copy";
 import { roadCopy } from "../content/roads";
-import { routeCopy, ROUTE_LANGS, ROUTE_PATH, type Route, type RouteLang } from "../content/routes";
+import { routeCopy, ROUTE_LANGS, ROUTE_PATH, todayGroups, type Route, type RouteLang } from "../content/routes";
 import { roadClass } from "../lib/board";
 import { heroClass, OSLO, sceneFor } from "../lib/scene";
 import { loadWeather } from "../lib/weather";
@@ -37,8 +37,7 @@ const month = Number(now.toLocaleString("en-GB", { month: "numeric", timeZone: "
 const scene = sceneFor("pass", "open", weather, month, sunElevation(OSLO.lat, OSLO.lon, now));
 const name = route.name[lang];
 const nameOf = (x: { pass: string; road: string }) => `${x.road} ${x.pass}`;
-const open = data.crossings.filter((x) => x.state === "open").map(nameOf);
-const other = data.crossings.filter((x) => x.state !== "open").map((x) => `${nameOf(x)} (${label(x.state).toLowerCase()})`);
+const today = todayGroups(data.crossings, nameOf, (s) => label(s).toLowerCase());
 const path = `${ROUTE_PATH[lang]}${route.slug}`;
 const alternates = Object.fromEntries(ROUTE_LANGS.map((l) => [l, `${ROUTE_PATH[l]}${route.slug}`]));
 const title = rc.title(name);
@@ -98,7 +97,7 @@ const jsonLd = {
       <Translated lang={lang} original={alternates.nb} />
       <section>
         <h2>{rc.todayH}</h2>
-        <p class="route-answer">{rc.today(open, other)}</p>
+        <p class="route-answer">{rc.today(today)}</p>
         <p class="sub">{rc.read(data.readAt)}</p>
         <ol class="ways">
           {data.crossings.map((x) => (

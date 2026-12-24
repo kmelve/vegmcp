@@ -98,6 +98,25 @@ const day = (iso: string, lang: RouteLang) => new Intl.DateTimeFormat(lang === "
 const dec = (n: number, lang: RouteLang) => n.toLocaleString(lang === "nb" ? "nb-NO" : "en-GB", { maximumFractionDigits: 1 });
 const list = (items: string[], lang: RouteLang) => new Intl.ListFormat(lang === "nb" ? "nb-NO" : "en-GB", { type: "conjunction" }).format(items);
 
+/** The crossings sorted for the top sentence: names, with the state in brackets for trouble. */
+export interface TodayGroups { open: string[]; warning: string[]; trouble: string[]; unknown: string[] }
+
+/** Sort crossings by state for the top sentence. Unknown covers any state the board has no word for. */
+export function todayGroups(
+  crossings: { pass: string; road: string; state: string }[],
+  nameOf: (x: { pass: string; road: string }) => string,
+  stateWord: (state: string) => string,
+): TodayGroups {
+  const g: TodayGroups = { open: [], warning: [], trouble: [], unknown: [] };
+  for (const x of crossings) {
+    if (x.state === "open") g.open.push(nameOf(x));
+    else if (x.state === "caution") g.warning.push(nameOf(x));
+    else if (["convoy", "intermittent_closures", "closed", "winter_closed"].includes(x.state)) g.trouble.push(`${nameOf(x)} (${stateWord(x.state)})`);
+    else g.unknown.push(nameOf(x));
+  }
+  return g;
+}
+
 /** "Both roads", "all four roads": the route's crossings, counted in words. */
 const ALL: Record<RouteLang, Record<number, string>> = {
   nb: { 2: "begge vegene", 3: "alle tre vegene", 4: "alle fire vegene" },
@@ -112,10 +131,16 @@ export const routeCopy = {
     h1: (name: string) => `${name} over fjellet`,
     lead: (n: number) => `${cap(ALL.nb[n] ?? "alle vegene")} over fjellet på ett sted: hva som er åpent nå, når været er best for å kjøre over, hvor høyt det går og hvor du kan hurtiglade før du kjører opp.`,
     todayH: "I dag",
-    today: (open: string[], other: string[]) =>
-      open.length
-        ? `Åpne nå: ${list(open, "nb")}.${other.length ? ` ${list(other, "nb")} har problemer.` : ""}`
-        : `Ingen av vegene er helt åpne nå: ${list(other, "nb")}.`,
+    // Open, open with a warning, trouble (convoy or closed) and unknown are four different answers.
+    today: ({ open, warning, trouble, unknown }: TodayGroups) => {
+      const out = [
+        open.length ? `${open.length === 1 ? "Åpen" : "Åpne"} nå: ${list(open, "nb")}.` : "",
+        warning.length ? `${list(warning, "nb")} er ${warning.length === 1 ? "åpen" : "åpne"}, men Statens vegvesen har ${warning.length === 1 ? "et varsel" : "varsler"} der.` : "",
+        trouble.length ? `${list(trouble, "nb")} ${open.length || warning.length ? "har problemer" : `er ikke ${trouble.length === 1 ? "åpen" : "åpne"} nå`}.` : "",
+        unknown.length ? `Vi vet ikke status for ${list(unknown, "nb")} akkurat nå.` : "",
+      ];
+      return out.filter(Boolean).join(" ");
+    },
     read: (iso: string) => `Sist sjekket kl. ${clock(iso, "nb")}.`,
     via: "Vegen",
     status: "Status nå",
@@ -157,10 +182,15 @@ export const routeCopy = {
     h1: (name: string) => `${name} over the mountains`,
     lead: (n: number) => `${cap(ALL.en[n] ?? "every road")} over the mountains in one place: what's open now, when the weather is best for crossing, how high each goes and where to fast-charge before you climb.`,
     todayH: "Today",
-    today: (open: string[], other: string[]) =>
-      open.length
-        ? `Open now: ${list(open, "en")}.${other.length ? ` ${list(other, "en")} ${other.length === 1 ? "has" : "have"} problems.` : ""}`
-        : `None of the roads is fully open now: ${list(other, "en")}.`,
+    today: ({ open, warning, trouble, unknown }: TodayGroups) => {
+      const out = [
+        open.length ? `Open now: ${list(open, "en")}.` : "",
+        warning.length ? `${list(warning, "en")} ${warning.length === 1 ? "is" : "are"} open, but Statens vegvesen has ${warning.length === 1 ? "a warning" : "warnings"} out.` : "",
+        trouble.length ? `${list(trouble, "en")} ${open.length || warning.length ? (trouble.length === 1 ? "has" : "have") + " problems" : (trouble.length === 1 ? "is" : "are") + " not open now"}.` : "",
+        unknown.length ? `We don't know the status of ${list(unknown, "en")} right now.` : "",
+      ];
+      return out.filter(Boolean).join(" ");
+    },
     read: (iso: string) => `Last checked at ${clock(iso, "en")}.`,
     via: "The road",
     status: "Status now",

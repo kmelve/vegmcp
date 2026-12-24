@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { chargersFrom, fastChargersNear, kwOf, positionOf, resetNobilCache } from "../agent/lib/nobil";
-import { routesWith, findRoute, ROUTES, routeCopy } from "../web/src/content/routes";
+import { routesWith, findRoute, ROUTES, routeCopy, todayGroups } from "../web/src/content/routes";
 import { riskFrom } from "../web/src/lib/route";
 
 // A NOBIL v3 search answer in the shape the API docs give (csmd, attr.st, attr.conn by connector number).
@@ -113,4 +113,23 @@ test("the pass page charger section has words in every language", async () => {
     assert.notEqual(c.lead(40, "ends"), c.lead(40, "middle"), lang);
     assert.match(c.row({ maxKw: 150, fastPoints: 2, km: 6.4 }), /150/, lang);
   }
+});
+
+test("the route's top sentence keeps open with a warning apart from real problems", () => {
+  const xs = [
+    { pass: "Dovrefjell", road: "E6", state: "open" },
+    { pass: "Kvikne", road: "Rv3", state: "caution" },
+    { pass: "Haukelifjell", road: "E134", state: "closed" },
+    { pass: "Nowhere", road: "Fv1", state: "something_new" },
+  ];
+  const g = todayGroups(xs, (x) => `${x.road} ${x.pass}`, (s) => s);
+  assert.deepEqual(g, { open: ["E6 Dovrefjell"], warning: ["Rv3 Kvikne"], trouble: ["E134 Haukelifjell (closed)"], unknown: ["Fv1 Nowhere"] });
+  const nb = routeCopy.nb.today(g);
+  assert.match(nb, /^Åpen nå: E6 Dovrefjell\. Rv3 Kvikne er åpen, men Statens vegvesen har et varsel der\. E134 Haukelifjell \(closed\) har problemer\./);
+  assert.doesNotMatch(nb, /Kvikne[^.]*problemer/);
+  assert.match(routeCopy.en.today(g), /Rv3 Kvikne is open, but Statens vegvesen has a warning out\./);
+  // Only warnings, nothing fully open: no "problems" at all.
+  const warnOnly = routeCopy.en.today({ open: [], warning: ["Rv3 Kvikne", "E6 Dovrefjell"], trouble: [], unknown: [] });
+  assert.equal(warnOnly, "Rv3 Kvikne and E6 Dovrefjell are open, but Statens vegvesen has warnings out.");
+  assert.equal(routeCopy.nb.today({ open: [], warning: [], trouble: ["E6 Dovrefjell (stengt)"], unknown: [] }), "E6 Dovrefjell (stengt) er ikke åpen nå.");
 });
