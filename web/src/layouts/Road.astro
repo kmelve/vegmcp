@@ -273,7 +273,7 @@ const jsonLd = item && {
                   ))}
                 </ul>
               ) : <p>{ch.none}</p>}
-              <p class="sub">{chargers.length > 0 && <>{mapsCopy[lang].tap} </>}<Fragment set:html={linkify(ch.source)} /></p>
+              <p class="sub">{chargers.length > 0 && `${mapsCopy[lang].tap} `}<Fragment set:html={linkify(ch.source)} /></p>
             </section>
           )}
           {heavy && (

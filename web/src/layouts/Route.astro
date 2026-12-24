@@ -139,7 +139,7 @@ const jsonLd = {
               ) : <p>{rc.noChargers}</p>}
             </>
           ))}
-          <p class="sub">{mapsCopy[lang].tap} <Fragment set:html={linkify(rc.chargersSource)} /></p>
+          <p class="sub">{`${mapsCopy[lang].tap} `}<Fragment set:html={linkify(rc.chargersSource)} /></p>
         </section>
       )}
       <section>
