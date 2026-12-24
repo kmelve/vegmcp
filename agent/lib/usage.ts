@@ -401,6 +401,7 @@ export class UsageBuffer {
     const sessions = [...this.sessions.values()];
     this.calls = new Map();
     this.methods = new Map();
+    this.steps = new Map();
     this.sessions = new Map();
     const oldest = this.oldest;
     this.oldest = 0;
