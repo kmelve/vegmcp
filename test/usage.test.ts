@@ -315,6 +315,27 @@ test("writes conversation steps under the day's salted id and reads them back in
   assert.equal(t!.tools, "mountain_pass_status > crossing_window");
 });
 
+test("a conversation step is written once, and a failed write doesn't double it", async () => {
+  // Until Dec 24 write() never cleared the steps: every later write added them again, and
+  // after a failed write they were put back on top of themselves, doubling each try until
+  // the counts no longer fit in an int and every usage write failed.
+  const db = await fresh();
+  const now = new Date("2026-12-24T18:08:00Z");
+  const buffer = new u.UsageBuffer(() => now);
+  const caller = u.callerOf(post({}));
+  buffer.connected(caller, { name: "claude-ai", version: "1" });
+  const s = u.sessionOf(u.newSessionId(now), now)!;
+  buffer.step(caller, s, "tools/call", "mountain_pass_status", ["mountain_pass_status"]);
+  const broken: Db = { query: async () => { throw Object.assign(new Error("down"), { code: "ECONNREFUSED" }); } };
+  for (let i = 0; i < 3; i++) await assert.rejects(buffer.write(broken));
+  assert.deepEqual([...buffer.steps.values()], [1], "kept for the next try, not doubled");
+  await buffer.write(db);
+  assert.equal(buffer.steps.size, 0, "cleared once written");
+  await buffer.write(db);
+  const [c] = await db.query<{ tool_calls: number }>("select tool_calls from usage_conversations");
+  assert.equal(c!.tool_calls, 1);
+});
+
 test("the usage report passes arrays the way postgres v4 takes them", async () => {
   // postgres 4 removed sql.array() and throws ARRAY_REMOVED when it's called; an array goes in as it is.
   const { readFile } = await import("node:fs/promises");
