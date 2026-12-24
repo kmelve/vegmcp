@@ -82,7 +82,7 @@ let cards: CardContext = {};
 if (stats) {
   try {
     cards = await cardContext(stats, async (name) => {
-      const c = await loadClimb(Astro.url, name);
+      const c = await loadClimb(name);
       return hasClimb(c) ? c.profile : undefined;
     });
   } catch (err) {

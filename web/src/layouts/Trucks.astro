@@ -27,10 +27,11 @@ const guide = GUIDES[lang];
 const home = PAGE_PATH[chrome].home;
 const pageUrl = new URL(TRUCK_PATH[lang], Astro.site).toString();
 const ogImage = new URL(`/og-${chrome === "nb" ? "nb" : "en"}.png`, Astro.site).toString();
+// Before any await: Astro sends no header that a layout sets after one (test/cache-header.test.ts).
+Astro.response.headers.set("Cache-Control", "public, s-maxage=300, stale-while-revalidate=600");
 const weather = await loadWeather(OSLO.lat, OSLO.lon);
 const month = Number(new Date().toLocaleString("en-GB", { month: "numeric", timeZone: "Europe/Oslo" }));
 const scene = sceneFor("pass", "open", weather, month, sunElevation(OSLO.lat, OSLO.lon, new Date()));
-Astro.response.headers.set("Cache-Control", "public, s-maxage=300, stale-while-revalidate=600");
 ---
 <!doctype html>
 <html lang={lang === "nb" ? "nb" : lang}>

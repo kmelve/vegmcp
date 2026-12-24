@@ -23,10 +23,11 @@ const home = PAGE_PATH[lang].home;
 const pageUrl = new URL(paths[lang], Astro.site).toString();
 const ogImage = new URL(`/og-${lang === "nb" ? "nb" : "en"}.png`, Astro.site).toString();
 // The same moving road as the pass pages: an open pass under the sky over Oslo right now.
+// Before any await: Astro sends no header that a layout sets after one (test/cache-header.test.ts).
+Astro.response.headers.set("Cache-Control", "public, s-maxage=300, stale-while-revalidate=600");
 const weather = await loadWeather(OSLO.lat, OSLO.lon);
 const month = Number(new Date().toLocaleString("en-GB", { month: "numeric", timeZone: "Europe/Oslo" }));
 const scene = sceneFor("pass", "open", weather, month, sunElevation(OSLO.lat, OSLO.lon, new Date()));
-Astro.response.headers.set("Cache-Control", "public, s-maxage=300, stale-while-revalidate=600");
 ---
 <!doctype html>
 <html lang={t.lang}>

@@ -1,6 +1,7 @@
-// The climb and bends section on a pass page: the same pass_profile call an assistant makes,
-// against this deployment's own /mcp, plus the drawing maths for its two pictures.
+// The climb and bends section on a pass page: the same pass_profile tool an assistant calls
+// (lib/live.ts), plus the drawing maths for its two pictures.
 import type { PassProfile } from "../../../agent/lib/profile";
+import { callTool } from "./live";
 import fixture from "./profile-fixture.json";
 
 export interface Gentler {
@@ -29,34 +30,15 @@ const TIMEOUT_MS = 4000;
 
 export const hasClimb = (c: ClimbResult | null | undefined): c is PassClimb => !!c && "profile" in c;
 
-/** The section's data out of an MCP tools/call answer (JSON or a one-event stream), or why there is none. */
-export function parseClimb(body: string): ClimbResult {
-  try {
-    const line = body.split("\n").find((l) => l.startsWith("data:"));
-    const msg = JSON.parse(line ? line.slice(5) : body);
-    const res = msg?.result;
-    if (!res || res.isError) return { gap: "unavailable" };
-    const d = res.structuredContent;
-    if (d?.profile?.elevation?.length && d.profile.shape?.length) return { profile: d.profile, ...(d.gentler ? { gentler: d.gentler } : {}) };
-    return { gap: GAPS.has(d?.profileGap) ? d.profileGap : "unavailable" };
-  } catch {
-    return { gap: "unavailable" };
-  }
+/** The section's data out of a pass_profile answer, or why there is none. */
+export function climbFrom(data: unknown): ClimbResult {
+  const d = data as { profile?: PassProfile; gentler?: Gentler; profileGap?: ClimbGap } | null;
+  if (d?.profile?.elevation?.length && d.profile.shape?.length) return { profile: d.profile, ...(d.gentler ? { gentler: d.gentler } : {}) };
+  return { gap: d?.profileGap && GAPS.has(d.profileGap) ? d.profileGap : "unavailable" };
 }
 
-export async function loadClimb(origin: URL, name: string, timeoutMs = TIMEOUT_MS): Promise<ClimbResult> {
-  try {
-    const r = await fetch(new URL("/mcp", origin), {
-      method: "POST",
-      headers: { "content-type": "application/json", accept: "application/json, text/event-stream", "user-agent": "vegmcp-web (road page)" },
-      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "pass_profile", arguments: { pass: name } } }),
-      signal: AbortSignal.timeout(timeoutMs),
-    });
-    if (!r.ok) return { gap: "unavailable" };
-    return parseClimb(await r.text());
-  } catch {
-    return { gap: "unavailable" };
-  }
+export async function loadClimb(name: string, timeoutMs = TIMEOUT_MS): Promise<ClimbResult> {
+  return climbFrom(await callTool("pass_profile", { pass: name }, timeoutMs));
 }
 
 // A made-up pass for the layout check (VEGMCP_WEB_FIXTURES=1 and no DATABASE_URL): three hairpins
@@ -70,10 +52,10 @@ export function fixtureClimb(): PassClimb {
   };
 }
 
-export async function climbFor(origin: URL, name: string): Promise<ClimbResult> {
+export async function climbFor(name: string): Promise<ClimbResult> {
   // With fixtures, Kvalsund bru - Hammerfest shows the note for a pass we can't measure, so the layout check covers it.
   if (FIXTURES) return /kvalsund/i.test(name) ? { gap: "no-ends" } : fixtureClimb();
-  return loadClimb(origin, name);
+  return loadClimb(name);
 }
 
 // ---- drawing ----
