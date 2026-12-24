@@ -7,12 +7,10 @@ import { itemFrom, loadItem } from "./board";
 import { crossingFor, type CrossPick } from "./crossing";
 import { climbFor, hasClimb } from "./profile";
 import { listItems, winterSummaries, type RoadItem, type WinterSummary } from "./roads";
-import { fastChargersNear, type Charger } from "../../../agent/lib/nobil";
-import { PASSES } from "../../../agent/lib/passes";
+import { chargersFor, type Charger } from "./chargers";
 import type { Route } from "../content/routes";
 
-export const CHARGER_RADIUS_KM = 40;
-const FIXTURES = process.env.VEGMCP_WEB_FIXTURES === "1" && !process.env.DATABASE_URL;
+export { CHARGER_RADIUS_KM } from "./chargers";
 
 export interface RouteCrossing {
   pass: string;
@@ -38,21 +36,6 @@ export function riskFrom(data: unknown, name: string, road: string): RouteCrossi
   return { hours: f.hours ?? 6, ...(f.closureRiskPercent != null ? { closure: f.closureRiskPercent } : {}), ...(f.convoyRiskPercent != null ? { convoy: f.convoyRiskPercent } : {}) };
 }
 
-/** Where to look for chargers: where our log placed the pass, else the curated midpoint. */
-function placeOf(name: string, road: string, item?: RoadItem): { lat: number; lon: number } | null {
-  if (item?.lat != null && item.lon != null) return { lat: item.lat, lon: item.lon };
-  const c = PASSES.find((p) => p.name.toLowerCase() === name.toLowerCase() && p.road === road);
-  return c ? c.point : null;
-}
-
-// Made-up chargers for the layout check, with a long name, so the section is checked at its widest.
-export function fixtureChargers(): Charger[] {
-  return [
-    { id: "fx-c1", name: "Testladestasjon ved fjellstua med et veldig langt navn for layoutsjekken", place: "Testkommune", lat: 60, lon: 8, points: 12, fastPoints: 8, maxKw: 300, open24h: true, km: 6.4 },
-    { id: "fx-c2", name: "Testlader sentrum", place: "Lang-Testkommunenavnforlayoutsjekken", lat: 60, lon: 8, points: 4, fastPoints: 2, maxKw: 50, open24h: null, km: 31.2 },
-  ];
-}
-
 export async function loadRoute(route: Route): Promise<{ crossings: RouteCrossing[]; readAt: string }> {
   const [items, tunnelItems] = await Promise.all([listItems("pass"), listItems("tunnel")]);
   const itemOf = (name: string, road: string) => items.find((i) => i.name.toLowerCase() === name.toLowerCase() && i.road === road) ?? items.find((i) => i.name.toLowerCase() === name.toLowerCase());
@@ -64,12 +47,11 @@ export async function loadRoute(route: Route): Promise<{ crossings: RouteCrossin
     Promise.all(tunnels.map(async (t) => [t.name, (await loadItem("tunnel", t.name, t.road))?.state ?? tunnelItems.find((i) => i.name === t.name)?.state ?? null] as const)),
     ...route.crossings.map(async (c) => {
       const item = itemOf(c.pass, c.road);
-      const place = placeOf(c.pass, c.road, item);
       const [status, crossing, climb, chargers] = await Promise.all([
         callTool("mountain_pass_status", { pass: c.pass }, 3000),
         crossingFor(c.pass),
         climbFor(c.pass),
-        FIXTURES ? Promise.resolve(fixtureChargers()) : place ? fastChargersNear(place, CHARGER_RADIUS_KM) : Promise.resolve(null),
+        chargersFor(c.pass, c.road, item),
       ]);
       return { c, item, status, crossing, climb, chargers };
     }),

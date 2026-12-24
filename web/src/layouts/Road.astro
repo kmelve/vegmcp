@@ -25,6 +25,8 @@ import ClimbGapNote from "../components/ClimbGap.astro";
 import { passClimb } from "../content/climb";
 import Translated from "../components/Translated.astro";
 import { LANGS, LOCALE, PAGE_PATH } from "../content/langs";
+import { chargersFor, CHARGER_RADIUS_KM, type Charger } from "../lib/chargers";
+import { passChargers } from "../content/chargers";
 import { isRouteLang, routeCopy, routesWith, ROUTE_PATH } from "../content/routes";
 import "../styles/site.css";
 // A pass or tunnel page passes the item it already read (pages/*/[slug].astro), so it is read once.
@@ -49,13 +51,15 @@ const stored = item?.lat != null && item.lon != null ? { lat: item.lat, lon: ite
 // The list of all passes or tunnels shows an open road under the sky over Oslo.
 const weatherPlace = stored ?? (slug ? null : OSLO);
 // Pass pages also ask for the crossing windows (MET along the road plus Vegvesen's risk), in parallel.
-const [live, storedWeather, crossing, heavy, climb] = await Promise.all([
+const [live, storedWeather, crossing, heavy, climb, chargers] = await Promise.all([
   item ? loadItem(kind, item.name, item.road) : Promise.resolve(null),
   weatherPlace ? loadWeather(weatherPlace.lat, weatherPlace.lon) : Promise.resolve(null),
   item && kind === "pass" ? crossingFor(item.name) : Promise.resolve(null as Crossing | null),
   item && kind === "pass" ? heavyFor(item.name, lang) : Promise.resolve(null as PassHeavy | null),
   item && kind === "pass" ? climbFor(item.name) : Promise.resolve(null as ClimbResult | null),
+  item && kind === "pass" ? chargersFor(item.name, item.road, item) : Promise.resolve(null as Charger[] | null),
 ]);
+const ch = passChargers[lang];
 const h = passHeavy[lang];
 const chainRule = heavyRules(lang).find((x) => x.id === "chains-carry")!;
 const treadRule = heavyRules(lang).find((x) => x.id === "tread")!;
@@ -248,6 +252,23 @@ const jsonLd = item && {
           )}
           {item && hasClimb(climb) && <PassClimb lang={lang} name={item.name} climb={climb} />}
           {item && climb && !hasClimb(climb) && <ClimbGapNote lang={lang} gap={climb.gap} />}
+          {chargers && (
+            <section class="chargers">
+              <h2>{ch.h}</h2>
+              <p class="sub">{ch.lead(CHARGER_RADIUS_KM)}</p>
+              {chargers.length ? (
+                <ul class="board history">
+                  {chargers.map((c) => (
+                    <li>
+                      <span class="name">{c.name}</span>
+                      <span class="text">{c.place ? `${c.place}, ` : ""}{ch.row(c)}{c.open24h ? `, ${ch.open24h}` : ""}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : <p>{ch.none}</p>}
+              <p class="sub" set:html={linkify(ch.source)} />
+            </section>
+          )}
           {heavy && (
             <section class="heavy">
               <h2>{h.h}</h2>
@@ -312,7 +333,7 @@ const jsonLd = item && {
     </main>
     <footer>
       <div class="wrap">
-        <p><strong>{t.creditH}.</strong> {r.credit}{weather && <>{" "}{r.weatherCredit}{" "}<a href="https://www.met.no/">MET Norway</a> (CC BY 4.0).</>}{crossing && <>{" "}{c.credit}{" "}<a href="https://www.met.no/">MET Norway</a> (CC BY 4.0).</>}{heavy?.road && <>{" "}{h.credit}</>}{hasClimb(climb) && <>{" "}{passClimb[lang].credit}</>}</p>
+        <p><strong>{t.creditH}.</strong> {r.credit}{weather && <>{" "}{r.weatherCredit}{" "}<a href="https://www.met.no/">MET Norway</a> (CC BY 4.0).</>}{crossing && <>{" "}{c.credit}{" "}<a href="https://www.met.no/">MET Norway</a> (CC BY 4.0).</>}{heavy?.road && <>{" "}{h.credit}</>}{hasClimb(climb) && <>{" "}{passClimb[lang].credit}</>}{chargers && <>{" "}{ch.credit}</>}</p>
         <p>{t.built} <a href={REPO_URL}>{t.source}</a> · <a href={PRIVACY_PATH[lang]}>{privacy[lang].h1}</a> · <a href={TERMS_PATH[lang]}>{terms[lang].h1}</a></p>
         <p>{t.madeBy} {AUTHOR.name} · <a href={AUTHOR.x} rel="me">X</a> · <a href={AUTHOR.linkedin} rel="me">LinkedIn</a></p>
       </div>

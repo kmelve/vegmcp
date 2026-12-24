@@ -91,3 +91,14 @@ test("Statens vegvesen's risk for one pass out of a status answer", () => {
   assert.equal(riskFrom(data, "Filefjell", "E16"), null);
   assert.equal(riskFrom(null, "Filefjell", "E16"), null);
 });
+
+test("the pass page charger section has words in every language", async () => {
+  const { passChargers } = await import("../web/src/content/chargers");
+  for (const lang of ["nb", "en", "pl", "lt"] as const) {
+    const c = passChargers[lang];
+    assert.ok(c.h && c.none && c.open24h && c.credit.includes("CC BY 4.0"), lang);
+    assert.match(c.source, /\[NOBIL\]\(https:\/\/info\.nobil\.no\/api\)/, lang);
+    assert.match(c.lead(40), /40/, lang);
+    assert.match(c.row({ maxKw: 150, fastPoints: 2, km: 6.4 }), /150/, lang);
+  }
+});
