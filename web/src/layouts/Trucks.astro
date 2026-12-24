@@ -10,6 +10,7 @@ import { ROAD_PATH } from "../lib/roads";
 import { roadCopy } from "../content/roads";
 import { linkify } from "../lib/links";
 import SiteHeader from "../components/SiteHeader.astro";
+import SiteFooter from "../components/SiteFooter.astro";
 import RoadScene from "../components/RoadScene.astro";
 import { heroClass, OSLO, sceneFor } from "../lib/scene";
 import { sunElevation } from "../lib/sun";
@@ -108,8 +109,9 @@ const scene = sceneFor("pass", "open", weather, month, sunElevation(OSLO.lat, OS
     </main>
     <footer lang={chrome}>
       <div class="wrap">
+        <SiteFooter lang={chrome} />
         <p><strong>{t.creditH}.</strong> <Fragment set:html={linkify(t.credit)} />{weather && <>{" "}{roadCopy[chrome].weatherCredit}{" "}<a href="https://www.met.no/">MET Norway</a> (CC BY 4.0).</>}</p>
-        <p>{t.built} <a href={REPO_URL}>{t.source}</a> · <a href={PRIVACY_PATH[chrome]}>{privacy[chrome].h1}</a> · <a href={TERMS_PATH[chrome]}>{terms[chrome].h1}</a></p>
+        <p>{t.built}</p>
         <p>{t.madeBy} {AUTHOR.name} · <a href={AUTHOR.x} rel="me">X</a> · <a href={AUTHOR.linkedin} rel="me">LinkedIn</a></p>
       </div>
     </footer>

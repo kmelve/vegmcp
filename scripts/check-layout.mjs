@@ -287,6 +287,13 @@ function inspect(tap) {
       if (h > 0 && h < tap - 0.5) problems.push(`${name(a)} is ${Math.round(h)} px tall, under the ${tap} px tap target`);
     }
   }
+  // 4. Every page has the site map in its footer, and its links are big enough to tap.
+  const map = document.querySelector("footer .site-map");
+  if (!map) problems.push("no site map (.site-map) in the footer");
+  else for (const a of map.querySelectorAll("a")) {
+    const h = a.getBoundingClientRect().height;
+    if (h > 0 && h < tap - 0.5) problems.push(`${name(a)} in the site map is ${Math.round(h)} px tall, under the ${tap} px tap target`);
+  }
   return problems;
 }
 

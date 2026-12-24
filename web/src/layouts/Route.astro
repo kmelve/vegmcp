@@ -13,6 +13,7 @@ import { ROAD_PATH } from "../lib/roads";
 import { linkify } from "../lib/links";
 import RoadScene from "../components/RoadScene.astro";
 import SiteHeader from "../components/SiteHeader.astro";
+import SiteFooter from "../components/SiteFooter.astro";
 import Translated from "../components/Translated.astro";
 import { PRIVACY_PATH, privacy } from "../content/privacy";
 import { TERMS_PATH, terms } from "../content/terms";
@@ -155,8 +156,9 @@ const jsonLd = {
     </main>
     <footer>
       <div class="wrap">
+        <SiteFooter lang={lang} />
         <p><strong>{t.creditH}.</strong> {rc.credit} <a href="https://www.met.no/">MET Norway</a> (CC BY 4.0).{anyClimb && <>{" "}{rc.climbCredit}</>}{anyChargers && <>{" "}{rc.nobilCredit}</>}</p>
-        <p>{t.built} <a href={REPO_URL}>{t.source}</a> · <a href={PRIVACY_PATH[lang]}>{privacy[lang].h1}</a> · <a href={TERMS_PATH[lang]}>{terms[lang].h1}</a></p>
+        <p>{t.built}</p>
         <p>{t.madeBy} {AUTHOR.name} · <a href={AUTHOR.x} rel="me">X</a> · <a href={AUTHOR.linkedin} rel="me">LinkedIn</a></p>
       </div>
     </footer>
