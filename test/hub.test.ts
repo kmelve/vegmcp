@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { countGroups, groupOf, hubRows, riskShown } from "../web/src/lib/hub";
-import { hubAnswer, hubCopy } from "../web/src/content/hub";
+import { hubAnswer, hubCopy, placeName } from "../web/src/content/hub";
 import { LANGS } from "../web/src/content/langs";
 import type { RoadItem } from "../web/src/lib/roads";
 
@@ -45,8 +45,15 @@ test("each answer starts with yes, no or partly, then risk, charger and the time
   const a = hubAnswer("nb", { state: "caution", name: "Haukelifjell", road: "E134", risk: { hours: 6, closure: 35, convoy: 60 }, shown: true, nearest: { name: "Haukeliseter", place: "Vinje", km: 4.2, maxKw: 150 }, searched: true, radiusKm: 40, time: "08:15" });
   assert.equal(a, "Ja, E134 Haukelifjell er åpen, men Statens vegvesen har et varsel der. Statens vegvesen anslår 35 % sjanse for stenging og 60 % for kolonnekjøring de neste 6 timene. Nærmeste hurtiglader vi finner er Haukeliseter i Vinje, opptil 150 kW og 4,2 km unna i luftlinje. Sjekket kl. 08:15.");
   const b = hubAnswer("en", { state: "winter_closed", name: "Valdresflye", road: "Fv51", risk: null, shown: false, nearest: null, searched: true, radiusKm: 40, time: "08:15" });
-  assert.equal(b, "No, Fv51 Valdresflye is closed for winter. NOBIL shows no public fast chargers within 40 km. Checked at 08:15 Norway time.");
+  assert.equal(b, "No, Fv51 Valdresflye is closed for winter. NOBIL shows no public fast chargers within 40 km of the pass. Checked at 08:15 Norway time.");
   const c = hubAnswer("en", { state: "open", name: "Dovrefjell", road: "E6", risk: null, shown: false, nearest: null, searched: false, radiusKm: 40, time: "08:15" });
   assert.equal(c, "Yes, E6 Dovrefjell is open. Checked at 08:15 Norway time.");
   for (const l of LANGS) for (const s of ["open", "caution", "convoy", "intermittent_closures", "closed", "winter_closed", "unknown"]) assert.ok(hubCopy[l].answer(s, "X", "E1").length > 5, `${l} ${s}`);
+});
+
+test("municipality names from NOBIL read as names", () => {
+  assert.equal(placeName("ULLENSVANG"), "Ullensvang");
+  assert.equal(placeName("ØYSTRE SLIDRE"), "Øystre Slidre");
+  assert.equal(placeName("NORD-AURDAL"), "Nord-Aurdal");
+  assert.equal(placeName(""), "");
 });

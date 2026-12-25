@@ -3,12 +3,12 @@
 // that can be quoted, and short "is it open now?" answers for the passes most people search for,
 // each with its nearest fast charger. One mountain_pass_status call for every pass (the same one
 // an assistant makes), the history log where the live read doesn't answer, and NOBIL for the
-// featured passes, looked up around where the log placed each pass (no climb profile, to keep
-// the list page quick).
+// featured passes, looked up around both ends of each pass.
 import { callTool } from "./live";
 import { itemFrom } from "./board";
 import { riskFrom } from "./route";
 import { chargersFor, type Charger } from "./chargers";
+import { climbFor, hasClimb } from "./profile";
 import { FOOTER_PASSES } from "../content/footer";
 import type { RoadItem } from "./roads";
 
@@ -59,7 +59,10 @@ export async function loadHub(items: RoadItem[]): Promise<Hub> {
   const picked = FOOTER_PASSES.map((p) => bySlug.get(p.slug)).filter((r): r is HubRow => !!r);
   const featured = await Promise.all(
     picked.map(async (row): Promise<Featured> => {
-      const search = await chargersFor(row.item.name, row.item.road, row.item);
+      // Around both ends of the pass where its climb profile says where they are, as on the pass page,
+      // so a long pass like Hardangervidda finds the chargers at either end, not an empty plateau.
+      const climb = await climbFor(row.item.name);
+      const search = await chargersFor(row.item.name, row.item.road, row.item, hasClimb(climb) ? [climb.profile.start, climb.profile.end] : null);
       return { row, nearest: search?.chargers[0] ?? null, chargers: !!search };
     }),
   );

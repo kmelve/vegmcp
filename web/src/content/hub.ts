@@ -7,6 +7,8 @@ import type { HubGroup, Risk } from "../lib/hub";
 
 type Counts = Record<HubGroup, number>;
 const num = (n: number, lang: Lang) => n.toLocaleString(LOCALE[lang], { maximumFractionDigits: 1 });
+/** NOBIL writes municipalities in capitals (ULLENSVANG); the answers write them as names. */
+export const placeName = (p: string) => p.toLocaleLowerCase("nb").replace(/(^|[\s-])(\p{L})/gu, (_, a: string, b: string) => a + b.toLocaleUpperCase("nb"));
 const total = (c: Counts) => c.open + c.warning + c.restricted + c.closed + c.unknown;
 
 export interface HubCopy {
@@ -61,7 +63,7 @@ export const hubCopy: Record<Lang, HubCopy> = {
     },
     riskLine: (r) => `Statens vegvesen anslår ${pct(r).c} % sjanse for stenging og ${pct(r).v} % for kolonnekjøring de neste ${r.hours} timene.`,
     charger: (name, place, km, maxKw) => `Nærmeste hurtiglader vi finner er ${name}${place ? ` i ${place}` : ""}, opptil ${maxKw} kW og ${num(km, "nb")} km unna i luftlinje.`,
-    noCharger: (km) => `NOBIL viser ingen offentlige hurtigladere innen ${km} km.`,
+    noCharger: (km) => `NOBIL viser ingen offentlige hurtigladere innen ${km} km fra fjellovergangen.`,
     checked: (time) => `Sjekket kl. ${time}.`,
     more: (name) => `Mer om ${name}`,
     source: "Status og risiko: Statens vegvesen (DATEX II), NLOD. Ladere: NOBIL fra Enova, CC BY 4.0. Sjekk [vegvesen.no/trafikk](https://www.vegvesen.no/trafikk/) eller ring 175 før du kjører.",
@@ -97,7 +99,7 @@ export const hubCopy: Record<Lang, HubCopy> = {
     },
     riskLine: (r) => `Statens vegvesen puts the chance of a closure at ${pct(r).c}% and of convoy driving at ${pct(r).v}% over the next ${r.hours} hours.`,
     charger: (name, place, km, maxKw) => `The nearest fast charger we find is ${name}${place ? ` in ${place}` : ""}, up to ${maxKw} kW and ${num(km, "en")} km away in a straight line.`,
-    noCharger: (km) => `NOBIL shows no public fast chargers within ${km} km.`,
+    noCharger: (km) => `NOBIL shows no public fast chargers within ${km} km of the pass.`,
     checked: (time) => `Checked at ${time} Norway time.`,
     more: (name) => `More about ${name}`,
     source: "Status and risk: Statens vegvesen (DATEX II), NLOD. Chargers: NOBIL by Enova, CC BY 4.0. Check [vegvesen.no/trafikk](https://www.vegvesen.no/trafikk/) or call 175 before you drive.",
@@ -126,7 +128,7 @@ export const hubCopy: Record<Lang, HubCopy> = {
     },
     riskLine: (r) => `Statens vegvesen szacuje ryzyko zamknięcia na ${pct(r).c}%, a jazdy w konwoju na ${pct(r).v}% w ciągu następnych ${r.hours} godzin.`,
     charger: (name, place, km, maxKw) => `Najbliższa szybka ładowarka, jaką znajdujemy: ${name}${place ? ` (${place})` : ""}, do ${maxKw} kW, ${num(km, "pl")} km w linii prostej.`,
-    noCharger: (km) => `NOBIL nie pokazuje publicznych szybkich ładowarek w promieniu ${km} km.`,
+    noCharger: (km) => `NOBIL nie pokazuje publicznych szybkich ładowarek w promieniu ${km} km od przełęczy.`,
     checked: (time) => `Sprawdzono o ${time} czasu norweskiego.`,
     more: (name) => `Więcej o: ${name}`,
     source: "Stan i ryzyko: Statens vegvesen (DATEX II), NLOD. Ładowarki: NOBIL od Enova, CC BY 4.0. Przed wyjazdem sprawdź [vegvesen.no/trafikk](https://www.vegvesen.no/trafikk/) lub zadzwoń pod 175.",
@@ -155,7 +157,7 @@ export const hubCopy: Record<Lang, HubCopy> = {
     },
     riskLine: (r) => `Statens vegvesen vertina uždarymo tikimybę ${pct(r).c} %, o važiavimo kolona ${pct(r).v} % per kitas ${r.hours} val.`,
     charger: (name, place, km, maxKw) => `Artimiausias greitasis įkroviklis, kurį randame: ${name}${place ? ` (${place})` : ""}, iki ${maxKw} kW, ${num(km, "lt")} km tiesia linija.`,
-    noCharger: (km) => `NOBIL nerodo viešų greitųjų įkroviklių ${km} km spinduliu.`,
+    noCharger: (km) => `NOBIL nerodo viešų greitųjų įkroviklių ${km} km spinduliu nuo perėjos.`,
     checked: (time) => `Patikrinta ${time} Norvegijos laiku.`,
     more: (name) => `Daugiau apie: ${name}`,
     source: "Būklė ir rizika: Statens vegvesen (DATEX II), NLOD. Įkrovikliai: NOBIL iš Enova, CC BY 4.0. Prieš važiuodami patikrinkite [vegvesen.no/trafikk](https://www.vegvesen.no/trafikk/) arba skambinkite 175.",
@@ -168,7 +170,7 @@ export function hubAnswer(lang: Lang, f: { state: string; name: string; road: st
   return [
     h.answer(f.state, f.name, f.road),
     f.shown && f.risk ? h.riskLine(f.risk) : "",
-    f.nearest ? h.charger(f.nearest.name, f.nearest.place, f.nearest.km, f.nearest.maxKw) : f.searched ? h.noCharger(f.radiusKm) : "",
+    f.nearest ? h.charger(f.nearest.name, placeName(f.nearest.place), f.nearest.km, f.nearest.maxKw) : f.searched ? h.noCharger(f.radiusKm) : "",
     h.checked(f.time),
   ].filter(Boolean).join(" ");
 }
