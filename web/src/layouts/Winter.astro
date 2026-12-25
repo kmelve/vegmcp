@@ -1,9 +1,14 @@
 ---
 // The winter driving guide for visitors (content/winter.ts): what to check before a mountain pass,
-// tyres, chains, convoys and charging an EV in the cold, each part with the page it rests on, then
-// a glossary of the Norwegian status words and links into the live pass, route and truck pages.
+// tyres, chains, convoys, charging an EV in the cold, rental cars, tolls and ferries and driving on
+// snow, each part with the page it rests on. Between them, three parts worked out from our own data
+// (lib/winter.ts): this winter on the passes, charger to charger over the busiest passes and
+// daylight today. Then a glossary of the Norwegian status words and links into the live pages.
 import { copy, AUTHOR, type Lang } from "../content/copy";
 import { WINTER_PATH, winter } from "../content/winter";
+import { winterLive } from "../content/winter-live";
+import { winterRecord, busiestPart, chargerGaps, daylight, DAYLIGHT_PLACES } from "../lib/winter";
+import { ROAD_PATH } from "../lib/roads";
 import { roadCopy } from "../content/roads";
 import { linkify } from "../lib/links";
 import SiteHeader from "../components/SiteHeader.astro";
@@ -18,15 +23,35 @@ import "../styles/site.css";
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 // Before any await: Astro sends no header that a layout sets after one (test/cache-header.test.ts).
-Astro.response.headers.set("Cache-Control", "public, s-maxage=3600, stale-while-revalidate=86400");
+// Ten minutes, not an hour: a cold function can miss the charger part (pass_profile is slow cold),
+// and a short cache lets the next render, warm, fill it in soon.
+Astro.response.headers.set("Cache-Control", "public, s-maxage=600, stale-while-revalidate=86400");
 const t = copy[lang];
 const p = winter[lang];
 const home = PAGE_PATH[lang].home;
 const pageUrl = new URL(WINTER_PATH[lang], Astro.site).toString();
 const ogImage = new URL(`/og-${lang === "nb" ? "nb" : "en"}.png`, Astro.site).toString();
-const weather = await loadWeather(OSLO.lat, OSLO.lon);
+const w = winterLive[lang];
+const now = new Date();
+const [weather, record, gaps] = await Promise.all([loadWeather(OSLO.lat, OSLO.lon), winterRecord(), chargerGaps()]);
+const dateOf = (iso: string | Date, year = true) => new Date(iso).toLocaleDateString(LOCALE[lang], { day: "numeric", month: "long", ...(year ? { year: "numeric" } : {}), timeZone: "Europe/Oslo" });
+const busiest = record ? busiestPart(record.parts) : null;
+const light = DAYLIGHT_PLACES.map((pl) => ({ ...pl, ...daylight(pl.lat, pl.lon, now) }));
+const passHref = (slug: string) => `${ROAD_PATH[lang].pass}${slug}`;
+// The data parts go in after the text part they belong with; each is left out when its data didn't answer.
+type Block = { kind: "text"; s: (typeof p.sections)[number] } | { kind: "record" | "gaps" | "daylight"; id: string; h: string };
+const blocks: Block[] = [];
+p.sections.forEach((sec, i) => {
+  blocks.push({ kind: "text", s: sec });
+  if (i === 3 && record) blocks.push({ kind: "record", id: "record", h: w.recordH });
+  if (i === 4 && gaps.length) blocks.push({ kind: "gaps", id: "chargers", h: w.gapH });
+});
+blocks.push({ kind: "daylight", id: "daylight", h: w.daylightH });
+const idOf = (b: Block) => (b.kind === "text" ? b.s.id : b.id);
+const hOf = (b: Block) => (b.kind === "text" ? b.s.h : b.h);
 const month = Number(new Date().toLocaleString("en-GB", { month: "numeric", timeZone: "Europe/Oslo" }));
 const scene = sceneFor("pass", "open", weather, month, sunElevation(OSLO.lat, OSLO.lon, new Date()));
+const S_NAF = "https://www.naf.no/elbil/elprix-nytt/elprix-vinter-2026-rekkeviddetest";
 const jsonLd = { "@context": "https://schema.org", "@type": "Article", headline: p.h1, description: p.description, inLanguage: LOCALE[lang], url: pageUrl, author: { "@type": "Person", name: AUTHOR.name } };
 ---
 <!doctype html>
@@ -68,18 +93,68 @@ const jsonLd = { "@context": "https://schema.org", "@type": "Article", headline:
     </header>
     <main class="wrap prose winter">
       <Translated lang={lang} original={WINTER_PATH.nb} />
-      <p class="sub">{p.draft}</p>
+      <p class="sub">{p.note}</p>
       <nav class="toc" aria-label={p.h1}>
-        <ul>{p.sections.map((s) => <li><a href={`#${s.id}`}>{s.h}</a></li>)}</ul>
+        <ul>{blocks.map((b) => <li><a href={`#${idOf(b)}`}>{hOf(b)}</a></li>)}</ul>
       </nav>
-      {p.sections.map((s) => (
-        <section id={s.id}>
-          <h2>{s.h}</h2>
-          {s.p.map((x) => <p set:html={linkify(x)} />)}
-          {s.list && <ul>{s.list.map((x) => <li set:html={linkify(x)} />)}</ul>}
-          <p class="src">{p.source}: {s.sources.map((src, i) => <>{i > 0 && ", "}<a href={src.url}>{src.title}</a></>)}</p>
+      {blocks.map((b) => b.kind === "text" ? (
+        <section id={b.s.id}>
+          <h2>{b.s.h}</h2>
+          {b.s.p.map((x) => <p set:html={linkify(x)} />)}
+          {b.s.list && <ul>{b.s.list.map((x) => <li set:html={linkify(x)} />)}</ul>}
+          <p class="src">{p.source}: {b.s.sources.map((src, i) => <>{i > 0 && ", "}<a href={src.url}>{src.title}</a></>)}</p>
         </section>
-      ))}
+      ) : b.kind === "record" && record ? (
+        <section id={b.id}>
+          <h2>{b.h}</h2>
+          <p>{w.recordLead(dateOf(record.since), record.total)}</p>
+          <dl class="facts">
+            {record.passes.map((r) => (
+              <div>
+                <dt><a href={passHref(r.slug)}>{r.name}</a></dt>
+                <dd>{`${w.recordCols[1]}: ${r.closings}`}{r.closedHours != null && ` (${w.recordCols[2].toLowerCase()} ${w.hours(r.closedHours)})`}</dd>
+                <dd>{`${w.recordCols[3]}: ${r.convoys}`}{r.convoyHours != null && ` (${w.recordCols[4].toLowerCase()} ${w.hours(r.convoyHours)})`}</dd>
+              </div>
+            ))}
+          </dl>
+          <p>{busiest ? w.partLine(w.part[busiest]) : w.partNone} {w.recordNote}</p>
+          {record.nights.length > 0 && (
+            <p>{w.nightLine("\u0000").split("\u0000")[0]}{record.nights.map((n, i) => <>{i > 0 && (i === record.nights.length - 1 ? ` ${w.and} ` : ", ")}<a href={passHref(n.slug)}>{n.name}</a></>)}{w.nightLine("\u0000").split("\u0000")[1]}</p>
+          )}
+          <p class="src">{p.source}: <a href={PAGE_PATH[lang].pass}>{w.recordSource}</a> (NLOD)</p>
+        </section>
+      ) : b.kind === "gaps" ? (
+        <section id={b.id}>
+          <h2>{b.h}</h2>
+          <p>{w.gapLead}</p>
+          <dl class="facts">
+            {gaps.map((g) => (
+              <div>
+                <dt><a href={passHref(g.slug)}>{g.name}</a></dt>
+                <dd>{`${w.gapCols[1]}: ${g.km} km`}</dd>
+                <dd>{`${w.gapCols[2]}: ${w.atLeast(g.wltp)}`}</dd>
+              </div>
+            ))}
+          </dl>
+          <p>{w.gapNote}</p>
+          <p class="src">{p.source}: <a href={S_NAF}>NAF: Elprix vinter 2026</a>, <a href="https://info.nobil.no/api">NOBIL</a> (CC BY 4.0), <a href="https://nvdb.no/">NVDB</a> (NLOD)</p>
+        </section>
+      ) : b.kind === "daylight" ? (
+        <section id={b.id}>
+          <h2>{b.h}</h2>
+          <p>{w.daylightLead(dateOf(now, false))}</p>
+          <dl class="facts">
+            {light.map((l) => (
+              <div>
+                <dt><a href={passHref(l.slug)}>{l.name}</a></dt>
+                {l.rise && l.set ? <dd>{`${w.daylightCols[1]}: ${l.rise} · ${w.daylightCols[2]}: ${l.set}`}</dd> : <dd>{w.polar(l.name)}</dd>}
+                <dd>{`${w.daylightCols[3]}: ${w.span(l.lightMinutes)}`}</dd>
+              </div>
+            ))}
+          </dl>
+          <p>{w.daylightNote}</p>
+        </section>
+      ) : null)}
       {lang !== "nb" && (
         <section id="glossary">
           <h2>{p.glossaryH}</h2>
