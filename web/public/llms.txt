@@ -44,7 +44,7 @@
 - [Privacy](https://vegmcp.no/en/privacy/)
 - [Vilkår](https://vegmcp.no/vilkar/)
 - [Terms of use](https://vegmcp.no/en/terms/)
-- [Fjelloverganger](https://vegmcp.no/fjell/) and [Mountain passes](https://vegmcp.no/en/pass/): a page per pass with its status history
+- [Fjelloverganger](https://vegmcp.no/fjell/) and [Mountain passes](https://vegmcp.no/en/pass/): every pass's status now, Statens vegvesen's closure and convoy risk, short "is it open now?" answers, and a page per pass with its status history
 - [Tunneler](https://vegmcp.no/tunnel/) and [Tunnels](https://vegmcp.no/en/tunnel/): a page per tunnel with its status history
 - [Oslo–Bergen over fjellet](https://vegmcp.no/rute/oslo-bergen) and [Oslo to Bergen over the mountains](https://vegmcp.no/en/route/oslo-bergen): the four mountain passes between Oslo and Bergen side by side, with status, the best time to cross, the highest point and fast chargers near each pass
 - [Oslo–Trondheim over fjellet](https://vegmcp.no/rute/oslo-trondheim) and [Oslo to Trondheim over the mountains](https://vegmcp.no/en/route/oslo-trondheim): Dovrefjell on the E6 and Kvikne on the Rv3 side by side

@@ -154,9 +154,9 @@ export const roadCopy = {
   nb: {
     navLabel: { pass: "Fjelloverganger", tunnel: "Tunneler" } as Record<Kind, string>,
     kindName: { pass: "fjellovergang", tunnel: "tunnel" } as Record<Kind, string>,
-    listTitle: { pass: "Fjelloverganger: status og historikk", tunnel: "Tunneler: status og historikk" } as Record<Kind, string>,
+    listTitle: { pass: "Fjelloverganger: er de åpne nå?", tunnel: "Tunneler: status og historikk" } as Record<Kind, string>,
     listLead: {
-      pass: "Hver fjellovergang vi følger, med siste status og meldingene fra Statens vegvesen over tid.",
+      pass: "Status nå for hver fjellovergang vi følger, med Statens vegvesens fare for stenging og kolonnekjøring de neste timene, nærmeste hurtiglader og meldingene over tid.",
       tunnel: "Hver tunnel vi følger, med siste status og meldingene fra Statens vegvesen over tid.",
     } as Record<Kind, string>,
     title: (name: string, road: string) => `${name} (${road}): er det åpent? Status og historikk`,
@@ -247,9 +247,9 @@ export const roadCopy = {
   en: {
     navLabel: { pass: "Mountain passes", tunnel: "Tunnels" } as Record<Kind, string>,
     kindName: { pass: "mountain pass", tunnel: "tunnel" } as Record<Kind, string>,
-    listTitle: { pass: "Mountain passes: status and history", tunnel: "Tunnels: status and history" } as Record<Kind, string>,
+    listTitle: { pass: "Norway's mountain passes: are they open now?", tunnel: "Tunnels: status and history" } as Record<Kind, string>,
     listLead: {
-      pass: "Every mountain pass we follow, with its latest status and Statens vegvesen's messages over time.",
+      pass: "The status now of every mountain pass we follow, with Statens vegvesen's risk of closure and convoy driving over the next hours, the nearest fast charger and the messages over time.",
       tunnel: "Every tunnel we follow, with its latest status and Statens vegvesen's messages over time.",
     } as Record<Kind, string>,
     title: (name: string, road: string) => `${name} (${road}): is it open? Status and history`,
@@ -340,9 +340,9 @@ export const roadCopy = {
   pl: {
     navLabel: { pass: "Przełęcze", tunnel: "Tunele" } as Record<Kind, string>,
     kindName: { pass: "przełęcz górska", tunnel: "tunel" } as Record<Kind, string>,
-    listTitle: { pass: "Przełęcze górskie: stan i historia", tunnel: "Tunele: stan i historia" } as Record<Kind, string>,
+    listTitle: { pass: "Przełęcze w Norwegii: czy są teraz otwarte?", tunnel: "Tunele: stan i historia" } as Record<Kind, string>,
     listLead: {
-      pass: "Każda przełęcz, którą śledzimy, z ostatnim stanem i komunikatami Statens vegvesen w czasie.",
+      pass: "Aktualny stan każdej przełęczy, którą śledzimy, z oceną Statens vegvesen ryzyka zamknięcia i jazdy w konwoju w najbliższych godzinach, najbliższą szybką ładowarką i komunikatami w czasie.",
       tunnel: "Każdy tunel, który śledzimy, z ostatnim stanem i komunikatami Statens vegvesen w czasie.",
     } as Record<Kind, string>,
     title: (name: string, road: string) => `${name} (${road}): czy jest otwarte? Stan i historia`,
@@ -433,9 +433,9 @@ export const roadCopy = {
   lt: {
     navLabel: { pass: "Kalnų perėjos", tunnel: "Tuneliai" } as Record<Kind, string>,
     kindName: { pass: "kalnų perėja", tunnel: "tunelis" } as Record<Kind, string>,
-    listTitle: { pass: "Kalnų perėjos: būklė ir istorija", tunnel: "Tuneliai: būklė ir istorija" } as Record<Kind, string>,
+    listTitle: { pass: "Norvegijos kalnų perėjos: ar jos dabar atviros?", tunnel: "Tuneliai: būklė ir istorija" } as Record<Kind, string>,
     listLead: {
-      pass: "Kiekviena mūsų stebima kalnų perėja su paskutine būkle ir Statens vegvesen pranešimais per laiką.",
+      pass: "Dabartinė kiekvienos mūsų stebimos kalnų perėjos būklė, Statens vegvesen uždarymo ir važiavimo kolona rizika kitoms valandoms, artimiausias greitasis įkroviklis ir pranešimai per laiką.",
       tunnel: "Kiekvienas mūsų stebimas tunelis su paskutine būkle ir Statens vegvesen pranešimais per laiką.",
     } as Record<Kind, string>,
     title: (name: string, road: string) => `${name} (${road}): ar atvira? Būklė ir istorija`,
