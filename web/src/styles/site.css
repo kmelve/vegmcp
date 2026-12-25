@@ -469,3 +469,14 @@ footer p:last-child { margin-bottom: 0; }
 .odds { max-width: 70ch; }
 .odds h3 { margin: var(--space-4) 0 4px; font-size: 17px; text-wrap: pretty; }
 .odds p { text-wrap: pretty; }
+
+/* Winter driving guide (layouts/Winter.astro). */
+.winter .toc ul { list-style: none; padding: 0; margin: var(--space-4) 0; display: flex; flex-wrap: wrap; gap: 0 var(--space-5); }
+.winter .toc a { display: inline-flex; align-items: center; min-height: var(--tap); font-weight: 600; text-wrap: pretty; }
+.winter section ul:not(.board-more):not(.prompts) { padding-left: 1.2em; }
+.winter section li { text-wrap: pretty; margin: 4px 0; }
+.winter .src { color: var(--muted); font-size: 15px; overflow-wrap: break-word; }
+.glossary { display: grid; gap: 0 var(--space-5); grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); margin: var(--space-4) 0; }
+.glossary div { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.glossary dt { font-weight: 800; }
+.glossary dd { margin: 0; color: var(--muted); text-wrap: pretty; }

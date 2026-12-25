@@ -45,8 +45,8 @@ test("every layout shows the site map in its footer", () => {
 test("the sitemap lists every page in every language it has", () => {
   const xml = sitemap("https://vegmcp.no/", { pass: [{ slug: "hardangervidda" }, { slug: "tyin-ardal" }], tunnel: [{ slug: "laerdalstunnelen" }] });
   const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
-  // Six fixed pages and the trucks page in four languages, three road pages in four, the routes in two.
-  assert.equal(locs.length, 7 * 4 + 3 * 4 + ROUTES.length * 2);
+  // Six fixed pages, the trucks page and the winter guide in four languages, three road pages in four, the routes in two.
+  assert.equal(locs.length, 8 * 4 + 3 * 4 + ROUTES.length * 2);
   assert.equal(new Set(locs).size, locs.length);
   for (const u of [
     "https://vegmcp.no/",
@@ -70,5 +70,5 @@ test("the sitemap lists every page in every language it has", () => {
 
 test("the sitemap still lists the fixed pages when the log can't be read", () => {
   const xml = sitemap("https://vegmcp.no/", { pass: [], tunnel: [] });
-  assert.equal([...xml.matchAll(/<loc>/g)].length, 7 * 4 + ROUTES.length * 2);
+  assert.equal([...xml.matchAll(/<loc>/g)].length, 8 * 4 + ROUTES.length * 2);
 });

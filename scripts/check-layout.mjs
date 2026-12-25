@@ -33,6 +33,8 @@ const PAGES = [
   "/tunnel/", "/en/tunnel/",
   "/tunnel/oslofjordtunnelen", "/en/tunnel/laerdalstunnelen",
   "/lastebil/", "/en/trucks/", "/pl/ciezarowki/", "/lt/sunkvezimiai/",
+  // The winter driving guide (layouts/Winter.astro).
+  "/vinterkjoring/", "/en/winter-driving/", "/pl/jazda-zima/", "/lt/vairavimas-ziema/",
   "/pl/", "/lt/", "/pl/o-projekcie/", "/lt/apie/", "/pl/prywatnosc/", "/lt/privatumas/", "/pl/warunki/", "/lt/salygos/",
   "/pl/przelecze/", "/lt/perejos/", "/pl/przelecze/haukelifjell", "/lt/perejos/haukelifjell",
   "/pl/tunele/", "/lt/tuneliai/oslofjordtunnelen",

@@ -1,13 +1,14 @@
 // Every web address on the site is a link (AGENTS.md, Rules: "All URLs are links").
-// Copy writes [label](https://…) where the label should differ from the address;
+// Copy writes [label](https://…) where the label should differ from the address, or
+// [label](/path) for a page on this site;
 // a bare https:// address becomes a link that shows the address without "https://".
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-const MD = /\[([^\]]+)\]\((https:\/\/[^)\s]+)\)/g;
+const MD = /\[([^\]]+)\]\((https:\/\/[^)\s]+|\/[^)\s/][^)\s]*)\)/g;
 const BARE = /https:\/\/[^\s<>"')\]]+/g;
 const TRAIL = /[.,;:!?]+$/;
 
-/** Escape text for HTML and turn [label](https://…) and bare https:// addresses into links. */
+/** Escape text for HTML and turn [label](https://…), [label](/path) and bare https:// addresses into links. */
 export function linkify(text: string): string {
   const out: string[] = [];
   let last = 0;
