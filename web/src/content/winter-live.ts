@@ -12,6 +12,9 @@ export interface WinterLive {
   part: Record<DayPart, string>;
   partLine: (part: string) => string;
   partNone: string;
+  /** Passes that have closed overnight again and again, named, with the reason they're left out above. */
+  nightLine: (names: string) => string;
+  and: string;
   recordNote: string;
   recordSource: string;
   daylightH: string;
@@ -41,6 +44,8 @@ export const winterLive: Record<Lang, WinterLive> = {
     part: { night: "om natten, mellom kl. 0 og 6", morning: "om morgenen, mellom kl. 6 og 12", afternoon: "om ettermiddagen, mellom kl. 12 og 18", evening: "om kvelden, mellom kl. 18 og 24" },
     partLine: (part) => `Flest stenginger begynte ${part}.`,
     partNone: "Stengingene har begynt til alle tider av døgnet.",
+    nightLine: (names) => `Disse har stengt om kvelden og åpnet igjen morgenen etter minst tre ganger, så regn med at de kan være stengt om natten: ${names}. Slike nattestenginger er ikke talt med over.`,
+    and: "og",
     recordNote: "Varigheten er medianen for stenginger og kolonner som er over. Loggen er ung, så tallene er grove. Hver fjellovergang har mer på sin egen side.",
     recordSource: "vår logg av Statens vegvesens status",
     daylightH: "Dagslys i dag",
@@ -63,6 +68,8 @@ export const winterLive: Record<Lang, WinterLive> = {
     part: { night: "at night, between midnight and 6 am", morning: "in the morning, between 6 am and noon", afternoon: "in the afternoon, between noon and 6 pm", evening: "in the evening, between 6 pm and midnight" },
     partLine: (part) => `Most closings began ${part}.`,
     partNone: "Closings have begun at every time of day.",
+    nightLine: (names) => `These have closed in the evening and opened again the next morning at least three times, so expect them to be closed at night: ${names}. Those night closings aren't counted above.`,
+    and: "and",
     recordNote: "How long it lasted is the median of the closings and convoys that have ended. Our log is young, so the numbers are rough. Each pass has more on its own page.",
     recordSource: "our log of Statens vegvesen's status",
     daylightH: "Daylight today",
@@ -85,6 +92,8 @@ export const winterLive: Record<Lang, WinterLive> = {
     part: { night: "w nocy, między północą a 6:00", morning: "rano, między 6:00 a 12:00", afternoon: "po południu, między 12:00 a 18:00", evening: "wieczorem, między 18:00 a północą" },
     partLine: (part) => `Najwięcej zamknięć zaczęło się ${part}.`,
     partNone: "Zamknięcia zaczynały się o każdej porze doby.",
+    nightLine: (names) => `Te przełęcze co najmniej trzy razy zamknięto wieczorem i otwarto następnego ranka, więc licz się z tym, że w nocy mogą być zamknięte: ${names}. Tych nocnych zamknięć nie liczymy powyżej.`,
+    and: "i",
     recordNote: "Czas trwania to mediana zamknięć i konwojów, które się skończyły. Nasz zapis jest młody, więc liczby są przybliżone. Każda przełęcz ma więcej na swojej stronie.",
     recordSource: "nasz zapis statusu Statens vegvesen",
     daylightH: "Światło dzienne dziś",
@@ -107,6 +116,8 @@ export const winterLive: Record<Lang, WinterLive> = {
     part: { night: "naktį, nuo vidurnakčio iki 6 val.", morning: "rytą, nuo 6 iki 12 val.", afternoon: "po pietų, nuo 12 iki 18 val.", evening: "vakare, nuo 18 val. iki vidurnakčio" },
     partLine: (part) => `Daugiausia uždarymų prasidėjo ${part}${part.endsWith(".") ? "" : "."}`,
     partNone: "Uždarymai prasidėdavo bet kuriuo paros metu.",
+    nightLine: (names) => `Šios perėjos bent tris kartus buvo uždarytos vakare ir vėl atidarytos kitą rytą, todėl tikėkitės, kad naktį jos gali būti uždarytos: ${names}. Šie naktiniai uždarymai aukščiau neskaičiuojami.`,
+    and: "ir",
     recordNote: "Trukmė yra pasibaigusių uždarymų ir kolonų mediana. Mūsų registras jaunas, todėl skaičiai apytiksliai. Kiekviena perėja turi daugiau savo puslapyje.",
     recordSource: "mūsų Statens vegvesen būsenos registras",
     daylightH: "Dienos šviesa šiandien",

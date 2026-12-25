@@ -2,7 +2,8 @@
 // put together, all worked out from data the site already has:
 // - This winter on the passes: how often each pass has closed or had convoy driving since our log
 //   began (11 December 2026), how long a closing usually lasted, and at what time of day closings
-//   began, from the state_periods view of the history log.
+//   began, from the state_periods view of the history log. Closings from evening to the next
+//   morning are counted apart, as night closings, so a pass that closes every night doesn't top the list.
 // - Daylight today at four passes from south to north, from the sun's position (lib/sun.ts).
 // - Fast charger to fast charger over the busiest passes: the nearest NOBIL fast charger at each end
 //   of the measured stretch plus the road length over it, and the rated range that leaves a margin
@@ -34,7 +35,12 @@ export interface PassWinter {
 }
 /** When closings began, in Oslo time: night 0–6, morning 6–12, afternoon 12–18, evening 18–24. */
 export type DayPart = "night" | "morning" | "afternoon" | "evening";
-export interface WinterRecord { passes: PassWinter[]; parts: Record<DayPart, number>; since: string; total: number }
+/** Passes that closed in the evening and opened the next morning at least MIN_NIGHTS times, most first. */
+export interface NightPass { name: string; slug: string }
+export interface WinterRecord { passes: PassWinter[]; nights: NightPass[]; parts: Record<DayPart, number>; since: string; total: number }
+
+/** How many night closings make a pass one that closes at night. */
+export const MIN_NIGHTS = 3;
 
 /** How many passes the table shows, the ones with the most closings and convoy spells first. */
 export const RECORD_SHOWN = 8;
@@ -61,6 +67,7 @@ function fixtureRecord(): WinterRecord {
       { name: "Dovrefjell", slug: "dovrefjell", closings: 3, closedHours: 1, convoys: 9, convoyHours: 2.5 },
       { name: "Saltfjellet", slug: "saltfjellet", closings: 0, closedHours: null, convoys: 4, convoyHours: 11 },
     ],
+    nights: [{ name: "Valdresflye", slug: "valdresflye" }, { name: "Gardli - Bygdin", slug: "gardli-bygdin" }],
     parts: { night: 9, morning: 5, afternoon: 3, evening: 7 },
     since: "2026-12-11T00:00:00.000Z",
     total: 24,
@@ -74,14 +81,22 @@ export async function winterRecord(): Promise<WinterRecord | null> {
   const s = db();
   if (!s) return null;
   try {
-    const perPass = s.unsafe<{ name: string; road: string; closings: string | number; closed_h: string | number | null; convoys: string | number; convoy_h: string | number | null }[]>(
+    // A closing that began in the evening and ended the next morning, 8 to 16 hours later, reads as a
+    // night closing (many passes close every night in winter); it is counted apart, not as a closing.
+    const NIGHT = `(state in ('closed', 'intermittent_closures') and ended_at is not null
+      and extract(hour from started_at at time zone '${TZ}') >= 16
+      and extract(hour from ended_at at time zone '${TZ}') between 5 and 10
+      and duration between interval '8 hours' and interval '16 hours')`;
+    const CLOSING = `(state in ('closed', 'intermittent_closures') and not ${NIGHT})`;
+    const perPass = s.unsafe<{ name: string; road: string; closings: string | number; closed_h: string | number | null; convoys: string | number; convoy_h: string | number | null; nights: string | number }[]>(
       `select name, road,
-              count(*) filter (where state in ('closed', 'intermittent_closures')) as closings,
+              count(*) filter (where ${CLOSING}) as closings,
               percentile_cont(0.5) within group (order by extract(epoch from duration) / 3600)
-                filter (where state in ('closed', 'intermittent_closures') and ended_at is not null) as closed_h,
+                filter (where ${CLOSING} and ended_at is not null) as closed_h,
               count(*) filter (where state = 'convoy') as convoys,
               percentile_cont(0.5) within group (order by extract(epoch from duration) / 3600)
-                filter (where state = 'convoy' and ended_at is not null) as convoy_h
+                filter (where state = 'convoy' and ended_at is not null) as convoy_h,
+              count(*) filter (where ${NIGHT}) as nights
          from state_periods
         where kind = 'pass' and start_known
         group by name, road`,
@@ -89,7 +104,7 @@ export async function winterRecord(): Promise<WinterRecord | null> {
     const byPart = s.unsafe<{ hour: string | number; n: string | number }[]>(
       `select extract(hour from started_at at time zone '${TZ}') as hour, count(*) as n
          from state_periods
-        where kind = 'pass' and start_known and state in ('closed', 'intermittent_closures')
+        where kind = 'pass' and start_known and ${CLOSING}
         group by 1`,
     );
     const since = s.unsafe<{ since: Date | null }[]>(`select min(at) as since from road_events where kind = 'pass'`);
@@ -100,8 +115,13 @@ export async function winterRecord(): Promise<WinterRecord | null> {
     if (!got) return null;
     const [passRows, partRows, sinceRows] = got;
     const num = (v: string | number | null) => (v == null ? null : Number(v));
+    const slugged = withSlugs(passRows);
+    const nights = slugged
+      .filter((r) => Number(r.nights) >= MIN_NIGHTS)
+      .sort((a, b) => Number(b.nights) - Number(a.nights) || a.name.localeCompare(b.name, "nb"))
+      .map((r) => ({ name: r.name, slug: r.slug }));
     const passes = rankPasses(
-      withSlugs(passRows).map((r) => ({
+      slugged.map((r) => ({
         name: r.name,
         slug: r.slug,
         closings: Number(r.closings),
@@ -115,7 +135,7 @@ export async function winterRecord(): Promise<WinterRecord | null> {
     const total = Object.values(parts).reduce((a, b) => a + b, 0);
     const first = sinceRows[0]?.since;
     if (!first || !passes.length) return null;
-    const record = { passes, parts, since: new Date(first).toISOString(), total };
+    const record = { passes, nights, parts, since: new Date(first).toISOString(), total };
     recordCache = { at: Date.now(), record };
     return record;
   } catch (err) {

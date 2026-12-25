@@ -116,6 +116,9 @@ const jsonLd = { "@context": "https://schema.org", "@type": "Article", headline:
             ))}
           </dl>
           <p>{busiest ? w.partLine(w.part[busiest]) : w.partNone} {w.recordNote}</p>
+          {record.nights.length > 0 && (
+            <p>{w.nightLine("\u0000").split("\u0000")[0]}{record.nights.map((n, i) => <>{i > 0 && (i === record.nights.length - 1 ? ` ${w.and} ` : ", ")}<a href={passHref(n.slug)}>{n.name}</a></>)}{w.nightLine("\u0000").split("\u0000")[1]}</p>
+          )}
           <p class="src">{p.source}: <a href={PAGE_PATH[lang].pass}>{w.recordSource}</a> (NLOD)</p>
         </section>
       ) : b.kind === "gaps" ? (
