@@ -63,7 +63,8 @@ export async function loadHub(items: RoadItem[]): Promise<Hub> {
       // so a long pass like Hardangervidda finds the chargers at either end, not an empty plateau.
       const climb = await climbFor(row.item.name);
       const search = await chargersFor(row.item.name, row.item.road, row.item, hasClimb(climb) ? [climb.profile.start, climb.profile.end] : null);
-      return { row, nearest: search?.chargers[0] ?? null, chargers: !!search };
+      // "None nearby" only when we looked from both ends: from the middle of a long pass, none is no answer.
+      return { row, nearest: search?.chargers[0] ?? null, chargers: !!search && (search.chargers.length > 0 || search.from === "ends") };
     }),
   );
   return { rows, counts: countGroups(rows), featured, readAt: new Date().toISOString() };
