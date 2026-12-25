@@ -63,7 +63,7 @@ function fixtureList(kind: Kind): RoadItem[] {
 }
 
 let sql: ReturnType<typeof postgres> | null | undefined;
-function db() {
+export function db() {
   if (sql === undefined) {
     const url = process.env.DATABASE_URL;
     sql = url ? postgres(url, { max: 1, prepare: false, idle_timeout: 5, connect_timeout: 5 }) : null;
