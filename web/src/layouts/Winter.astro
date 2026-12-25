@@ -1,0 +1,125 @@
+---
+// The winter driving guide for visitors (content/winter.ts): what to check before a mountain pass,
+// tyres, chains, convoys and charging an EV in the cold, each part with the page it rests on, then
+// a glossary of the Norwegian status words and links into the live pass, route and truck pages.
+import { copy, AUTHOR, type Lang } from "../content/copy";
+import { WINTER_PATH, winter } from "../content/winter";
+import { roadCopy } from "../content/roads";
+import { linkify } from "../lib/links";
+import SiteHeader from "../components/SiteHeader.astro";
+import SiteFooter from "../components/SiteFooter.astro";
+import RoadScene from "../components/RoadScene.astro";
+import { heroClass, OSLO, sceneFor } from "../lib/scene";
+import { sunElevation } from "../lib/sun";
+import { loadWeather } from "../lib/weather";
+import Translated from "../components/Translated.astro";
+import { LANGS, LOCALE, PAGE_PATH } from "../content/langs";
+import "../styles/site.css";
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+// Before any await: Astro sends no header that a layout sets after one (test/cache-header.test.ts).
+Astro.response.headers.set("Cache-Control", "public, s-maxage=3600, stale-while-revalidate=86400");
+const t = copy[lang];
+const p = winter[lang];
+const home = PAGE_PATH[lang].home;
+const pageUrl = new URL(WINTER_PATH[lang], Astro.site).toString();
+const ogImage = new URL(`/og-${lang === "nb" ? "nb" : "en"}.png`, Astro.site).toString();
+const weather = await loadWeather(OSLO.lat, OSLO.lon);
+const month = Number(new Date().toLocaleString("en-GB", { month: "numeric", timeZone: "Europe/Oslo" }));
+const scene = sceneFor("pass", "open", weather, month, sunElevation(OSLO.lat, OSLO.lon, new Date()));
+const jsonLd = { "@context": "https://schema.org", "@type": "Article", headline: p.h1, description: p.description, inLanguage: LOCALE[lang], url: pageUrl, author: { "@type": "Person", name: AUTHOR.name } };
+---
+<!doctype html>
+<html lang={t.lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0057a8" />
+    <title>{p.title}</title>
+    <meta name="description" content={p.description} />
+    <link rel="canonical" href={pageUrl} />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="vegmcp" />
+    <meta property="og:url" content={pageUrl} />
+    <meta property="og:title" content={p.title} />
+    <meta property="og:description" content={p.description} />
+    <meta property="og:image" content={ogImage} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    {LANGS.map((l) => <link rel="alternate" hreflang={l} href={new URL(WINTER_PATH[l], Astro.site)} />)}
+    <link rel="alternate" hreflang="x-default" href={new URL(WINTER_PATH.en, Astro.site)} />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet" />
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+    <script is:inline>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+    <script is:inline defer src="/_vercel/insights/script.js"></script>
+  </head>
+  <body>
+    <header class={heroClass(scene)}>
+      <div class="wrap">
+        <SiteHeader lang={lang} alternates={WINTER_PATH} />
+        <div class="intro about-intro">
+          <h1>{p.h1}</h1>
+          <p class="lead">{p.lead}</p>
+        </div>
+      </div>
+      <RoadScene scene={scene} kind="pass" />
+    </header>
+    <main class="wrap prose winter">
+      <Translated lang={lang} original={WINTER_PATH.nb} />
+      <p class="sub">{p.draft}</p>
+      <nav class="toc" aria-label={p.h1}>
+        <ul>{p.sections.map((s) => <li><a href={`#${s.id}`}>{s.h}</a></li>)}</ul>
+      </nav>
+      {p.sections.map((s) => (
+        <section id={s.id}>
+          <h2>{s.h}</h2>
+          {s.p.map((x) => <p set:html={linkify(x)} />)}
+          {s.list && <ul>{s.list.map((x) => <li set:html={linkify(x)} />)}</ul>}
+          <p class="src">{p.source}: {s.sources.map((src, i) => <>{i > 0 && ", "}<a href={src.url}>{src.title}</a></>)}</p>
+        </section>
+      ))}
+      {lang !== "nb" && (
+        <section id="glossary">
+          <h2>{p.glossaryH}</h2>
+          <p class="sub">{p.glossaryLead}</p>
+          <dl class="glossary">
+            {p.glossary.map(([no, meaning]) => <div><dt lang="nb">{no}</dt><dd>{meaning}</dd></div>)}
+          </dl>
+        </section>
+      )}
+      <section>
+        <h2>{p.linksH}</h2>
+        <ul class="board-more">{p.links.map((l) => <li><a href={l.href}>{l.label}</a></li>)}</ul>
+      </section>
+      <section class="ask-road">
+        <h2>{p.askH}</h2>
+        <p class="sub">{p.ask}</p>
+        <ul class="prompts">
+          {p.prompts.map((q) => <li><q>{q}</q><button type="button" class="copy" data-copy={q}>{t.copy}</button></li>)}
+        </ul>
+        <p><a class="btn primary add" href={`${home}#install`}>{p.askCta}</a></p>
+      </section>
+      <p><a class="btn primary back" href={home}>{p.back}</a></p>
+    </main>
+    <footer>
+      <div class="wrap">
+        <SiteFooter lang={lang} />
+        <p><strong>{t.creditH}.</strong> <Fragment set:html={linkify(t.credit)} />{weather && <>{" "}{roadCopy[lang].weatherCredit}{" "}<a href="https://www.met.no/">MET Norway</a> (CC BY 4.0).</>}</p>
+        <p>{t.built}</p>
+        <p>{t.madeBy} {AUTHOR.name} · <a href={AUTHOR.x} rel="me">X</a> · <a href={AUTHOR.linkedin} rel="me">LinkedIn</a></p>
+      </div>
+    </footer>
+    <script is:inline define:vars={{ copied: t.copied }}>
+      for (const btn of document.querySelectorAll("button.copy")) {
+        const label = btn.textContent;
+        btn.addEventListener("click", async () => {
+          try { await navigator.clipboard.writeText(btn.dataset.copy); btn.textContent = copied; }
+          catch { btn.textContent = "⚠"; }
+          setTimeout(() => (btn.textContent = label), 1500);
+        });
+      }
+    </script>
+  </body>
+</html>

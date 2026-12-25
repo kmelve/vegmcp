@@ -8,6 +8,7 @@ import { about, ABOUT_PATH } from "../content/about";
 import { privacy, PRIVACY_PATH } from "../content/privacy";
 import { terms, TERMS_PATH } from "../content/terms";
 import { trucks, TRUCK_PATH } from "../content/trucks";
+import { winter, WINTER_PATH } from "../content/winter";
 import { isRouteLang, ROUTES, ROUTE_PATH } from "../content/routes";
 import { REPO_URL, copy } from "../content/copy";
 interface Props { lang: Lang }
@@ -49,6 +50,7 @@ const routeLang = isRouteLang(lang) ? lang : "en";
     <h2>{f.site}</h2>
     <ul>
       <li><a href={ABOUT_PATH[lang]}>{about[lang].h1}</a></li>
+      <li><a href={WINTER_PATH[lang]}>{winter[lang].h1}</a></li>
       <li><a href={TRUCK_PATH[lang]}>{trucks[lang].h1}</a></li>
       <li><a href={PRIVACY_PATH[lang]}>{privacy[lang].h1}</a></li>
       <li><a href={TERMS_PATH[lang]}>{terms[lang].h1}</a></li>

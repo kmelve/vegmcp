@@ -27,6 +27,7 @@ export interface HubCopy {
   checked: (time: string) => string;
   more: (name: string) => string;
   source: string;
+  guide: string;
 }
 
 const pct = (r: Risk) => ({ c: r.closure ?? 0, v: r.convoy ?? 0 });
@@ -67,6 +68,7 @@ export const hubCopy: Record<Lang, HubCopy> = {
     checked: (time) => `Sjekket kl. ${time}.`,
     more: (name) => `Mer om ${name}`,
     source: "Status og risiko: Statens vegvesen (DATEX II), NLOD. Ladere: NOBIL fra Enova, CC BY 4.0. Sjekk [vegvesen.no/trafikk](https://www.vegvesen.no/trafikk/) eller ring 175 før du kjører.",
+    guide: "Skal du over fjellet for første gang om vinteren? Les [guiden til vinterkjøring](/vinterkjoring/).",
   },
   en: {
     count: (c, time) => {
@@ -103,6 +105,7 @@ export const hubCopy: Record<Lang, HubCopy> = {
     checked: (time) => `Checked at ${time} Norway time.`,
     more: (name) => `More about ${name}`,
     source: "Status and risk: Statens vegvesen (DATEX II), NLOD. Chargers: NOBIL by Enova, CC BY 4.0. Check [vegvesen.no/trafikk](https://www.vegvesen.no/trafikk/) or call 175 before you drive.",
+    guide: "Crossing the mountains in winter for the first time? Read the [winter driving guide](/en/winter-driving/).",
   },
   pl: {
     count: (c, time) =>
@@ -132,6 +135,7 @@ export const hubCopy: Record<Lang, HubCopy> = {
     checked: (time) => `Sprawdzono o ${time} czasu norweskiego.`,
     more: (name) => `Więcej o: ${name}`,
     source: "Stan i ryzyko: Statens vegvesen (DATEX II), NLOD. Ładowarki: NOBIL od Enova, CC BY 4.0. Przed wyjazdem sprawdź [vegvesen.no/trafikk](https://www.vegvesen.no/trafikk/) lub zadzwoń pod 175.",
+    guide: "Pierwszy raz zimą przez góry? Przeczytaj [poradnik jazdy zimą](/pl/jazda-zima/).",
   },
   lt: {
     count: (c, time) =>
@@ -161,6 +165,7 @@ export const hubCopy: Record<Lang, HubCopy> = {
     checked: (time) => `Patikrinta ${time} Norvegijos laiku.`,
     more: (name) => `Daugiau apie: ${name}`,
     source: "Būklė ir rizika: Statens vegvesen (DATEX II), NLOD. Įkrovikliai: NOBIL iš Enova, CC BY 4.0. Prieš važiuodami patikrinkite [vegvesen.no/trafikk](https://www.vegvesen.no/trafikk/) arba skambinkite 175.",
+    guide: "Pirmą kartą žiemą per kalnus? Perskaitykite [žiemos vairavimo gidą](/lt/vairavimas-ziema/).",
   },
 };
 

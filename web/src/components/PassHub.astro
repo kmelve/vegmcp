@@ -46,6 +46,7 @@ const faq = {
         <p>{`${x.a} `}<a href={`${ROAD_PATH[lang].pass}${x.slug}`}>{h.more(x.name)}</a></p>
       </div>
     ))}
+    <p set:html={linkify(h.guide)} />
     <p class="sub" set:html={linkify(h.source)} />
     <script type="application/ld+json" set:html={JSON.stringify(faq)} />
   </section>
