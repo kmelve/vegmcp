@@ -42,9 +42,12 @@ const fixtureItems: Omit<RoadItem, "slug" | "since" | "seenAt">[] = [
   { kind: "pass", itemId: "fx-9", name: "Hardangervidda", road: "Rv7", state: "open", lat: 60.42, lon: 7.6 },
   { kind: "pass", itemId: "fx-10", name: "Dovrefjell", road: "E6", state: "open", lat: 62.25, lon: 9.55 },
   { kind: "pass", itemId: "fx-11", name: "Kvikne", road: "Rv3", state: "convoy", lat: 62.55, lon: 10.3 },
+  { kind: "pass", itemId: "fx-12", name: "Vikafjellet", road: "Rv13", state: "open", lat: 60.94, lon: 6.45 },
   { kind: "pass", itemId: "fx-4", name: "Sognefjellet", road: "Fv55", state: "winter_closed", lat: 61.55, lon: 7.99 },
   { kind: "tunnel", itemId: "fx-5", name: "Oslofjordtunnelen", road: "Rv23", state: "closed", lat: 59.66, lon: 10.6 },
   { kind: "tunnel", itemId: "fx-6", name: "Lærdalstunnelen", road: "E16", state: "open", lat: 61.07, lon: 7.45 },
+  { kind: "tunnel", itemId: "fx-13", name: "Gudvangatunnelen", road: "E16", state: "caution", lat: 60.89, lon: 6.95 },
+  { kind: "tunnel", itemId: "fx-14", name: "Flenjatunnelen", road: "E16", state: "open", lat: 60.89, lon: 7.09 },
 ];
 const FIXTURE_TEXT = "Testdata for layoutsjekken. En lang melding som må brytes over flere linjer på en smal skjerm uten å skyve siden til siden.";
 // Real messages hold long unbroken strings: a bare address on vegvesen.no (Hemsedalsfjellet's

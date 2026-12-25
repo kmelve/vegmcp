@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { chargersFrom, fastChargersNear, kwOf, positionOf, resetNobilCache } from "../agent/lib/nobil";
-import { routesWith, findRoute, ROUTES, routeCopy, todayGroups } from "../web/src/content/routes";
+import { routesWith, findRoute, ROUTES, routeCopy, todayGroups, wayName, worstState } from "../web/src/content/routes";
 import { riskFrom } from "../web/src/lib/route";
 
 // A NOBIL v3 search answer in the shape the API docs give (csmd, attr.st, attr.conn by connector number).
@@ -81,7 +81,8 @@ test("the Oslo to Bergen route has its four crossings, and pass pages find it", 
   assert.deepEqual(r.crossings.map((c) => `${c.road} ${c.pass}`), ["E16 Filefjell", "Rv52 Hemsedalsfjellet", "Rv7 Hardangervidda", "E134 Haukelifjell"]);
   assert.deepEqual(routesWith("Haukelifjell", "E134").map((x) => x.slug), ["oslo-bergen", "oslo-haugesund"]);
   assert.deepEqual(routesWith("Dovrefjell", "E6").map((x) => x.slug), ["oslo-trondheim"]);
-  assert.deepEqual(routesWith("Vikafjellet", "Rv13"), []);
+  assert.deepEqual(routesWith("Vikafjellet", "Rv13").map((x) => x.slug), ["bergen-sogndal"]);
+  assert.deepEqual(routesWith("Sognefjellet", "Fv55"), []);
   assert.equal(findRoute("nowhere"), null);
   for (const route of ROUTES) for (const l of ["nb", "en"] as const) assert.ok(route.guide[l].length && route.name[l] && route.crossings.every((c) => c.via[l]));
   // Every route offers a choice, and its slugs are unique.
@@ -115,6 +116,18 @@ test("the pass page charger section has words in every language", async () => {
   }
 });
 
+test("a way with no pass is named by its road and label, and is as open as its worst tunnel", () => {
+  const r = findRoute("bergen-sogndal")!;
+  const tunnelWay = r.crossings.find((c) => !c.pass)!;
+  assert.equal(wayName(tunnelWay, "nb"), "E16 gjennom tunnelene");
+  assert.equal(wayName(tunnelWay, "en"), "E16 through the tunnels");
+  assert.deepEqual(tunnelWay.tunnels?.map((t) => t.name), ["Gudvangatunnelen", "Flenjatunnelen", "Lærdalstunnelen"]);
+  assert.equal(wayName({ pass: "Vikafjellet", road: "Rv13" }, "nb"), "Rv13 Vikafjellet");
+  assert.equal(worstState(["open", "caution", "open"]), "caution");
+  assert.equal(worstState(["open", "closed", "convoy"]), "closed");
+  assert.equal(worstState(["open", "unknown"]), "unknown");
+  assert.equal(worstState([]), "unknown");
+});
 test("the route's top sentence keeps open with a warning apart from real problems", () => {
   const xs = [
     { pass: "Dovrefjell", road: "E6", state: "open" },
