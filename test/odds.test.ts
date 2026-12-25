@@ -43,3 +43,20 @@ test("odds copy says what the numbers rest on", () => {
   assert.equal(oddsCopy.en.share({ open: 81, convoy: 14, closed: 5, hours: 336, since: "2026-12-11T12:00:00.000Z" }, "Haukelifjell"), "Since 11 December (14 days), Haukelifjell has been open 81% of the time, in convoy 14% and closed 5%.");
   for (const l of LANGS) assert.match(oddsCopy[l].lead, /2026/, l);
 });
+
+test("big hour counts get the language's thousands separator", () => {
+  const row = { band: 0 as const, hours: 13329, closed: 266 };
+  assert.match(oddsCopy.nb.track(row), /av 13\u00a0329 timer/);
+  assert.match(oddsCopy.en.track(row), /of 13,329 hours/);
+  assert.match(oddsCopy.pl.track(row), /łącznie: 13\u00a0329/);
+  assert.match(oddsCopy.lt.track(row), /iš viso: 13\u00a0329/);
+});
+
+test("at 0 % closure risk the page doesn't claim a 100 % chance", () => {
+  for (const l of LANGS) {
+    const t = oddsCopy[l].soon({ hours: 6, closure: 0, convoy: 2 }, 100);
+    assert.doesNotMatch(t, /100/, l);
+  }
+  assert.equal(oddsCopy.nb.soon({ hours: 6, closure: 0, convoy: 2 }, 100), "Statens vegvesen anslår 0 % sjanse for stenging og 2 % for kolonnekjøring. Det er det laveste tallet de gir, men en stenging kan likevel komme på kort varsel.");
+  assert.match(oddsCopy.en.soon({ hours: 6, closure: 35, convoy: 60 }, 65), /65% chance it doesn't close/);
+});
