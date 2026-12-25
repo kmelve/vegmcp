@@ -23,7 +23,9 @@ import "../styles/site.css";
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 // Before any await: Astro sends no header that a layout sets after one (test/cache-header.test.ts).
-Astro.response.headers.set("Cache-Control", "public, s-maxage=3600, stale-while-revalidate=86400");
+// Ten minutes, not an hour: a cold function can miss the charger part (pass_profile is slow cold),
+// and a short cache lets the next render, warm, fill it in soon.
+Astro.response.headers.set("Cache-Control", "public, s-maxage=600, stale-while-revalidate=86400");
 const t = copy[lang];
 const p = winter[lang];
 const home = PAGE_PATH[lang].home;
