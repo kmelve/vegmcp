@@ -3,7 +3,7 @@
 import Message from "../components/Message.astro";
 import { copy, REPO_URL, AUTHOR, type Lang } from "../content/copy";
 import { nextClosureText, roadCopy } from "../content/roads";
-import { loadItem, roadClass } from "../lib/board";
+import { loadItem, readTime, roadClass } from "../lib/board";
 import { heroClass, OSLO, sceneFor } from "../lib/scene";
 import { loadWeather, type Weather } from "../lib/weather";
 import { sunElevation } from "../lib/sun";
@@ -32,6 +32,9 @@ import { mapsCopy } from "../content/maps";
 import { passChargers } from "../content/chargers";
 import { oddsFrom, openChance, riskOrFixture, timeShare, trackRecord, type TimeShare, type TrackRow } from "../lib/odds";
 import { oddsCopy } from "../content/odds";
+import PassHub from "../components/PassHub.astro";
+import { loadHub, riskShown } from "../lib/hub";
+import { hubCopy } from "../content/hub";
 import { isRouteLang, routeCopy, routesWith, ROUTE_PATH } from "../content/routes";
 import "../styles/site.css";
 // A pass or tunnel page passes the item it already read (pages/*/[slug].astro), so it is read once.
@@ -47,6 +50,11 @@ const label = (s: string) => t.board.states[stateOf(s)];
 Astro.response.headers.set("Cache-Control", "public, s-maxage=300, stale-while-revalidate=600");
 const found = slug ? (Astro.props.found ?? (await getItem(kind, slug))) : null;
 const list = slug ? [] : await listItems(kind);
+// The pass list is the mountain pass hub: live status and risk on every row, a count at the top
+// and short answers for the passes people search for (lib/hub.ts).
+const hub = !slug && kind === "pass" && list.length ? await loadHub(list) : null;
+const rowOf = new Map(hub?.rows.map((x) => [x.item.slug, x]) ?? []);
+const hc = hubCopy[lang];
 
 const item = found?.item;
 // The newest status we can get (the same call an assistant makes) and the weather where the item is.
@@ -343,16 +351,23 @@ const jsonLd = item && {
       {!slug && (
         list.length ? (
           <>
+          {hub && <p class="hub-count" role="status">{hc.count(hub.counts, readTime(hub.readAt, lang))}</p>}
           <AreaPicker lang={lang} kind={kind} />
           <ul class="board" data-near-list={kind} data-star-label={r.near.star}>
-            {list.map((i) => (
-              <li data-lat={i.lat ?? undefined} data-lon={i.lon ?? undefined}>
-                <button type="button" class="star" aria-pressed="false" aria-label={r.near.star.replace("{name}", i.name)}><span aria-hidden="true">☆</span></button>
-                <span><a class="name" href={`${ROAD_PATH[lang][kind]}${i.slug}`}>{i.name}</a><span class={roadClass("road", i.road)}>{i.road}</span></span>
-                <span class={`state s-${stateOf(i.state)}`}>{label(i.state)}</span>
-              </li>
-            ))}
+            {list.map((i) => {
+              const row = rowOf.get(i.slug);
+              const state = row?.state ?? i.state;
+              return (
+                <li data-lat={i.lat ?? undefined} data-lon={i.lon ?? undefined}>
+                  <button type="button" class="star" aria-pressed="false" aria-label={r.near.star.replace("{name}", i.name)}><span aria-hidden="true">☆</span></button>
+                  <span><a class="name" href={`${ROAD_PATH[lang][kind]}${i.slug}`}>{i.name}</a><span class={roadClass("road", i.road)}>{i.road}</span></span>
+                  <span class={`state s-${stateOf(state)}`}>{label(state)}</span>
+                  {row && riskShown(row.risk) && <span class="risk">{hc.riskRow(row.risk!)}</span>}
+                </li>
+              );
+            })}
           </ul>
+          {hub && <PassHub lang={lang} hub={hub} />}
           </>
         ) : <p>{r.empty}</p>
       )}
