@@ -30,6 +30,8 @@ import { chargersFor, CHARGER_RADIUS_KM, type ChargerSearch } from "../lib/charg
 import { mapsUrl } from "../lib/maps";
 import { mapsCopy } from "../content/maps";
 import { passChargers } from "../content/chargers";
+import { oddsFrom, openChance, riskOrFixture, timeShare, trackRecord, type TimeShare, type TrackRow } from "../lib/odds";
+import { oddsCopy } from "../content/odds";
 import { isRouteLang, routeCopy, routesWith, ROUTE_PATH } from "../content/routes";
 import "../styles/site.css";
 // A pass or tunnel page passes the item it already read (pages/*/[slug].astro), so it is read once.
@@ -56,6 +58,9 @@ const weatherPlace = stored ?? (slug ? null : OSLO);
 // Pass pages also ask for the crossing windows (MET along the road plus Vegvesen's risk), in parallel.
 // Chargers wait for the climb profile, since it says where the pass starts and ends.
 const climbP = item && kind === "pass" ? climbFor(item.name) : Promise.resolve(null as ClimbResult | null);
+// Closure odds: the pass's share of logged time per state, and the track record over every pass (lib/odds.ts).
+const shareP = item && kind === "pass" ? timeShare(item.itemId) : Promise.resolve(null as TimeShare | null);
+const trackP = item && kind === "pass" ? trackRecord() : Promise.resolve([] as TrackRow[]);
 const [live, storedWeather, crossing, heavy, climb, chargerSearch] = await Promise.all([
   item ? loadItem(kind, item.name, item.road) : Promise.resolve(null),
   weatherPlace ? loadWeather(weatherPlace.lat, weatherPlace.lon) : Promise.resolve(null),
@@ -64,6 +69,9 @@ const [live, storedWeather, crossing, heavy, climb, chargerSearch] = await Promi
   climbP,
   climbP.then((cl) => (item && kind === "pass" ? chargersFor(item.name, item.road, item, hasClimb(cl) ? [cl.profile.start, cl.profile.end] : null) : null as ChargerSearch | null)),
 ]);
+const [share, track] = await Promise.all([shareP, trackP]);
+const odds = item && kind === "pass" && (live?.state ?? item.state) !== "winter_closed" ? oddsFrom(riskOrFixture(live?.risk ?? null), track, share) : null;
+const oc = oddsCopy[lang];
 const chargers = chargerSearch?.chargers ?? null;
 const ch = passChargers[lang];
 const h = passHeavy[lang];
@@ -259,6 +267,18 @@ const jsonLd = item && {
           )}
           {item && hasClimb(climb) && <PassClimb lang={lang} name={item.name} climb={climb} />}
           {item && climb && !hasClimb(climb) && <ClimbGapNote lang={lang} gap={climb.gap} />}
+          {odds && (
+            <section class="odds">
+              <h2>{oc.h}</h2>
+              <p class="sub">{oc.lead}</p>
+              <h3>{oc.soonH(odds.risk?.hours ?? 6)}</h3>
+              <p>{odds.risk ? oc.soon(odds.risk, openChance(odds.risk)) : oc.noRisk}</p>
+              {odds.risk?.closure != null && <p>{odds.track ? oc.track(odds.track) : oc.noTrack}</p>}
+              <h3>{oc.laterH}</h3>
+              <p>{odds.share ? oc.share(odds.share, item!.name) : oc.noShare}</p>
+              <p class="sub" set:html={linkify(oc.source)} />
+            </section>
+          )}
           {chargers && (
             <section class="chargers">
               <h2>{ch.h}</h2>

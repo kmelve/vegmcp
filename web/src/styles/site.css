@@ -458,3 +458,8 @@ footer p:last-child { margin-bottom: 0; }
 .chargers .board a.name { text-decoration: underline; text-underline-offset: 3px; display: inline-flex; align-items: center; min-height: var(--tap); }
 .part-of { margin: 0 0 var(--space-4); }
 .part-of a { display: inline-flex; align-items: center; min-height: var(--tap); font-weight: 600; }
+
+/* Closure odds on pass pages (lib/odds.ts). */
+.odds { max-width: 70ch; }
+.odds h3 { margin: var(--space-4) 0 4px; font-size: 17px; text-wrap: pretty; }
+.odds p { text-wrap: pretty; }

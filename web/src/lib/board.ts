@@ -45,12 +45,14 @@ export interface LiveItem {
   lon?: number;
   /** A planned closure or convoy hours starting within 12 hours, from Statens vegvesen's DATEX traffic messages. */
   next?: { effect: string; from: string; until?: string };
+  /** Statens vegvesen's highest chance of closure and convoy driving over the next hours, in percent. */
+  risk?: { hours: number; closure?: number; convoy?: number };
 }
 
 /** One pass or tunnel out of a mountain_pass_status or tunnel_status answer, matched on name and road. Null if it isn't there. */
 export function itemFrom(data: unknown, kind: "pass" | "tunnel", name: string, road: string): LiveItem | null {
   const d = data as { passes?: unknown; tunnels?: unknown } | null;
-  const rows: { name?: string; road?: string; state?: string; lat?: number; lon?: number; nextClosure?: { effect?: unknown; from?: unknown; until?: unknown } }[] =
+  const rows: { name?: string; road?: string; state?: string; lat?: number; lon?: number; nextClosure?: { effect?: unknown; from?: unknown; until?: unknown }; forecast?: { hours?: unknown; closureRiskPercent?: unknown; convoyRiskPercent?: unknown } }[] =
     ((kind === "pass" ? d?.passes : d?.tunnels) as never) ?? [];
   if (!Array.isArray(rows)) return null;
   const plain = (n: unknown) => String(n ?? "").replace(/ \(.*\)$/, "").toLowerCase();
@@ -61,7 +63,11 @@ export function itemFrom(data: unknown, kind: "pass" | "tunnel", name: string, r
   const iso = (v: unknown) => (typeof v === "string" && Number.isFinite(Date.parse(v)) ? v : undefined);
   const from = iso(n?.from);
   const next = from && typeof n?.effect === "string" ? { effect: n.effect, from, until: iso(n.until) } : undefined;
-  return { state: hit.state, lat: num(hit.lat), lon: num(hit.lon), ...(next ? { next } : {}) };
+  const f = hit.forecast;
+  const closure = num(f?.closureRiskPercent);
+  const convoy = num(f?.convoyRiskPercent);
+  const risk = closure != null || convoy != null ? { hours: num(f?.hours) ?? 6, ...(closure != null ? { closure } : {}), ...(convoy != null ? { convoy } : {}) } : undefined;
+  return { state: hit.state, lat: num(hit.lat), lon: num(hit.lon), ...(next ? { next } : {}), ...(risk ? { risk } : {}) };
 }
 
 /** A pass or tunnel, from the same tool call an assistant makes. Null when it doesn't answer in time. */
