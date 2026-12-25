@@ -12,7 +12,7 @@ test("the winter guide has the same parts in every language, each with a source"
     assert.equal(p.sections.length, ids, l);
     for (const s of p.sections) {
       assert.ok(s.sources.length, `${l} ${s.id}`);
-      for (const src of s.sources) assert.match(src.url, /^https:\/\/www\.(vegvesen|naf)\.no\//, `${l} ${s.id}`);
+      for (const src of s.sources) assert.match(src.url, /^https:\/\/(www\.(vegvesen|naf|enterprise)\.no|www\.visitnorway\.com|autopass\.no|autopassferje\.no)\//, `${l} ${s.id}`);
     }
     assert.equal(p.glossary.length, winter.en.glossary.length, l);
     assert.ok(WINTER_PATH[l].startsWith("/"), l);
