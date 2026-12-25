@@ -14,6 +14,7 @@ export interface OddsCopy {
   soonH: (hours: number) => string;
   soon: (r: R, open: number | null) => string;
   noRisk: string;
+  noRead: string;
   track: (row: TrackRow) => string;
   noTrack: string;
   laterH: string;
@@ -31,6 +32,7 @@ export const oddsCopy: Record<Lang, OddsCopy> = {
     soonH: (h) => `De neste ${h} timene`,
     soon: (r, open) => `Statens vegvesen anslår ${r.closure ?? 0} % sjanse for stenging og ${r.convoy ?? 0} % for kolonnekjøring.${open != null ? ` Det gir ${open} % sjanse for at den ikke stenger.` : ""}`,
     noRisk: "Statens vegvesen publiserer ikke stengningsrisiko for denne fjellovergangen.",
+    noRead: "Vi fikk ikke hentet Statens vegvesens risiko for denne fjellovergangen akkurat nå. Last siden på nytt om litt.",
     track: (row) => `Når Statens vegvesen har gitt ${band(row)[0]}–${band(row)[1]} % sjanse for stenging, har en fjellovergang stengt innen 6 timer i ${pctOf(row.closed, row.hours)} % av ${row.hours} timer vi har logget, talt for alle fjellovergangene vi følger.`,
     noTrack: "Vi har ikke logget nok timer med denne risikoen ennå til å si hvor godt tallet har truffet.",
     laterH: "Lenger frem",
@@ -44,6 +46,7 @@ export const oddsCopy: Record<Lang, OddsCopy> = {
     soonH: (h) => `The next ${h} hours`,
     soon: (r, open) => `Statens vegvesen puts the chance of a closure at ${r.closure ?? 0}% and of convoy driving at ${r.convoy ?? 0}%.${open != null ? ` That's a ${open}% chance it doesn't close.` : ""}`,
     noRisk: "Statens vegvesen doesn't publish a closure risk for this pass.",
+    noRead: "We couldn't get Statens vegvesen's risk for this pass just now. Reload the page in a little while.",
     track: (row) => `When Statens vegvesen gave a ${band(row)[0]}–${band(row)[1]}% chance of closure, a pass closed within 6 hours in ${pctOf(row.closed, row.hours)}% of ${row.hours} hours we logged, counted over every pass we follow.`,
     noTrack: "We haven't logged enough hours at this risk yet to say how well the number has held up.",
     laterH: "Further ahead",
@@ -57,6 +60,7 @@ export const oddsCopy: Record<Lang, OddsCopy> = {
     soonH: (h) => `Następne godziny: ${h}`,
     soon: (r, open) => `Statens vegvesen szacuje szansę zamknięcia na ${r.closure ?? 0}%, a jazdy w konwoju na ${r.convoy ?? 0}%.${open != null ? ` Szansa, że nie zostanie zamknięta: ${open}%.` : ""}`,
     noRisk: "Statens vegvesen nie publikuje ryzyka zamknięcia dla tej przełęczy.",
+    noRead: "Nie udało się teraz pobrać oceny ryzyka Statens vegvesen dla tej przełęczy. Odśwież stronę za chwilę.",
     track: (row) => `Gdy Statens vegvesen podawał ${band(row)[0]}–${band(row)[1]}% szansy na zamknięcie, przełęcz zamykano w ciągu 6 godzin w ${pctOf(row.closed, row.hours)}% zapisanych godzin (łącznie: ${row.hours}), licząc wszystkie śledzone przełęcze.`,
     noTrack: "Nie zapisaliśmy jeszcze dość godzin z takim ryzykiem, by ocenić, jak trafna jest ta liczba.",
     laterH: "Dalej w przyszłość",
@@ -70,6 +74,7 @@ export const oddsCopy: Record<Lang, OddsCopy> = {
     soonH: (h) => `Kitos ${h} val.`,
     soon: (r, open) => `Statens vegvesen vertina uždarymo tikimybę ${r.closure ?? 0} %, o važiavimo kolona ${r.convoy ?? 0} %.${open != null ? ` Tikimybė, kad nebus uždaryta: ${open} %.` : ""}`,
     noRisk: "Statens vegvesen šiai perėjai uždarymo rizikos neskelbia.",
+    noRead: "Dabar nepavyko gauti Statens vegvesen rizikos vertinimo šiai perėjai. Po kurio laiko atnaujinkite puslapį.",
     track: (row) => `Kai Statens vegvesen nurodė ${band(row)[0]}–${band(row)[1]} % uždarymo tikimybę, perėja per 6 valandas buvo uždaryta ${pctOf(row.closed, row.hours)} % užregistruotų valandų (iš viso: ${row.hours}), skaičiuojant visas stebimas perėjas.`,
     noTrack: "Dar neužregistravome pakankamai valandų su tokia rizika, kad galėtume įvertinti skaičiaus tikslumą.",
     laterH: "Toliau į ateitį",

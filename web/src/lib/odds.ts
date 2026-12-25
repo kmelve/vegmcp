@@ -23,6 +23,8 @@ export interface TimeShare { open: number; convoy: number; closed: number; hours
 export interface Odds {
   /** Statens vegvesen's risk now, if they publish one for this pass. */
   risk: { hours: number; closure?: number; convoy?: number } | null;
+  /** Whether the live read answered, so a missing risk means they publish none rather than that we couldn't ask. */
+  read: boolean;
   /** Our count for the band their closure risk is in now; null with no risk or too few hours. */
   track: TrackRow | null;
   /** This pass since our log began; null with less than a day logged. */
@@ -122,7 +124,7 @@ export async function timeShare(itemId: string): Promise<TimeShare | null> {
 }
 
 /** The odds from Statens vegvesen's risk now, the track record and the pass's share. */
-export const oddsFrom = (risk: Odds["risk"], rows: TrackRow[], share: TimeShare | null): Odds => ({ risk, track: trackFor(rows, risk?.closure), share });
+export const oddsFrom = (risk: Odds["risk"], rows: TrackRow[], share: TimeShare | null, read = true): Odds => ({ risk, read, track: trackFor(rows, risk?.closure), share });
 
 /** With fixtures, a made-up risk so the layout check draws the section at its longest. */
 export const riskOrFixture = (risk: Odds["risk"]): Odds["risk"] => (FIXTURES && !risk ? { hours: 6, closure: 35, convoy: 60 } : risk);

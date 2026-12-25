@@ -70,7 +70,7 @@ const [live, storedWeather, crossing, heavy, climb, chargerSearch] = await Promi
   climbP.then((cl) => (item && kind === "pass" ? chargersFor(item.name, item.road, item, hasClimb(cl) ? [cl.profile.start, cl.profile.end] : null) : null as ChargerSearch | null)),
 ]);
 const [share, track] = await Promise.all([shareP, trackP]);
-const odds = item && kind === "pass" && (live?.state ?? item.state) !== "winter_closed" ? oddsFrom(riskOrFixture(live?.risk ?? null), track, share) : null;
+const odds = item && kind === "pass" && (live?.state ?? item.state) !== "winter_closed" ? oddsFrom(riskOrFixture(live?.risk ?? null), track, share, !!live) : null;
 const oc = oddsCopy[lang];
 const chargers = chargerSearch?.chargers ?? null;
 const ch = passChargers[lang];
@@ -272,7 +272,7 @@ const jsonLd = item && {
               <h2>{oc.h}</h2>
               <p class="sub">{oc.lead}</p>
               <h3>{oc.soonH(odds.risk?.hours ?? 6)}</h3>
-              <p>{odds.risk ? oc.soon(odds.risk, openChance(odds.risk)) : oc.noRisk}</p>
+              <p>{odds.risk ? oc.soon(odds.risk, openChance(odds.risk)) : odds.read ? oc.noRisk : oc.noRead}</p>
               {odds.risk?.closure != null && <p>{odds.track ? oc.track(odds.track) : oc.noTrack}</p>}
               <h3>{oc.laterH}</h3>
               <p>{odds.share ? oc.share(odds.share, item!.name) : oc.noShare}</p>
