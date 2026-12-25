@@ -1,0 +1,52 @@
+---
+// The "is it open now?" answers on the pass list page (layouts/Road.astro), for the passes in the
+// footer's site map: what Google and assistants can quote. Built from the hub's one live read
+// (lib/hub.ts), with an FAQPage block for search engines that says the same as the text.
+import { hubAnswer, hubCopy } from "../content/hub";
+import { riskShown, type Hub } from "../lib/hub";
+import { readTime } from "../lib/board";
+import { linkify } from "../lib/links";
+import { CHARGER_RADIUS_KM } from "../lib/chargers";
+import { ROAD_PATH } from "../lib/roads";
+import type { Lang } from "../content/langs";
+
+interface Props { lang: Lang; hub: Hub }
+const { lang, hub } = Astro.props;
+const h = hubCopy[lang];
+const time = readTime(hub.readAt, lang);
+const answers = hub.featured.map((f) => ({
+  slug: f.row.item.slug,
+  name: f.row.item.name,
+  q: h.question(f.row.item.name),
+  a: hubAnswer(lang, {
+    state: f.row.state,
+    name: f.row.item.name,
+    road: f.row.item.road,
+    risk: f.row.risk,
+    shown: riskShown(f.row.risk),
+    nearest: f.nearest,
+    searched: f.chargers,
+    radiusKm: CHARGER_RADIUS_KM,
+    time,
+  }),
+}));
+const faq = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: answers.map((x) => ({ "@type": "Question", name: x.q, acceptedAnswer: { "@type": "Answer", text: x.a } })),
+};
+---
+{answers.length > 0 && (
+  <section class="hub-faq" aria-labelledby="hub-faq-h">
+    <h2 id="hub-faq-h">{h.faqH}</h2>
+    <p class="sub">{h.faqLead}</p>
+    {answers.map((x) => (
+      <div class="hub-answer">
+        <h3>{x.q}</h3>
+        <p>{`${x.a} `}<a href={`${ROAD_PATH[lang].pass}${x.slug}`}>{h.more(x.name)}</a></p>
+      </div>
+    ))}
+    <p class="sub" set:html={linkify(h.source)} />
+    <script type="application/ld+json" set:html={JSON.stringify(faq)} />
+  </section>
+)}
