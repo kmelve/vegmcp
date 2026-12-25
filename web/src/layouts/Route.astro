@@ -3,7 +3,7 @@
 // with the same live data as the pass pages, fast chargers near each pass and the route guide.
 import { copy, REPO_URL, AUTHOR } from "../content/copy";
 import { roadCopy } from "../content/roads";
-import { routeCopy, ROUTE_LANGS, ROUTE_PATH, todayGroups, type Route, type RouteLang } from "../content/routes";
+import { routeCopy, ROUTE_LANGS, ROUTE_PATH, todayGroups, wayName, type Route, type RouteLang } from "../content/routes";
 import { roadClass } from "../lib/board";
 import { heroClass, OSLO, sceneFor } from "../lib/scene";
 import { loadWeather } from "../lib/weather";
@@ -36,7 +36,9 @@ const now = new Date();
 const month = Number(now.toLocaleString("en-GB", { month: "numeric", timeZone: "Europe/Oslo" }));
 const scene = sceneFor("pass", "open", weather, month, sunElevation(OSLO.lat, OSLO.lon, now));
 const name = route.name[lang];
-const nameOf = (x: { pass: string; road: string }) => `${x.road} ${x.pass}`;
+const nameOf = (x: Parameters<typeof wayName>[0]) => wayName(x, lang);
+// The part of a way's name after its road number, for the headings that show the road as a sign.
+const afterRoad = (x: { pass: string | null; label: Record<RouteLang, string> | null }) => x.pass ?? x.label?.[lang] ?? "";
 const today = todayGroups(data.crossings, nameOf, (s) => label(s).toLowerCase());
 const path = `${ROUTE_PATH[lang]}${route.slug}`;
 const alternates = Object.fromEntries(ROUTE_LANGS.map((l) => [l, `${ROUTE_PATH[l]}${route.slug}`]));
@@ -45,6 +47,7 @@ const description = rc.description(name, route.crossings.length);
 const pageUrl = new URL(path, Astro.site).toString();
 const ogImage = new URL(`/og-${lang}.png`, Astro.site).toString();
 const passHref = (slug: string | null) => (slug ? `${ROAD_PATH[lang].pass}${slug}` : null);
+const tunnelHref = (slug: string | null) => (slug ? `${ROAD_PATH[lang].tunnel}${slug}` : null);
 const anyChargers = data.crossings.some((x) => x.chargers);
 const anyClimb = data.crossings.some((x) => x.highestM != null);
 const jsonLd = {
@@ -54,7 +57,7 @@ const jsonLd = {
   url: pageUrl,
   inLanguage: LOCALE[lang],
   description,
-  about: data.crossings.map((x) => ({ "@type": "Place", name: `${x.pass} (${x.road})`, containedInPlace: { "@type": "Country", name: "Norway" } })),
+  about: data.crossings.flatMap((x) => (x.pass ? [x.pass] : x.tunnels.map((t) => t.name)).map((n) => ({ "@type": "Place", name: `${n} (${x.road})`, containedInPlace: { "@type": "Country", name: "Norway" } }))),
 };
 ---
 <!doctype html>
@@ -100,19 +103,20 @@ const jsonLd = {
         <p class="route-answer">{rc.today(today)}</p>
         <p class="sub">{rc.read(data.readAt)}</p>
         <ol class="ways">
-          {data.crossings.map((x) => (
+          {data.crossings.map((x, i) => (
             <li class="way">
-              <h3><span class={roadClass("road-id", x.road)}>{x.road}</span> {x.pass}</h3>
-              <p class="via">{route.crossings.find((k) => k.pass === x.pass)?.via[lang]}</p>
+              <h3><span class={roadClass("road-id", x.road)}>{x.road}</span> {afterRoad(x)}</h3>
+              <p class="via">{route.crossings[i]?.via[lang]}</p>
               <p><span class={`state s-${stateOf(x.state)}`}>{label(x.state)}</span></p>
               {x.risk && <p class="sub">{rc.risk(x.risk.closure, x.risk.convoy, x.risk.hours)}</p>}
-              {x.tunnel && <p class="sub">{rc.tunnel(x.tunnel.name, label(x.tunnel.state))}</p>}
+              {!x.pass && <p class="sub">{rc.tunnelsOnly}</p>}
+              {x.tunnels.map((tn) => <p class="sub">{tunnelHref(tn.slug) ? <a href={tunnelHref(tn.slug)}>{tn.name}</a> : tn.name}{`: ${label(tn.state).toLowerCase()}.`}</p>)}
               {x.best && (
                 <p class="best"><strong>{rc.best}:</strong> {c.span(x.best.leaveFrom, x.best.leaveTo)} <span class={`lvl l-${x.best.level}`}>{c.level[x.best.level]}</span></p>
               )}
               {x.highestM != null && <p class="sub">{rc.top(x.highestM)}</p>}
               {x.winter && <p class="sub">{rc.winter(x.winter)}</p>}
-              {passHref(x.slug) && <p><a class="more" href={passHref(x.slug)}>{rc.passLink(x.pass)}</a></p>}
+              {x.pass && passHref(x.slug) && <p><a class="more" href={passHref(x.slug)}>{rc.passLink(x.pass)}</a></p>}
             </li>
           ))}
         </ol>
@@ -125,7 +129,7 @@ const jsonLd = {
           <p class="sub">{rc.chargersLead(CHARGER_RADIUS_KM)}</p>
           {data.crossings.map((x) => x.chargers && (
             <>
-              <h3><span class={roadClass("road-id", x.road)}>{x.road}</span> {x.pass}</h3>
+              <h3><span class={roadClass("road-id", x.road)}>{x.road}</span> {afterRoad(x)}</h3>
               {x.chargers.length ? (
                 <ul class="board history">
                   {x.chargers.map((ch) => (

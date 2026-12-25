@@ -11,11 +11,13 @@ export const isRouteLang = (l: Lang): l is RouteLang => l === "nb" || l === "en"
 export const ROUTE_PATH: Record<RouteLang, string> = { nb: "/rute/", en: "/en/route/" };
 
 export interface Crossing {
-  /** The pass as Statens vegvesen names it, so the tools find it. */
-  pass: string;
+  /** The pass as Statens vegvesen names it, so the tools find it. Left out on a way with no pass, only tunnels. */
+  pass?: string;
   road: string;
-  /** A tunnel on this way that can close it too. */
-  tunnel?: { name: string; road: string };
+  /** Tunnels on this way that can close it too. On a way with no pass, the tunnels are the way. */
+  tunnels?: { name: string; road: string }[];
+  /** What a way with no pass is called after its road number, as in "E16 gjennom tunnelene". */
+  label?: Record<RouteLang, string>;
   via: Record<RouteLang, string>;
 }
 
@@ -31,8 +33,8 @@ export const ROUTES: Route[] = [
     slug: "oslo-bergen",
     name: { nb: "Oslo–Bergen", en: "Oslo to Bergen" },
     crossings: [
-      { pass: "Filefjell", road: "E16", tunnel: { name: "Lærdalstunnelen", road: "E16" }, via: { nb: "Via Valdres og Lærdalstunnelen", en: "Through Valdres and the Lærdal Tunnel" } },
-      { pass: "Hemsedalsfjellet", road: "Rv52", tunnel: { name: "Lærdalstunnelen", road: "E16" }, via: { nb: "Via Gol og Hemsedal, inn på E16 ved Borlaug og gjennom Lærdalstunnelen", en: "Through Gol and Hemsedal, joining the E16 at Borlaug and going through the Lærdal Tunnel" } },
+      { pass: "Filefjell", road: "E16", tunnels: [{ name: "Lærdalstunnelen", road: "E16" }], via: { nb: "Via Valdres og Lærdalstunnelen", en: "Through Valdres and the Lærdal Tunnel" } },
+      { pass: "Hemsedalsfjellet", road: "Rv52", tunnels: [{ name: "Lærdalstunnelen", road: "E16" }], via: { nb: "Via Gol og Hemsedal, inn på E16 ved Borlaug og gjennom Lærdalstunnelen", en: "Through Gol and Hemsedal, joining the E16 at Borlaug and going through the Lærdal Tunnel" } },
       { pass: "Hardangervidda", road: "Rv7", via: { nb: "Via Geilo, over vidda og ned til Eidfjord", en: "Through Geilo, across the plateau and down to Eidfjord" } },
       { pass: "Haukelifjell", road: "E134", via: { nb: "Via Kongsberg og Røldal, den sørligste vegen", en: "Through Kongsberg and Røldal, the southernmost road" } },
     ],
@@ -85,13 +87,45 @@ export const ROUTES: Route[] = [
       ],
     },
   },
+  {
+    slug: "bergen-sogndal",
+    name: { nb: "Bergen–Sogndal", en: "Bergen to Sogndal" },
+    crossings: [
+      {
+        road: "E16",
+        label: { nb: "gjennom tunnelene", en: "through the tunnels" },
+        tunnels: [{ name: "Gudvangatunnelen", road: "E16" }, { name: "Flenjatunnelen", road: "E16" }, { name: "Lærdalstunnelen", road: "E16" }],
+        via: { nb: "Via Voss, Gudvangen, Flåm og Lærdal, så Rv5 med ferja Fodnes–Mannheller", en: "Through Voss, Gudvangen, Flåm and Lærdal, then the Rv5 and the Fodnes–Mannheller ferry" },
+      },
+      { pass: "Vikafjellet", road: "Rv13", via: { nb: "Via Voss og over Vikafjellet til Vik, så ferja Vangsnes–Hella", en: "Through Voss and over Vikafjellet to Vik, then the Vangsnes–Hella ferry" } },
+    ],
+    guide: {
+      nb: [
+        "Mellom Bergen og Sogndal kan du kjøre under fjellet eller over det. E16 går gjennom Gudvangatunnelen, Flenjatunnelen og Lærdalstunnelen, uten noen fjellovergang. Er én av tunnelene stengt, er vegen stengt.",
+        "Rv13 over Vikafjellet er kortere, men går over fjellet og kan få kolonnekjøring eller stenging i dårlig vær. Begge vegene har en ferje til slutt, så sjekk ferjetidene også.",
+      ],
+      en: [
+        "Between Bergen and Sogndal you can drive under the mountains or over them. The E16 goes through the Gudvanga, Flenja and Lærdal tunnels, with no mountain pass. If one of the tunnels is closed, the road is closed.",
+        "The Rv13 over Vikafjellet is shorter, but crosses the mountains and can get convoy driving or a closure in bad weather. Both roads end with a ferry, so check the ferry times too.",
+      ],
+    },
+  },
 ];
 
 export const findRoute = (slug: string | undefined) => ROUTES.find((r) => r.slug === slug) ?? null;
 
 /** The routes a pass is part of, for the link on its page. */
 export const routesWith = (pass: string, road: string) =>
-  ROUTES.filter((r) => r.crossings.some((c) => c.pass.toLowerCase() === pass.toLowerCase() && c.road === road));
+  ROUTES.filter((r) => r.crossings.some((c) => c.pass?.toLowerCase() === pass.toLowerCase() && c.road === road));
+
+/** A way's name: road and pass, or road and label on a way with no pass. */
+export const wayName = (c: { pass?: string | null; road: string; label?: Record<RouteLang, string> | null }, lang: RouteLang) =>
+  `${c.road} ${c.pass ?? c.label?.[lang] ?? ""}`.trim();
+
+/** The worst of several states, for a way that only tunnels can close. */
+const RANK: Record<string, number> = { open: 1, unknown: 2, caution: 3, convoy: 4, intermittent_closures: 5, closed: 6, winter_closed: 6 };
+export const worstState = (states: string[]) =>
+  states.length ? states.reduce((a, b) => ((RANK[b] ?? 2) > (RANK[a] ?? 2) ? b : a)) : "unknown";
 
 const clock = (iso: string, lang: RouteLang) => new Date(iso).toLocaleTimeString(lang === "nb" ? "nb-NO" : "en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Oslo" });
 const day = (iso: string, lang: RouteLang) => new Intl.DateTimeFormat(lang === "nb" ? "nb-NO" : "en-GB", { day: "numeric", month: "long", timeZone: "Europe/Oslo" }).format(new Date(iso));
@@ -102,9 +136,9 @@ const list = (items: string[], lang: RouteLang) => new Intl.ListFormat(lang === 
 export interface TodayGroups { open: string[]; warning: string[]; trouble: string[]; unknown: string[] }
 
 /** Sort crossings by state for the top sentence. Unknown covers any state the board has no word for. */
-export function todayGroups(
-  crossings: { pass: string; road: string; state: string }[],
-  nameOf: (x: { pass: string; road: string }) => string,
+export function todayGroups<T extends { state: string }>(
+  crossings: T[],
+  nameOf: (x: T) => string,
   stateWord: (state: string) => string,
 ): TodayGroups {
   const g: TodayGroups = { open: [], warning: [], trouble: [], unknown: [] };
@@ -152,10 +186,10 @@ export const routeCopy = {
     top: (m: number) => `Høyeste punkt ${dec(m, "nb")} moh.`,
     winter: (s: { closures: number; convoys: number; longestClosedH: number | null; since: string }) =>
       `Siden ${day(s.since, "nb")}: ${s.closures} ${s.closures === 1 ? "stenging" : "stenginger"} og ${s.convoys} ${s.convoys === 1 ? "periode" : "perioder"} med kolonnekjøring${s.longestClosedH != null ? `, lengste stenging ${dec(s.longestClosedH, "nb")} timer` : ""}.`,
-    tunnel: (name: string, state: string) => `${name}: ${state.toLowerCase()}.`,
+    tunnelsOnly: "Ingen fjellovergang på denne vegen. Den er åpen når alle tunnelene er åpne.",
     passLink: (name: string) => `Alt om ${name}`,
     chargersH: "Hurtigladere nær fjellet",
-    chargersLead: (km: number) => `Offentlige ladestasjoner med minst 50 kW innen ${km} km fra hver ende av fjellovergangen, eller fra midten der vi ikke vet hvor den starter og slutter, nærmest først. Avstanden er i luftlinje, ikke langs vegen.`,
+    chargersLead: (km: number) => `Offentlige ladestasjoner med minst 50 kW innen ${km} km fra hver ende av fjellovergangen, eller fra midten der vi ikke vet hvor den starter og slutter, nærmest først. Avstanden er i luftlinje, ikke langs vegen. På en veg uten fjellovergang leter vi rundt tunnelene.`,
     charger: (c: { maxKw: number; fastPoints: number; km: number }) => `opptil ${c.maxKw} kW, ${c.fastPoints} ${c.fastPoints === 1 ? "hurtigpunkt" : "hurtigpunkter"}, ${dec(c.km, "nb")} km unna`,
     open24h: "døgnåpen",
     noChargers: "Ingen offentlige hurtigladere i nærheten ifølge NOBIL.",
@@ -202,10 +236,10 @@ export const routeCopy = {
     top: (m: number) => `Highest point ${dec(m, "en")} m above sea level.`,
     winter: (s: { closures: number; convoys: number; longestClosedH: number | null; since: string }) =>
       `Since ${day(s.since, "en")}: ${s.closures} ${s.closures === 1 ? "closure" : "closures"} and ${s.convoys} ${s.convoys === 1 ? "period" : "periods"} of convoy driving${s.longestClosedH != null ? `, longest closure ${dec(s.longestClosedH, "en")} hours` : ""}.`,
-    tunnel: (name: string, state: string) => `${name}: ${state.toLowerCase()}.`,
+    tunnelsOnly: "No mountain pass on this road. It is open when all the tunnels are open.",
     passLink: (name: string) => `All about ${name}`,
     chargersH: "Fast chargers near the pass",
-    chargersLead: (km: number) => `Public charging stations with at least 50 kW within ${km} km of either end of each pass, or of its middle where we don't know where it starts and ends, nearest first. Distances are in a straight line, not along the road.`,
+    chargersLead: (km: number) => `Public charging stations with at least 50 kW within ${km} km of either end of each pass, or of its middle where we don't know where it starts and ends, nearest first. Distances are in a straight line, not along the road. On a road with no pass, we look around the tunnels.`,
     charger: (c: { maxKw: number; fastPoints: number; km: number }) => `up to ${c.maxKw} kW, ${c.fastPoints} fast ${c.fastPoints === 1 ? "point" : "points"}, ${dec(c.km, "en")} km away`,
     open24h: "open 24 hours",
     noChargers: "No public fast chargers nearby, according to NOBIL.",
