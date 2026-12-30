@@ -446,7 +446,7 @@ export async function tripCheck(input: { roads: string[]; departure?: string; ar
       });
   // Tunnels as they are at departure, with DATEX closures on top and a planned closure that starts on the way.
   const tunnels = snap.web?.tunnels
-    ? tunnelViews(tunnelsWithMessages(snap.web.tunnels, datex, from).tunnels, datex, from, tripMs)
+    ? tunnelAnswerViews(snap.web, datex, from, tripMs)
         .filter((t) => roads.includes(t.road))
         .map(({ nextClosure, ...t }) => ({ ...t, ...(nextClosure ? { closesDuringTrip: { ...nextClosure, line: `${nextClosure.line} That is during this trip.` } } : {}) }))
     : undefined;
@@ -461,6 +461,9 @@ export async function tripCheck(input: { roads: string[]; departure?: string; ar
       : `No closures or convoy driving reported on these roads for this window.${onTheWay}`,
     passes,
     ...(tunnels ? { tunnels } : {}),
+    ...(tunnels && snap.web?.tunnelsFallback?.statusUnknown
+      ? { tunnelsStatusUnknown: true, tunnelsNote: tunnelUnknownNote(snap.web.tunnelsFetchedAt ?? snap.fetchedAt, tunnels.filter((t) => t.state !== "unknown").length, from.getTime()) }
+      : {}),
     messages: onRoute.sort((a, b) => effectRank(a.effect) - effectRank(b.effect)).slice(0, 40).map(out),
     plannedNote: PLANNED_NOTE,
     note: "Messages describe reported conditions, not forecasts. Closures and convoys can start at short notice.",
@@ -510,6 +513,45 @@ function tunnelViews(tunnels: WebTunnel[], datex: RoadMessage[] = [], at = new D
     .sort((a, b) => STATE_ORDER[a.state] - STATE_ORDER[b.state] || a.name.localeCompare(b.name, "nb"));
 }
 
+const UNKNOWN_TUNNEL_TEXT =
+  "Status unknown: vegvesen.no's tunnel list is out of date, and Statens vegvesen's traffic messages name no closure for this tunnel now. That doesn't mean it is open.";
+
+/**
+ * The tunnels for an answer. Normally the list, with DATEX closures in force on top (closed wins).
+ * Once the list is too old to trust (tunnelsFallback.statusUnknown), its names only: a tunnel is
+ * closed where a DATEX closure in force names it, and "unknown" otherwise, with what the old list
+ * last said in lastListed. A tunnel is never called open on an old list or on DATEX alone.
+ */
+function tunnelAnswerViews(web: NonNullable<Snapshot["web"]>, datex: RoadMessage[], at: Date, horizonMs = NEXT_CLOSURE_MS) {
+  const listed = web.tunnels ?? [];
+  if (!web.tunnelsFallback?.statusUnknown) return tunnelViews(tunnelsWithMessages(listed, datex, at).tunnels, datex, at, horizonMs);
+  const listedAt = new Date(web.tunnelsFetchedAt ?? 0).toISOString();
+  const old = new Map(listed.map((t) => [`tunnel-${t.id}`, t]));
+  const bare = listed.map((t) => ({ ...t, status: "", notes: [], effect: null }));
+  return tunnelViews(tunnelsWithMessages(bare, datex, at).tunnels, datex, at, horizonMs)
+    .map((v) => {
+      const o = old.get(v.id);
+      const lastListed = o ? { text: joinNotes(o.status, o.notes), at: listedAt } : undefined;
+      if (v.closedBy === "datex") return { ...v, ...(lastListed ? { lastListed } : {}) };
+      return {
+        ...v,
+        state: "unknown" as const,
+        summary: v.nextClosure ? `${UNKNOWN_TUNNEL_TEXT} ${v.nextClosure.line}` : UNKNOWN_TUNNEL_TEXT,
+        messages: [],
+        ...(lastListed ? { lastListed } : {}),
+      };
+    })
+    .sort((a, b) => (a.state === "unknown" ? 1 : 0) - (b.state === "unknown" ? 1 : 0) || a.name.localeCompare(b.name, "nb"));
+}
+
+/** What to tell the user when the tunnel list is too old to show statuses: only published closures are covered. */
+export function tunnelUnknownNote(fetchedAt: number, closedNow: number, now = Date.now()): string {
+  const min = Math.max(0, Math.round((now - fetchedAt) / 60_000));
+  const age = min < 90 ? `${min} minutes` : `${Math.round(min / 6) / 10} hours`;
+  const closed = closedNow === 1 ? " One tunnel is closed by such a message now." : closedNow > 1 ? ` ${closedNow} tunnels are closed by such messages now.` : " None names a tunnel on the list now.";
+  return `vegvesen.no's tunnel list hasn't been read since ${new Date(fetchedAt).toISOString()}, ${age} ago, so tunnel statuses are unknown. Only closures that Statens vegvesen publishes in its DATEX traffic messages are covered: a tunnel they don't name shows as unknown, not open.${closed} Check https://www.vegvesen.no/trafikk/ before driving.`;
+}
+
 /** What to tell the user when the tunnel list is older than usual: how old, and what was done about it. */
 export function tunnelFallbackNote(fetchedAt: number, closedByMessage: number, now = Date.now()): string {
   const min = Math.max(0, Math.round((now - fetchedAt) / 60_000));
@@ -528,7 +570,7 @@ export async function tunnelStatus(input: { tunnel?: string; roads?: string[] },
   // since a night closure starts and ends between the list's reads.
   const at = new Date();
   const datex = datexOnly(snap);
-  let tunnels = tunnelViews(tunnelsWithMessages(snap.web.tunnels, datex, at).tunnels, datex, at);
+  let tunnels = tunnelAnswerViews(snap.web, datex, at);
   if (input.roads?.length) {
     const roads = input.roads.map((r) => normaliseRoad(r) ?? r);
     tunnels = tunnels.filter((t) => roads.includes(t.road));
@@ -542,10 +584,21 @@ export async function tunnelStatus(input: { tunnel?: string; roads?: string[] },
   }
   const fetchedAt = snap.web.tunnelsFetchedAt ?? snap.fetchedAt;
   const fallback = snap.web.tunnelsFallback;
+  const staleFields = !fallback
+    ? {}
+    : fallback.statusUnknown
+      ? {
+          stale: true,
+          // For clients that poll: statuses are unknown, and only DATEX closures are covered.
+          statusUnknown: true,
+          coverage: "datex_closures_only" as const,
+          staleNote: tunnelUnknownNote(fetchedAt, tunnels.filter((t) => t.state !== "unknown").length),
+        }
+      : { stale: true, staleNote: tunnelFallbackNote(fetchedAt, fallback.closedByMessage) };
   return {
     tunnels,
     tunnelsFetchedAt: new Date(fetchedAt).toISOString(),
-    ...(fallback ? { stale: true, staleNote: tunnelFallbackNote(fetchedAt, fallback.closedByMessage) } : {}),
+    ...staleFields,
     note: "Covers the tunnels vegvesen.no lists on its traffic page, not every tunnel in Norway. A closure in force in Statens vegvesen's DATEX traffic messages that names a tunnel closes it here too (closedBy: datex, with when it lifts), and nextClosure (also in the summary) says when a planned one starts within 12 hours. timeCheck says when vegvesen.no's list names another closing time than the traffic messages. Other tunnel closures show in road_messages.",
     plannedNote: PLANNED_NOTE,
     ...meta(snap),

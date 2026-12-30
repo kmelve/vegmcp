@@ -36,8 +36,11 @@ export interface Snapshot {
      * Set when vegvesen.no's tunnel list is older than PILOT_MAX_AGE_MS (the pilot missed its
      * reads) but under TUNNEL_FALLBACK_MAX_MS: the last list, with any DATEX closure message in
      * force now applied on top (closed wins). closedByMessage counts the tunnels it closed.
+     * statusUnknown: the list is older than TUNNEL_FALLBACK_MAX_MS, so it gives the tunnels' names
+     * and places only. A tunnel is closed where a DATEX closure in force names it, and unknown
+     * otherwise: never open on an old list or on DATEX alone (tunnelAnswerViews in queries.ts).
      */
-    tunnelsFallback?: { closedByMessage: number };
+    tunnelsFallback?: { closedByMessage: number; statusUnknown?: boolean };
   };
   /** Set when messages come from DATEX while passes and tunnels still come from the pilot. */
   datex?: { fetchedAt: number } | { error: string; lastGoodAt?: number };
@@ -469,16 +472,7 @@ async function loadDatexPasses(signal?: AbortSignal): Promise<Snapshot> {
   const { webPassesToMessages } = await import("./web-source");
   const msgs = datexMsgs ?? (pilot ? webPassesToMessages(pilot.web!.passes) : []);
   const { toDatexPassRows } = await import("./mountain-pass-datex");
-  const tunnelAge = raw?.tunnels && raw.tunnelsFetchedAt ? now - raw.tunnelsFetchedAt : Infinity;
-  let tunnels: Pick<NonNullable<Snapshot["web"]>, "tunnels" | "tunnelsFetchedAt" | "tunnelsFallback"> = {};
-  if (tunnelAge <= PILOT_MAX_AGE_MS) tunnels = { tunnels: toWebTunnels(raw!.tunnels!), tunnelsFetchedAt: raw!.tunnelsFetchedAt };
-  else if (pilotRead.status === "fulfilled") {
-    logPilotStale("tunnels", raw?.tunnelsFetchedAt);
-    if (tunnelAge <= TUNNEL_FALLBACK_MAX_MS && datexMsgs) {
-      const t = tunnelsWithMessages(toWebTunnels(raw!.tunnels!), datexMsgs, new Date(now));
-      tunnels = { tunnels: t.tunnels, tunnelsFetchedAt: raw!.tunnelsFetchedAt, tunnelsFallback: { closedByMessage: t.closedByMessage } };
-    }
-  }
+  const tunnels = pilotTunnels(raw, pilotRead.status === "fulfilled", datexMsgs, now, toWebTunnels, PILOT_MAX_AGE_MS);
   if (feedRead.status === "fulfilled") {
     const feed = feedRead.value;
     // The 3.1 messages give each closed pass its Norwegian explanation and tell winter closures apart.
@@ -509,6 +503,35 @@ async function loadDatexPasses(signal?: AbortSignal): Promise<Snapshot> {
     datex,
     passFeed: { error: reason, ...(copy ? { lastGoodAt: copy.at } : {}), ...(pilot ? { pilotAt: pilot.fetchedAt } : {}) },
   };
+}
+
+type PilotTunnels = Pick<NonNullable<Snapshot["web"]>, "tunnels" | "tunnelsFetchedAt" | "tunnelsFallback">;
+
+/**
+ * The pilot's tunnel list for an answer, by its age. Under PILOT_MAX_AGE_MS, as read. Under
+ * TUNNEL_FALLBACK_MAX_MS, the last list with DATEX closures in force on top (tunnelsFallback).
+ * Older, its names only (tunnelsFallback.statusUnknown), so DATEX closures can still be matched
+ * to tunnels and the rest read as unknown. With no list or no DATEX messages, none.
+ */
+export function pilotTunnels(
+  raw: { tunnels?: import("./web-source").WebTunnelRow[]; tunnelsFetchedAt?: number } | null,
+  pilotRead: boolean,
+  datexMsgs: RoadMessage[] | undefined,
+  now: number,
+  toWebTunnels: (rows: import("./web-source").WebTunnelRow[]) => WebTunnel[],
+  maxAgeMs: number,
+): PilotTunnels {
+  const tunnelAge = raw?.tunnels && raw.tunnelsFetchedAt ? now - raw.tunnelsFetchedAt : Infinity;
+  if (tunnelAge <= maxAgeMs) return { tunnels: toWebTunnels(raw!.tunnels!), tunnelsFetchedAt: raw!.tunnelsFetchedAt };
+  if (!pilotRead) return {};
+  logPilotStale("tunnels", raw?.tunnelsFetchedAt);
+  if (!raw?.tunnels?.length || !datexMsgs) return {};
+  if (tunnelAge <= TUNNEL_FALLBACK_MAX_MS) {
+    const t = tunnelsWithMessages(toWebTunnels(raw.tunnels), datexMsgs, new Date(now));
+    return { tunnels: t.tunnels, tunnelsFetchedAt: raw.tunnelsFetchedAt, tunnelsFallback: { closedByMessage: t.closedByMessage } };
+  }
+  // Too old to show its statuses, but its names still let DATEX closures be matched to tunnels.
+  return { tunnels: toWebTunnels(raw.tunnels), tunnelsFetchedAt: raw.tunnelsFetchedAt, tunnelsFallback: { closedByMessage: 0, statusUnknown: true } };
 }
 
 /** An open pass with an operator's warning or a real chance of closing soon counts as "caution". */
