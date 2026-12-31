@@ -4,7 +4,7 @@ on:
   push:
     branches: [review/design-skill-audit]
 permissions:
-  contents: read
+  contents: write
 jobs:
   review:
     runs-on: ubuntu-latest
@@ -30,6 +30,20 @@ jobs:
             REVIEW_ONLY=1 REVIEW_WIDTHS=320,360,640 REVIEW_DESK=1920 SHOTS_DIR=x SCENE_SHOTS=shots/$v BASE_URL=http://localhost:4321 node scripts/check-layout.mjs 2>&1 | grep -v "^✓" | tee shots-$v.log || true
             pkill -f "astro dev" || true; sleep 3
           done
+      - name: Commit a few pictures and the page texts to this branch (deleted after the review)
+        if: always()
+        run: |
+          mkdir -p review-out
+          for v in worst one empty down; do
+            mkdir -p review-out/$v && cp shots/$v/text-*.txt review-out/$v/ 2>/dev/null || true
+            for pat in home fjell tunnel en-pass pl-przelecze lt-tuneliai fjell-hardangervidda 'fjell-vintervollen*' 'fjell-*se' 'fjell-skibotn*' 'tunnel-nipe*' rute-oslo-bergen en-route-bergen-sogndal vinterkjoring lastebil pl-przelecze-hardangervidda 'lt-perejos-vintervollen*' 'en-pass-skibotn*'; do
+              for w in 320 640; do cp shots/$v/w$w-$pat.jpg review-out/$v/ 2>/dev/null || true; done
+            done
+          done
+          cp shots-*.log review-out/ || true
+          du -sh review-out
+          git config user.name "review-run" && git config user.email "review-run@users.noreply.github.com"
+          git add review-out && git commit -qm "Review run output (throwaway branch)" && git push -q origin HEAD:review/design-skill-audit
       - if: always()
         uses: actions/upload-artifact@v4
         with:
