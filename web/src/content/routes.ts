@@ -202,14 +202,14 @@ export const routeCopy = {
         case "risk": return `Akkurat nå har ${withState(a)} lavest risiko${someWithoutRisk ? " av vegene Statens vegvesen gir en risiko for" : known}: ${riskNb(a.risk!)} de neste ${RISK_HOURS} timene.`;
         case "status": return `Akkurat nå har ${a.name} best status${someClosing ? " av vegene uten varslet stenging" : known}: ${a.stateWord ?? "åpen"}.${a.risk ? ` Risikoen er ${riskNb(a.risk)} de neste ${RISK_HOURS} timene.` : ""}${mayNb(a)}`;
         case "only": return `Akkurat nå er ${withState(a)} den eneste${known || " av vegene"} som ikke er stengt.${a.risk ? ` Risikoen er ${riskNb(a.risk)} de neste ${RISK_HOURS} timene.` : ""}${mayNb(a)}`;
-        case "equal": return `Akkurat nå ligger ${names} omtrent likt: mindre enn 5 prosentpoeng skiller dem på risiko.`;
+        case "equal": return `Akkurat nå har ${names} omtrent samme risiko. ${about.map((w) => `${w.name} har ${riskNb(w.risk!)}`).join(", ")} de neste ${RISK_HOURS} timene.`;
         case "mixed": return `Akkurat nå er det ingen klar favoritt. ${withState(a)} har ${riskNb(a.risk!)}, og ${withState(b)} har ${riskNb(b.risk!)} de neste ${RISK_HOURS} timene.`;
         case "no_risk": return `Akkurat nå kan vi ikke skille ${names} på risiko, fordi Statens vegvesen ikke gir en risiko i prosent for alle.${about.map(mayNb).join("")}`;
         case "all_closed": return "Akkurat nå er alle vegene stengt.";
         default: return "Akkurat nå vet vi ikke nok om vegene til å si hvilken som ligger best an.";
       }
     },
-    basisNote: `Rekkefølgen følger vegstatus og Statens vegvesens risiko, ikke kjøretid. Risikoen gjelder bare de neste ${RISK_HOURS} timene.`,
+    basisNote: `Åpne veger kommer først, den med lavest risiko øverst. Risiko for stenging teller dobbelt så mye som risiko for kolonnekjøring. Et varsel teller litt, og mest når det gjelder vær, ras, en ulykke eller et kjøretøy som står. Rekkefølgen sier ikke noe om kjøretid, og Statens vegvesens risiko gjelder bare de neste ${RISK_HOURS} timene.`,
     closedBy: (tunnel: string) => `Vegen er stengt, fordi ${tunnel} er stengt.`,
     planned: (name: string, iso: string) => `${name} stenger kl. ${clock(iso, "nb")}, ifølge trafikkmeldingene fra Statens vegvesen.`,
     // Open, open with a warning, trouble (convoy or closed) and unknown are four different answers.
@@ -276,14 +276,14 @@ export const routeCopy = {
         case "risk": return `Right now, ${withState(a)} has the lowest risk${someWithoutRisk ? " of the roads Statens vegvesen gives a risk for" : known}: ${riskEn(a.risk!)} in the next ${RISK_HOURS} hours.`;
         case "status": return `Right now, ${a.name} has the best status${someClosing ? " of the roads without a planned closure" : known}: ${a.stateWord ?? "open"}.${a.risk ? ` The risk is ${riskEn(a.risk)} in the next ${RISK_HOURS} hours.` : ""}${mayEn(a)}`;
         case "only": return `Right now, ${withState(a)} is the only one${known || " of the roads"} that isn't closed.${a.risk ? ` The risk is ${riskEn(a.risk)} in the next ${RISK_HOURS} hours.` : ""}${mayEn(a)}`;
-        case "equal": return `Right now, ${names} are about equal: less than 5 percentage points between them on risk.`;
+        case "equal": return `Right now, ${names} have about the same risk. ${about.map((w) => `${w.name} has ${riskEn(w.risk!)}`).join(", ")} in the next ${RISK_HOURS} hours.`;
         case "mixed": return `Right now there is no clear favourite. ${withState(a)} has ${riskEn(a.risk!)}, and ${withState(b)} has ${riskEn(b.risk!)} in the next ${RISK_HOURS} hours.`;
         case "no_risk": return `Right now we can't tell ${names} apart on risk, because Statens vegvesen doesn't give a risk in percent for all of them.${about.map(mayEn).join("")}`;
         case "all_closed": return "Right now, every road is closed.";
         default: return "Right now we don't know enough about the roads to say which one looks best.";
       }
     },
-    basisNote: `The order follows road status and Statens vegvesen's risk, not driving time. The risk covers only the next ${RISK_HOURS} hours.`,
+    basisNote: `Open roads come first, the one with the lowest risk on top. The risk of a closure counts twice as much as the risk of convoy driving. A warning counts a little, and most when it is about weather, a slide, an accident or a stopped vehicle. The order says nothing about driving time, and Statens vegvesen's risk covers only the next ${RISK_HOURS} hours.`,
     closedBy: (tunnel: string) => `The road is closed, because ${tunnel} is closed.`,
     planned: (name: string, iso: string) => `${name} closes at ${clock(iso, "en")} Norwegian time, according to Statens vegvesen's traffic messages.`,
     today: ({ open, warning, trouble, unknown }: TodayGroups) => {

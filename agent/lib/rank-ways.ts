@@ -1,12 +1,19 @@
-// Which way over the mountains to take: ranks the ways of a route by road status first, then by
-// Statens vegvesen's own risk of a closure and of convoy driving. Used by the route pages and by
-// trip_check. It knows nothing about driving times, and it never says a road is safe.
-// Pure: no package imports, no clock of its own.
+// Which way over the mountains to take. Roads that are open come first, with or without a warning,
+// and among them the lowest risk of a closure and of convoy driving by Statens vegvesen's own
+// numbers. Used by the route pages and by trip_check. It knows nothing about driving times, and it
+// never says a road is safe. Pure: no package imports, no clock of its own.
+import { causeOf } from "./closures";
 
 /** Statens vegvesen's risk covers this many hours ahead. */
 export const RISK_HOURS = 6;
 /** Two risks closer than this, in percentage points, count as about equal. */
 export const EQUAL_POINTS = 5;
+/** The same on the combined score, where a closure counts double. */
+const EQUAL_SCORE = 2 * EQUAL_POINTS;
+/** What a warning on an open road adds to its score: more when it is about something that closes roads. */
+const NOTICE = 5;
+const SERIOUS_NOTICE = 10;
+const SERIOUS = new Set(["weather", "slide", "accident", "vehicle"]);
 
 export interface RankWay {
   /** The state of the pass, or null on a way with no pass, only tunnels. */
@@ -17,6 +24,8 @@ export interface RankWay {
   possibly?: "closed" | "convoy";
   /** Every tunnel on the way, with state "unknown" where we have none. */
   tunnels: { name: string; state: string }[];
+  /** The messages behind a warning on the way, tunnels included, in Statens vegvesen's words. */
+  notices?: string[];
   /** A pass or tunnel on the way with a published closure that starts before or during the trip. */
   closesSoon?: string;
 }
@@ -43,7 +52,7 @@ export interface RankedWay {
 /**
  * Why there is a pick, or why there isn't.
  * Pick: `only` (the one way that isn't closed), `status` (a better status than the rest), `risk`
- * (the lowest risk among ways with the same status).
+ * (the lowest risk among the open ways, or among ways with the same trouble).
  * No pick: `equal`, `mixed` (better on one count, worse on another), `no_risk` (the way with the
  * best status, or the ways that share it, have no risk to compare), `all_closed`, `unknown`, `later` (leaving after the risk's hours).
  */
@@ -79,6 +88,12 @@ export function wayState(way: Pick<RankWay, "state" | "tunnels">): string {
   return states.find((s) => CLOSED.has(s)) ?? (states.includes("unknown") ? "unknown" : states.reduce((a, b) => (GROUP[b] > GROUP[a] ? b : a)));
 }
 
+/** Open and open with a warning are one tier: the risk tells them apart, not the word. */
+/** Sorts after every score there can be. */
+const UNRATED = 1000;
+const tierOf = (state: string) => (state === "caution" ? GROUP.open : GROUP[state]);
+const noticePoints = (notices: string[] = []) => (notices.some((n) => SERIOUS.has(causeOf(n).cause)) ? SERIOUS_NOTICE : NOTICE);
+
 /** `departure` later than the risk's hours: the order is by status now, and there is no pick. */
 export function rankWays(ways: RankWay[], opts: { now?: number; departure?: number } = {}): Ranking {
   const later = opts.departure != null && opts.now != null && opts.departure - opts.now > RISK_HOURS * 3600_000;
@@ -95,47 +110,43 @@ export function rankWays(ways: RankWay[], opts: { now?: number; departure?: numb
       ...(possibly ? [{ code: "possibly" as const, state: possibly }] : []),
       ...(!risk && usable && !later ? [{ code: "no_risk" as const }] : []),
     ];
-    const group = usable && w.closesSoon ? Math.max(SOON, GROUP[state]) : GROUP[state];
-    return { index, state, usable, risk, ...(possibly ? { possibly } : {}), reasons, group };
+    const tier = usable && w.closesSoon ? Math.max(SOON, GROUP[state]) : tierOf(state);
+    const notice = state === "caution" ? noticePoints(w.notices) : 0;
+    // Without both numbers there is no score: a missing one must never make a road look better.
+    const points = risk?.convoy != null ? 2 * risk.closure + risk.convoy + notice : null;
+    return { index, state, usable, risk, ...(possibly ? { possibly } : {}), reasons, tier, points: points as number | null, notice };
   });
   // Missing numbers sort after known ones; the order given breaks a tie, so the list never jumps about.
-  rows.sort((a, b) => a.group - b.group || (a.risk?.closure ?? 101) - (b.risk?.closure ?? 101) || (a.risk?.convoy ?? 101) - (b.risk?.convoy ?? 101) || a.index - b.index);
+  rows.sort((a, b) => a.tier - b.tier || (a.points ?? UNRATED) - (b.points ?? UNRATED) || a.notice - b.notice || a.index - b.index);
 
   const usable = rows.filter((r) => r.usable);
   const top = usable[0];
-  const peers = top ? usable.filter((r) => r.group === top.group) : [];
+  const peers = top ? usable.filter((r) => r.tier === top.tier) : [];
   const someUnknown = rows.some((r) => r.state === "unknown");
   const done = (pick: number | null, basis: Ranking["basis"], about: number[]): Ranking => ({
     order: rows.map((r) => r.index),
-    ways: rows.map(({ group: _group, ...r }) => r),
+    ways: rows.map(({ tier: _tier, points: _points, notice: _notice, ...r }) => r),
     pick,
     basis,
     about,
     someUnknown,
     someWithoutRisk: peers.some((r) => !r.risk),
-    someClosing: !!top && usable.some((r) => GROUP[r.state] < r.group && GROUP[r.state] < GROUP[top.state]),
+    someClosing: !!top && usable.some((r) => tierOf(r.state) < r.tier && tierOf(r.state) <= tierOf(top.state)),
   });
 
   if (!top) return done(null, someUnknown ? "unknown" : "all_closed", rows.filter((r) => r.state === "unknown").map((r) => r.index));
   if (later) return done(null, "later", usable.map((r) => r.index));
   if (usable.length === 1) return done(top.index, "only", [top.index]);
-
-  const a = top.risk;
-  /** Clearly lower risk than the top way on one count, and not clearly higher on closure. */
-  const beats = (r: (typeof rows)[number]) =>
-    !!a && !!r.risk && (a.closure - r.risk.closure >= EQUAL_POINTS || (r.risk.closure - a.closure < EQUAL_POINTS && a.convoy != null && r.risk.convoy != null && a.convoy - r.risk.convoy >= EQUAL_POINTS));
-  const near = (r: (typeof rows)[number]) =>
-    !!a && !!r.risk && Math.abs(r.risk.closure - a.closure) < EQUAL_POINTS && (a.convoy == null || r.risk.convoy == null || Math.abs(r.risk.convoy - a.convoy) < EQUAL_POINTS);
-  // Only roads that are open, with or without a warning, are weighed against a better status: a lower
-  // forecast doesn't make up for convoy driving or closures that are there now.
-  const rival = usable.find((r) => r !== top && (r.group === top.group || r.group <= 1) && beats(r));
-  if (rival) return done(null, "mixed", [top.index, rival.index]);
-  // A better status with no risk known isn't a pick over another open road: the risk could be high.
-  const others = usable.filter((r) => r !== top && r.group <= 1);
-  if (!a && (others.some((r) => r.risk) || (top.possibly && others.length))) return done(null, "no_risk", [top, ...others].map((r) => r.index));
+  // The rest have convoy driving or closures now, which a low forecast doesn't make up for.
   if (peers.length === 1) return done(top.index, "status", [top.index]);
-  if (peers.filter((r) => r.risk).length < 2) return done(null, "no_risk", peers.map((r) => r.index));
-  const equal = peers.filter((r) => r === top || near(r));
+  const rated = peers.filter((r) => r.points != null);
+  if (rated.length < 2) return done(null, "no_risk", peers.map((r) => r.index));
+  // Fewer points, but clearly more likely to close than another: that choice is the driver's.
+  const rival = rated.find((r) => top.risk!.closure - r.risk!.closure >= EQUAL_POINTS);
+  if (rival) return done(null, "mixed", [top.index, rival.index]);
+  const near = (r: (typeof rows)[number]) =>
+    r.points! - top.points! < EQUAL_SCORE || (Math.abs(r.risk!.closure - top.risk!.closure) < EQUAL_POINTS && Math.abs(r.risk!.convoy! - top.risk!.convoy!) < EQUAL_POINTS);
+  const equal = rated.filter((r) => r === top || near(r));
   if (equal.length > 1) return done(null, "equal", equal.map((r) => r.index));
   return done(top.index, "risk", [top.index]);
 }

@@ -7,7 +7,7 @@ import { findPass, PASSES, type MountainPass } from "./passes";
 import { normaliseRoad } from "./roads";
 import { findPlace, PLACES } from "./places";
 import { onTheWay, roadsOn, routeBetween } from "./trip-routes";
-import { EQUAL_POINTS, rankWays, RISK_HOURS, type Ranking, type RankWay } from "./rank-ways";
+import { rankWays, RISK_HOURS, type Ranking, type RankWay } from "./rank-ways";
 import { couldStop, listedOnly, mergeNotices } from "./trip-messages";
 import { activeAt, activeDuring, effectRank, type Effect, type RoadMessage } from "./situations";
 import { dayNote } from "./message-day";
@@ -477,7 +477,7 @@ const rowFor = <T extends { name: string; road: string }>(rows: T[], name: strin
   rows.find((r) => bareName(r.name) === name.toLowerCase() && r.road === road) ?? rows.find((r) => bareName(r.name) === name.toLowerCase());
 
 /** What the ranking needs of a pass or tunnel row in trip_check's answer. */
-interface TripRow { name: string; road: string; state: string; closesDuringTrip?: { effect: string } }
+interface TripRow { name: string; road: string; state: string; messages?: string[] | { text: string }[]; closesDuringTrip?: { effect: string } }
 
 /** What trip_check says about which way to take, in one line. It never says a road is safe. */
 function pickLine(r: Ranking, names: string[]): string {
@@ -503,7 +503,7 @@ function pickLine(r: Ranking, names: string[]): string {
     case "only":
       return `${names[a]} (${state(a)}) is the only one${known || " of the ways"} that isn't closed right now.${risk(a) ? ` Its risk is ${risk(a)} in the next ${RISK_HOURS} hours.` : ""}${warning(a)}${closing(a)}`;
     case "equal":
-      return `No pick: ${both} are about equal right now, with less than ${EQUAL_POINTS} percentage points between them on risk.`;
+      return `No pick: ${both} have about the same risk right now: ${r.about.map((i) => `${names[i]} (${state(i)}) ${risk(i)}`).join("; ")}, in the next ${RISK_HOURS} hours.`;
     case "mixed":
       return `No clear pick: ${names[a]} (${state(a)}) has ${risk(a)}, and ${names[b]} (${state(b)}) has ${risk(b)} in the next ${RISK_HOURS} hours.`;
     case "no_risk":
@@ -516,7 +516,7 @@ function pickLine(r: Ranking, names: string[]): string {
       return "No pick: the status of the ways that aren't closed is unknown right now.";
   }
 }
-const RANKING_NOTE = `The order is by road status, then Statens vegvesen's risk of a closure and of convoy driving. It is not by driving time or distance, which vegmcp doesn't know. The risk covers only the next ${RISK_HOURS} hours. A low risk doesn't mean a road is safe.`;
+const RANKING_NOTE = `Open roads come first, with or without a warning, and the one with the lowest risk leads. A closure risk counts twice as much as a convoy risk, and a warning adds a little, more when it is about weather, a slide, an accident or a stopped vehicle. Roads with convoy driving or closures now come after. It is not by driving time or distance, which vegmcp doesn't know. The risk covers only the next ${RISK_HOURS} hours. A low risk doesn't mean a road is safe.`;
 
 /** The places in a trip_check question. With no roads to fall back on, a place we don't know is an input error. */
 function tripPlaces(input: { from?: string; to?: string }, hasRoads: boolean) {
@@ -632,6 +632,7 @@ export async function tripCheck(input: { roads?: string[]; from?: string; to?: s
             state: w.pass ? pass?.state ?? "unknown" : null,
             risk: forecast ? { closure: forecast.closureRiskPercent, convoy: forecast.convoyRiskPercent } : null,
             ...(forecast?.possibly ? { possibly: forecast.possibly } : {}),
+            notices: [pass, ...own.map((t) => t.row)].flatMap((x) => (x?.state === "caution" ? (x.messages ?? []).map((m) => (typeof m === "string" ? m : m.text)) : [])),
             tunnels: own.map((t) => ({ name: t.name, state: t.row?.state ?? "unknown" })),
             ...(closing ? { closesSoon: closing.name } : {}),
           };
