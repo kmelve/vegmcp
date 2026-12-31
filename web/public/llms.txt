@@ -10,7 +10,7 @@
 ## Tools
 
 - mountain_pass_status: status for about 90 mountain passes (open, convoy driving, closed for periods, closed, closed for the winter), with Statens vegvesen's 6-hour forecast where there is one
-- trip_check: checks the roads on a planned trip for the hours you drive
+- trip_check: checks a planned trip for the hours you drive, by places (from, to), by roads, or both. Between Oslo and Bergen, Trondheim, Haugesund or Karmøy, and between Bergen and Sogndal, it ranks every way over the mountains by road status and Statens vegvesen's 6-hour risk, not by driving time
 - road_messages: traffic messages by road number, type, time or area
 - list_mountain_passes: the passes tracked, with road number and region
 - pass_changes: what changed since a cursor from an earlier call
@@ -47,7 +47,7 @@
 - [Driving Norway's mountain passes in winter](https://vegmcp.no/en/winter-driving/): tyres, chains, convoy driving and EV charging in the cold, with sources
 - [Fjelloverganger](https://vegmcp.no/fjell/) and [Mountain passes](https://vegmcp.no/en/pass/): every pass's status now, Statens vegvesen's closure and convoy risk, short "is it open now?" answers, and a page per pass with its status history
 - [Tunneler](https://vegmcp.no/tunnel/) and [Tunnels](https://vegmcp.no/en/tunnel/): a page per tunnel with its status history
-- [Oslo–Bergen over fjellet](https://vegmcp.no/rute/oslo-bergen) and [Oslo to Bergen over the mountains](https://vegmcp.no/en/route/oslo-bergen): the four mountain passes between Oslo and Bergen side by side, with status, the best time to cross, the highest point and fast chargers near each pass
-- [Oslo–Trondheim over fjellet](https://vegmcp.no/rute/oslo-trondheim) and [Oslo to Trondheim over the mountains](https://vegmcp.no/en/route/oslo-trondheim): Dovrefjell on the E6 and Kvikne on the Rv3 side by side
+- [Oslo–Bergen over fjellet](https://vegmcp.no/rute/oslo-bergen) and [Oslo to Bergen over the mountains](https://vegmcp.no/en/route/oslo-bergen): the four mountain passes between Oslo and Bergen, ranked by status and risk right now, with the best time to cross, the highest point and fast chargers near each pass
+- [Oslo–Trondheim over fjellet](https://vegmcp.no/rute/oslo-trondheim) and [Oslo to Trondheim over the mountains](https://vegmcp.no/en/route/oslo-trondheim): Dovrefjell on the E6 and Kvikne on the Rv3, ranked by status and risk right now
 - [Oslo–Haugesund over fjellet](https://vegmcp.no/rute/oslo-haugesund) and [Oslo to Haugesund over the mountains](https://vegmcp.no/en/route/oslo-haugesund): Haukelifjell on the E134 and the way round over Hardangervidda on the Rv7
 - [Sitemap](https://vegmcp.no/sitemap.xml): every pass, tunnel and route page in every language it has

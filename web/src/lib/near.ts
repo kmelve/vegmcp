@@ -3,23 +3,12 @@
 // distances are worked out on the device. Nothing is sent to the server. The privacy page
 // (web/src/content/privacy.ts) says so; change it if that changes.
 import { LOCALE, type Lang } from "../content/langs";
+import { AREAS } from "../../../agent/lib/places";
 
 export interface Spot { lat: number; lon: number }
 export interface Area extends Spot { id: string }
 
-/** Places to sort from, for visitors who don't share their location. Town centres. */
-export const AREAS: (Area & { name: string })[] = [
-  { id: "oslo", name: "Oslo", lat: 59.913, lon: 10.752 },
-  { id: "bergen", name: "Bergen", lat: 60.391, lon: 5.322 },
-  { id: "trondheim", name: "Trondheim", lat: 63.43, lon: 10.395 },
-  { id: "stavanger", name: "Stavanger", lat: 58.97, lon: 5.733 },
-  { id: "kristiansand", name: "Kristiansand", lat: 58.146, lon: 7.995 },
-  { id: "lillehammer", name: "Lillehammer", lat: 61.115, lon: 10.466 },
-  { id: "alesund", name: "Ålesund", lat: 62.472, lon: 6.155 },
-  { id: "bodo", name: "Bodø", lat: 67.28, lon: 14.405 },
-  { id: "tromso", name: "Tromsø", lat: 69.649, lon: 18.956 },
-  { id: "alta", name: "Alta", lat: 69.969, lon: 23.272 },
-];
+export { AREAS };
 /** The id for "where I am now", from the browser's location. */
 export const HERE = "here";
 export const AREA_KEY = "vegmcp.area";
