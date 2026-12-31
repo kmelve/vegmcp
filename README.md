@@ -137,6 +137,8 @@ Over stdio, for a local MCP client: `npm run build:stdio`, then point the client
 
 Other settings: `VEGMCP_CACHE_SECONDS` (how long a DATEX read is kept, default 120), `VEGMCP_ANSWER_CACHE_SECONDS` (default 60), `DATABASE_URL` for the history log (see below), `SENTRY_DSN` and `SENTRY_TRACES_SAMPLE_RATE` for monitoring, `MET_LOCATIONFORECAST_URL` (another Locationforecast complete endpoint, for testing), `NOBIL_API_KEY` for the chargers on route pages (and `NOBIL_API_URL` to point elsewhere for testing), and `VEGMCP_WEB_FIXTURES=1`, which gives the site made-up pass and tunnel rows and crossing windows when there is no `DATABASE_URL` (for the layout check).
 
+Opening alerts ("one email when the pass opens", for closed and convoy passes) are off, on vegmcp.no too: no form, no tables, no emails, and `/varsel/` is a 404. They need all of `VEGMCP_ALERTS=on`, `VEGMCP_MAIL_KEY` (a [Resend](https://resend.com/) API key), `VEGMCP_MAIL_FROM` (the sender, such as `vegmcp <varsel@example.com>`) and `DATABASE_URL`. [docs/opening-alerts.md](docs/opening-alerts.md) has the steps to take first, among them the privacy page.
+
 ### Deploy to Vercel
 
 ```bash

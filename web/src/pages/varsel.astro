@@ -1,0 +1,44 @@
+---
+// Where the opening-alert form posts to and where the links in its emails lead (lib/alerts.ts).
+// One address for all four languages (?lang=), a 404 until the feature is on.
+export const prerender = false;
+import Alert from "../layouts/Alert.astro";
+import Translated from "../components/Translated.astro";
+import { alertsCopy } from "../content/alerts";
+import { PAGE_PATH } from "../content/langs";
+import { ALERT_HEADERS, ALERT_PATH, answerAlert, langOf, liveDeps } from "../lib/alerts";
+import { alertTime } from "../../../agent/lib/alert-mails";
+
+for (const [k, v] of Object.entries(ALERT_HEADERS)) Astro.response.headers.set(k, v);
+const answer = await answerAlert(Astro.request, liveDeps);
+if ("off" in answer) return new Response("Not found\n", { status: 404, headers: { ...ALERT_HEADERS, "content-type": "text/plain; charset=utf-8" } });
+if ("redirect" in answer) return new Response(null, { status: 303, headers: { ...ALERT_HEADERS, location: answer.redirect } });
+
+const { page } = answer;
+Astro.response.status = page.status;
+const lang = langOf(Astro.url.searchParams.get("lang"));
+const a = alertsCopy[lang];
+const v = a.views[page.view];
+// The button a page has: start, stop, or stop again right after starting.
+const button = page.view === "ask-confirm" ? "confirm" : page.view === "ask-stop" || page.view === "confirmed" ? "stop" : null;
+// The same page in Norwegian, for the note that a page is translated. A page made by a button press has no address of its own.
+const nb = new URL(Astro.url);
+nb.searchParams.set("lang", "nb");
+const original = Astro.request.method === "POST" ? null : `${ALERT_PATH}${nb.search}`;
+---
+<Alert lang={lang} title={v.h}>
+  {original && <Translated lang={lang} original={original} />}
+  <p>{v.p}</p>
+  {page.watch && <p><strong>{a.until(`${page.watch.name} (${page.watch.road})`, alertTime(page.watch.until, lang))}</strong></p>}
+  {button && (
+    <form method="post" action={`${ALERT_PATH}?lang=${lang}`}>
+      <input type="hidden" name="do" value={button} />
+      <input type="hidden" name="t" value={page.token} />
+      <p><button type="submit" class="btn primary back">{button === "confirm" ? a.confirmButton : a.stopButton}</button></p>
+    </form>
+  )}
+  <p>{page.slug ? <a class="tap" href={`${PAGE_PATH[lang].pass}${page.slug}`}>{a.toPass}</a> : <a class="tap" href={PAGE_PATH[lang].pass}>{a.toPasses}</a>}</p>
+</Alert>
+<style>
+  .tap { display: inline-flex; align-items: center; min-height: var(--tap); font-weight: 600; }
+</style>

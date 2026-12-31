@@ -42,6 +42,8 @@ const PAGES = [
   "/pl/przelecze/", "/lt/perejos/", "/pl/przelecze/haukelifjell", "/lt/perejos/haukelifjell",
   "/pl/tunele/", "/lt/tuneliai/oslofjordtunnelen",
   "/dev/stats",
+  // The opening-alert pages (web/src/pages/varsel.astro): a result, and the button a link in an email leads to.
+  "/varsel/?r=sent&lang=nb&p=haukelifjell", "/varsel/?r=not-closed&lang=en", "/varsel/?do=confirm&lang=lt", "/varsel/?do=stop&lang=pl",
   // The 404 page (web/src/pages/404.astro), in Norwegian and in English, and for a pass that doesn't exist.
   "/finnes-ikke/", "/en/nowhere/", "/fjell/finnes-ikke",
   // The 503 page (web/src/pages/503.astro) that a pass or tunnel page shows when the history log can't be read.
