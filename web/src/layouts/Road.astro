@@ -33,6 +33,7 @@ import { mapsCopy } from "../content/maps";
 import { passChargers } from "../content/chargers";
 import { oddsFrom, openChance, riskOrFixture } from "../lib/odds";
 import { oddsCopy } from "../content/odds";
+import WhyClosed from "../components/WhyClosed.astro";
 import PassHub from "../components/PassHub.astro";
 import { loadHub, riskShown } from "../lib/hub";
 import { hubCopy } from "../content/hub";
@@ -66,6 +67,7 @@ const crossing = data?.crossing ?? null;
 const heavy = data?.heavy ?? null;
 const climb = data?.climb ?? null;
 const chargerSearch = data?.chargerSearch ?? null;
+const closures = data?.closures ?? null;
 const odds = item && kind === "pass" && (live?.state ?? item.state) !== "winter_closed" ? oddsFrom(riskOrFixture(live?.risk ?? null), data?.track ?? [], data?.share ?? null, !!live) : null;
 const oc = oddsCopy[lang];
 const chargers = chargerSearch?.chargers ?? null;
@@ -213,6 +215,7 @@ const jsonLd = item && {
             )}
             <p class="sub">{r.checked} {osloTime(statusAt, lang)}</p>
           </section>
+          {item && kind === "pass" && <WhyClosed lang={lang} item={item} state={nowState} log={closures} />}
           {crossing ? (
             <section class="cross">
               <h2>{c.h}</h2>

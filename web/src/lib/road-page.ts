@@ -4,6 +4,7 @@
 import type { Lang } from "../content/langs";
 import { loadItemPatiently, type LiveItem } from "./board";
 import { chargersFor, type ChargerSearch } from "./chargers";
+import { closureLog, type ClosureLog } from "./closures";
 import { crossingFor, stillHolds, type Crossing } from "./crossing";
 import { heavyFor, type PassHeavy } from "./heavy";
 import { timeShare, trackRecord, type TimeShare, type TrackRow } from "./odds";
@@ -22,6 +23,8 @@ export interface RoadPageData {
   chargerSearch: ChargerSearch | null;
   share: TimeShare | null;
   track: TrackRow[];
+  /** The log behind "why it's closed" (components/WhyClosed.astro). */
+  closures: ClosureLog | null;
   /** The Cache-Control header for a page with these parts. */
   cacheControl: string;
 }
@@ -56,6 +59,8 @@ export function failedParts(kind: Kind, d: Parts, wants: { place: boolean; charg
   if (wants.place && !d.heavy?.road) out.push("heavy");
   if (!d.climb || (!hasClimb(d.climb) && d.climb.gap === "unavailable")) out.push("climb");
   if (wants.chargers && !d.chargerSearch) out.push("chargers");
+  // Closed for the winter, the page has no section about closures.
+  if (!d.closures && d.live?.state !== "winter_closed") out.push("closures");
   return out;
 }
 
@@ -89,7 +94,7 @@ export async function loadRoadPage(kind: Kind, found: { item: RoadItem; events: 
   // Pass pages also ask for the crossing windows (MET along the road plus Vegvesen's risk), in parallel.
   // Chargers wait for the climb profile, since it says where the pass starts and ends.
   const climbP: Promise<ClimbResult | null> = pass ? climbFor(item.name) : Promise.resolve(null);
-  const [live, storedWeather, crossing, heavy, climb, chargerSearch, share, track] = await Promise.all([
+  const [live, storedWeather, crossing, heavy, climb, chargerSearch, share, track, closures] = await Promise.all([
     fixtureLive(item) ?? loadItemPatiently(kind, item.name, item.road),
     stored ? loadWeather(stored.lat, stored.lon) : null,
     pass ? crossingFor(item.name, true) : null,
@@ -99,10 +104,11 @@ export async function loadRoadPage(kind: Kind, found: { item: RoadItem; events: 
     // Closure odds: the pass's share of logged time per state, and the track record over every pass (lib/odds.ts).
     pass ? timeShare(item.itemId) : null,
     pass ? trackRecord() : [],
+    pass ? closureLog(item, found.events) : null,
   ]);
   const place = stored ?? (live?.lat != null && live.lon != null ? { lat: live.lat, lon: live.lon } : null);
   const weather = storedWeather ?? (!stored && place ? await loadWeather(place.lat, place.lon) : null);
-  const parts = { live, weather, crossing: FIXTURES ? crossing : stillHolds(crossing, live?.state), heavy, climb, chargerSearch, share, track };
+  const parts = { live, weather, crossing: FIXTURES ? crossing : stillHolds(crossing, live?.state), heavy, climb, chargerSearch, share, track, closures };
   // Without a key NOBIL is never asked, so its missing part isn't a failure to try again.
   const failed = failedParts(kind, parts, { place: !!place, chargers: !!process.env.NOBIL_API_KEY });
   if (failed.length) console.warn(`road page ${kind}/${item.slug}: ${failed.join(", ")} missing, not cached`);

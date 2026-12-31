@@ -52,7 +52,7 @@ test("a part is written at most every 30 minutes, and read back until it is too 
 
 test("a page with a missing part is never stored, one with older parts only briefly", () => {
   const noon = Date.parse("2026-12-31T11:00:00Z");
-  const whole: any = { live: { state: "open", readAt: "2026-12-31T10:50:00Z" }, weather: {}, crossing: fixtureCrossing(), heavy: { road: {}, northern: false }, climb: { profile: {} }, chargerSearch: { chargers: [], from: "ends" }, share: null, track: [] };
+  const whole: any = { live: { state: "open", readAt: "2026-12-31T10:50:00Z" }, weather: {}, crossing: fixtureCrossing(), heavy: { road: {}, northern: false }, climb: { profile: {} }, chargerSearch: { chargers: [], from: "ends" }, share: null, track: [], closures: { events: [], since: "2026-12-11T08:22:00Z", whole: true } };
   const wants = { place: true, chargers: true };
   assert.deepEqual(failedParts("pass", whole, wants), []);
   assert.equal(cacheFor([], whole, noon), CACHE_WHOLE);
@@ -62,6 +62,8 @@ test("a page with a missing part is never stored, one with older parts only brie
   assert.deepEqual(hollow, ["status", "weather", "crossing", "heavy", "climb", "chargers"]);
   assert.deepEqual(failed({ heavy: { road: null, northern: false } }), ["heavy"]);
   for (const part of hollow) assert.equal(cacheFor([part], whole, noon), CACHE_NONE, part);
+  assert.deepEqual(failed({ closures: null }), ["closures"], "a failed read of our log must not be kept as no closures");
+  assert.deepEqual(failed({ closures: null, live: { state: "winter_closed" } }), []);
   // Everything shows, but not for long.
   const kept = { ...whole, crossing: { ...whole.crossing, keptFrom: "2026-12-31T09:00:00Z" } };
   assert.deepEqual(failedParts("pass", kept, wants), []);
