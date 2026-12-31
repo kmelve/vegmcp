@@ -65,7 +65,8 @@ section.band { padding-block: clamp(40px, 6vw, 80px); }
 .roadnav { display: flex; gap: var(--space-2); padding-bottom: var(--space-3); }
 .roadnav a { flex: 1 1 0; min-width: 0; display: inline-flex; align-items: center; justify-content: center; min-height: var(--tap); padding: 0 var(--space-3); border-radius: 10px; background: rgba(255,255,255,.12); font-weight: 700; text-decoration: none; text-align: center; overflow-wrap: break-word; }
 .roadnav a[aria-current=page], .nav .road-link[aria-current=page] { text-decoration: underline; text-underline-offset: 4px; }
-.roadnav a:hover, .roadnav a:focus-visible { background: rgba(255,255,255,.22); }
+.roadnav a:focus-visible { background: rgba(255,255,255,.22); }
+@media (hover: hover) and (pointer: fine) { .roadnav a:hover { background: rgba(255,255,255,.22); } }
 @media (min-width: 900px) {
   .nav .road-link { display: inline-flex; }
   .roadnav { display: none; }
@@ -86,7 +87,8 @@ section.band { padding-block: clamp(40px, 6vw, 80px); }
 .lang-menu ul { position: absolute; right: 0; top: 100%; z-index: 10; list-style: none; margin: 4px 0 0; padding: var(--space-1) 0; min-width: 160px; background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.18); }
 .nav .lang-menu a { display: flex; min-height: var(--tap); padding: 0 var(--space-3); color: inherit; }
 .lang-menu a[aria-current=page] { font-weight: 800; }
-.lang-menu a:hover, .lang-menu a:focus-visible { background: rgba(0,87,168,.08); }
+.lang-menu a:focus-visible { background: rgba(0,87,168,.08); }
+@media (hover: hover) and (pointer: fine) { .lang-menu a:hover { background: rgba(0,87,168,.08); } }
 @media (prefers-reduced-motion: reduce) { .lang-menu summary svg { transition: none; } }
 .intro { display: grid; gap: 24px; padding-block: 28px 8px; }
 @media (min-width: 900px) { .intro { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: end; } }
@@ -148,7 +150,9 @@ canvas.snow[data-ready] ~ * .snow-still, .hero:has(canvas.snow[data-ready]) .sno
 .hub-faq p { text-wrap: pretty; overflow-wrap: break-word; }
 .hub-answer a { display: inline-flex; align-items: center; min-height: var(--tap); font-weight: 600; }
 .s-open { color: var(--open); } .s-caution, .s-convoy, .s-intermittent_closures { color: var(--warn); }
-.s-closed, .s-winter_closed { color: var(--pole); } .s-unknown { color: var(--muted); }
+.s-closed, .s-winter_closed { color: var(--pole); } .s-unknown, .s-stale { color: var(--muted); }
+/* An old status (no new data for a while and no live read): grey, never the open green, with the note right under it. */
+.road-body > section > p.stale { margin: var(--space-3) 0 0; font-weight: 600; text-wrap: pretty; overflow-wrap: break-word; }
 .board .empty { color: var(--muted); border: 0; }
 
 /* ask */
@@ -291,7 +295,7 @@ footer p:last-child { margin-bottom: 0; }
 .msg { overflow-wrap: anywhere; hyphens: auto; }
 .msg a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .board a.name { color: inherit; text-decoration: none; }
-.board a.name:hover { text-decoration: underline; }
+@media (hover: hover) and (pointer: fine) { .board a.name:hover { text-decoration: underline; } }
 .board.history { grid-template-columns: 1fr; }
 .board.history .name { font-size: 15px; font-weight: 600; }
 /* When to cross: the best windows, an hour-by-hour strip that scrolls sideways on phones, and the week. */
@@ -481,3 +485,10 @@ footer p:last-child { margin-bottom: 0; }
 .glossary dt, .facts dt { font-weight: 800; }
 .facts dt a { display: inline-flex; align-items: center; min-height: var(--tap); }
 .glossary dd, .facts dd { margin: 0; color: var(--muted); text-wrap: pretty; }
+
+/* Touch (references/mobile.md in the product-design skill): every control shows the press at once, fires on
+   the first tap with no double-tap delay, and a long press on it doesn't select its label. Content stays selectable. */
+.btn, .copy, .roadnav a, .lang-menu summary, .lang-menu a, .board .star { touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+.btn:active, .copy:active, .board .star:active, .lang-menu summary:active { transform: scale(.97); }
+.roadnav a:active { background: rgba(255,255,255,.28); }
+.lang-menu a:active { background: rgba(0,87,168,.14); }

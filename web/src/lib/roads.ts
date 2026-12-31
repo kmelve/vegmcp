@@ -48,7 +48,23 @@ const fixtureItems: Omit<RoadItem, "slug" | "since" | "seenAt">[] = [
   { kind: "tunnel", itemId: "fx-6", name: "Lærdalstunnelen", road: "E16", state: "open", lat: 61.07, lon: 7.45 },
   { kind: "tunnel", itemId: "fx-13", name: "Gudvangatunnelen", road: "E16", state: "caution", lat: 60.89, lon: 6.95 },
   { kind: "tunnel", itemId: "fx-14", name: "Flenjatunnelen", road: "E16", state: "open", lat: 60.89, lon: 7.09 },
+  // The worst cases (product-design skill, references/worst-case.md): a state we don't know, a pass with no
+  // place in our log, and a long two-part name whose last read is two days old (fixtureList marks it stale).
+  { kind: "pass", itemId: "fx-15", name: "Øse", road: "E6", state: "unknown", lat: null, lon: null },
+  { kind: "pass", itemId: "fx-16", name: "Vintervollen - Grense Jakobselv", road: "Fv8860", state: "open", lat: 69.68, lon: 30.62 },
 ];
+/** fx-16's last read is this old, past the 35 minutes after which a page calls a status old. */
+const FIXTURE_STALE_MS = 50 * 3600_000;
+/**
+ * VEGMCP_FIXTURE_LIST=empty or one gives the lists with no rows or a single row, so the empty and
+ * one-item states can be looked at too (`one` keeps Hardangervidda and Lærdalstunnelen).
+ */
+const fixtureRows = () => {
+  const v = process.env.VEGMCP_FIXTURE_LIST;
+  if (v === "empty") return [];
+  if (v === "one") return fixtureItems.filter((i) => i.itemId === "fx-9" || i.itemId === "fx-6");
+  return fixtureItems;
+};
 const FIXTURE_TEXT = "Testdata for layoutsjekken. En lang melding som må brytes over flere linjer på en smal skjerm uten å skyve siden til siden.";
 // Real messages hold long unbroken strings: a bare address on vegvesen.no (Hemsedalsfjellet's
 // opening hours did on 11 December 2026 and pushed the board past the side of phones), an
@@ -57,12 +73,14 @@ const FIXTURE_TEXTS: Record<string, string> = {
   "fx-1": "Testdata for layoutsjekken.|Vinterdriftsberedskapsoppfølgingsrapporteringssystemetsoversikt gjelder hele strekningen.",
   "fx-2": "Testdata for layoutsjekken.|Mer informasjon: https://example.com/testdata/en/veldig/lang/adresse/uten/mellomrom/for/layoutsjekken",
   "fx-3": "Testdata for layoutsjekken. Åpningstider|Mandag – fredag: 06:00-09:00, 11:00-14:30, 16:00-20:00|Mer info:|https://www.vegvesen.no/vegprosjekter/riksveg/rv52hemsedalsfjelletstengingerforlayoutsjekken/nyhetsarkiv/testdata-for-layoutsjekken",
+  "fx-16": "Testdata for layoutsjekken. Åpen. Vegarbeid, gyldig mellom 07:00 og 15:00 mandag, tirsdag, onsdag og torsdag fra 02.12.2026 til 03.05.2027.|Fartsgrense 50 km/t, lysregulering, manuell dirigering.|Kolonnetider: https://www.vegvesen.no/trafikkinformasjon/reiseinformasjon/kolonnetider/faste-kolonnetider-for-layoutsjekken/",
   "fx-5": "Testdata for layoutsjekken. Stengt i dag fra kl. 20:00.|Tunnelventilasjonsvedlikeholdsarbeidsplanleggingsmøtet er flyttet.|https://www.vegvesen.no/trafikkinformasjon/reiseinformasjon/trafikkmeldinger/testdata-for-layoutsjekken-med-lang-adresse",
 };
 const fixtureText = (itemId: string) => FIXTURE_TEXTS[itemId] ?? FIXTURE_TEXT;
 function fixtureList(kind: Kind): RoadItem[] {
   const at = new Date(Date.now() - 3 * 3600_000).toISOString();
-  return withSlugs(fixtureItems.filter((i) => i.kind === kind)).map((i) => ({ ...i, since: at, seenAt: at }));
+  const old = new Date(Date.now() - FIXTURE_STALE_MS).toISOString();
+  return withSlugs(fixtureRows().filter((i) => i.kind === kind)).map((i) => ({ ...i, since: at, seenAt: i.itemId === "fx-16" ? old : at }));
 }
 
 let sql: ReturnType<typeof postgres> | null | undefined;

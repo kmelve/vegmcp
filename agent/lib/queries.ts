@@ -117,6 +117,35 @@ export function passFeedUnavailableNote(f: { error: string; lastGoodAt?: number;
   return `${failed}${from}${rule}`;
 }
 
+/**
+ * Passes that only vegvesen.no's pass list gives and that this answer has no status for, said
+ * plainly so an assistant doesn't read their absence as "open" or "no such pass".
+ */
+export function pilotPassesMissingNote(m: NonNullable<NonNullable<Snapshot["web"]>["pilotPassesMissing"]>, now = Date.now()): string {
+  const which = m.passes.length
+    ? `${m.passes.length} ${m.passes.length === 1 ? "pass" : "passes"} that Statens vegvesen's DATEX pass feed doesn't list (${m.passes.map((p) => p.name).join(", ")})`
+    : "Passes that Statens vegvesen's DATEX pass feed doesn't list";
+  const why =
+    m.reason === "stale" && m.fetchedAt !== undefined
+      ? `vegvesen.no's pass list was last read at ${readAt(m.fetchedAt, now)}, too old to use`
+      : "vegvesen.no's pass list couldn't be read";
+  const one = m.passes.length === 1;
+  return `${which} ${one ? "has" : "have"} no status in this answer: ${why}. ${one ? "Its" : "Their"} status is unknown, not open. Check https://www.vegvesen.no/trafikk/ or call 175 before driving.`;
+}
+
+/** One pass's line when its only source is too old or unread: its status is unknown, never "no such pass". */
+function unknownPassSummary(name: string, m: NonNullable<NonNullable<Snapshot["web"]>["pilotPassesMissing"]>, now = Date.now()): string {
+  const why =
+    m.reason === "stale" && m.fetchedAt !== undefined
+      ? `its only source, vegvesen.no's pass list, was last read at ${readAt(m.fetchedAt, now)}, too old to use`
+      : "its only source, vegvesen.no's pass list, couldn't be read";
+  return `Status unknown right now: ${why}. ${name} may be open or closed; check https://www.vegvesen.no/trafikk/ or call 175 before driving.`;
+}
+
+/** Said when an answer that covers tunnels has no tunnel list to read them from. */
+export const TUNNELS_UNAVAILABLE_NOTE =
+  "vegvesen.no's tunnel list isn't available right now, so tunnels on these roads were not checked. Check https://www.vegvesen.no/trafikk/ or call 175 before driving.";
+
 function pilotNote(snap: Snapshot): string | undefined {
   if (!snap.web) return undefined;
   if (snap.passFeed && "fetchedAt" in snap.passFeed) {
@@ -150,6 +179,7 @@ const meta = (snap: Snapshot) => ({
         passFeedReason: snap.passFeed.error,
       }
     : {}),
+  ...(snap.web?.pilotPassesMissing ? { pilotPassesMissing: pilotPassesMissingNote(snap.web.pilotPassesMissing) } : {}),
   ...(snap.datex && "fetchedAt" in snap.datex ? { messagesFetchedAt: new Date(snap.datex.fetchedAt).toISOString() } : {}),
   ...(snap.datex && "error" in snap.datex
     ? {
@@ -337,6 +367,17 @@ function findWebPass(snap: Snapshot, query: string): WebPass | undefined {
   return passes.find((p) => p.name.toLowerCase() === q) ?? passes.find((p) => p.name.toLowerCase().includes(q));
 }
 
+/** A pass the pilot's old or unread list has and this answer doesn't (Snapshot.web.pilotPassesMissing). */
+function findMissingPilotPass(snap: Snapshot, query: string) {
+  const q = query.trim().toLowerCase();
+  const passes = snap.web?.pilotPassesMissing?.passes ?? [];
+  return (
+    passes.find((p) => `vegvesen-${p.id}` === q || p.id === q) ??
+    passes.find((p) => p.name.toLowerCase() === q) ??
+    passes.find((p) => p.name.toLowerCase().includes(q))
+  );
+}
+
 export async function passStatus(input: { pass?: string; at?: string }, signal?: AbortSignal) {
   const snap = await getMessages(signal);
   const at = parseTime(input.at, new Date());
@@ -354,6 +395,14 @@ export async function passStatus(input: { pass?: string; at?: string }, signal?:
         return {
           at: at.toISOString(),
           passes: [{ id: `vegvesen-${w.id}`, name: w.name, road: w.roadId ?? w.road, state, summary: STATE_TEXT[state], messages: [{ roads: w.roadId ? [w.roadId] : [], ...webMessage(w), effect: w.effect ?? "other" }], page: w.url, ...(w.heavyVehicles ? { heavyVehicles: w.heavyVehicles } : {}), ...(w.forecast ? { forecast: w.forecast } : {}) }],
+          ...meta(snap),
+        };
+      }
+      const missing = findMissingPilotPass(snap, input.pass);
+      if (missing) {
+        return {
+          at: at.toISOString(),
+          passes: [{ id: `vegvesen-${missing.id}`, name: missing.name, road: missing.road, state: "unknown" as const, summary: unknownPassSummary(missing.name, snap.web!.pilotPassesMissing!), messages: [] }],
           ...meta(snap),
         };
       }
@@ -453,13 +502,25 @@ export async function tripCheck(input: { roads: string[]; departure?: string; ar
   const blocking = onRoute.filter((m) => ["closed", "winter_closed", "convoy", "intermittent_closures", "obstruction"].includes(m.effect));
   const closesOnTheWay = [...passes, ...(tunnels ?? [])].filter((x) => "closesDuringTrip" in x && x.closesDuringTrip).map((x) => x.name);
   const onTheWay = closesOnTheWay.length ? ` Planned closures start during the trip at: ${closesOnTheWay.join(", ")}.` : "";
+  // What this check couldn't see: a "no closures" verdict must not read as "all clear" for those.
+  const noTunnels = !!snap.web && !snap.web.tunnels;
+  const missing = snap.web?.pilotPassesMissing;
+  const missingHere = missing?.passes.filter((p) => roads.includes(p.road)) ?? [];
+  const gaps = [
+    ...(noTunnels ? ["tunnels on these roads"] : []),
+    ...missingHere.map((p) => `${p.name} (${p.road})`),
+    ...(missing?.reason === "unread" ? ["passes that only vegvesen.no lists"] : []),
+  ];
+  const notChecked = gaps.length ? ` Not checked: ${gaps.join(", ")}, because their source isn't available right now. Their status is unknown, not open.` : "";
   return {
     window: { from: from.toISOString(), to: to.toISOString() },
     roads,
-    verdict: blocking.length
+    verdict: (blocking.length
       ? `${blocking.length} message(s) could stop or delay the trip. Check them before you leave.${onTheWay}`
-      : `No closures or convoy driving reported on these roads for this window.${onTheWay}`,
-    passes,
+      : `No closures or convoy driving reported on these roads for this window.${onTheWay}`) + notChecked,
+    ...(gaps.length ? { notChecked: gaps } : {}),
+    passes: [...passes, ...missingHere.map((p) => ({ id: `vegvesen-${p.id}`, name: p.name, road: p.road, state: "unknown" as const, summary: unknownPassSummary(p.name, missing!), messages: [] }))],
+    ...(noTunnels ? { tunnelsUnavailable: TUNNELS_UNAVAILABLE_NOTE } : {}),
     ...(tunnels ? { tunnels } : {}),
     ...(tunnels && snap.web?.tunnelsFallback?.statusUnknown
       ? { tunnelsStatusUnknown: true, tunnelsNote: tunnelUnknownNote(snap.web.tunnelsFetchedAt ?? snap.fetchedAt, tunnels.filter((t) => t.state !== "unknown").length, from.getTime()) }

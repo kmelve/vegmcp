@@ -21,7 +21,4 @@ Use capability queries, never user-agent sniffing or screen width, to tell touch
 
 Holds today: no `vh` units; the area select and the stats password input are 16px or more; no zoom blocking; no fixed bars; pull-to-refresh is on and `.strip-wrap` contains its own scroll; one scheme with one `theme-color`.
 
-Gaps, not yet fixed (Knut decides):
-- Three `:hover` rules outside a hover query in `web/src/styles/site.css`: `.roadnav a:hover`, `.lang-menu a:hover` and `.board a.name:hover`.
-- No `:active` pressed state anywhere on the site.
-- No `touch-action: manipulation` or `user-select: none` on buttons.
+Fixed Dec 31 2026: every `:hover` rule in `web/src/styles/site.css` is inside `@media (hover: hover) and (pointer: fine)`, with `:focus-visible` outside it; `.btn`, Kopier, the favourite star and the language menu have an `:active` pressed state; and those controls have `touch-action: manipulation` and `user-select: none`. Still to check on a real phone: the tap flash, sticky hover and the pressed state's feel.

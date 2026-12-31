@@ -28,7 +28,7 @@ export type Copy = {
   lead: string;
   ctaPrimary: string;
   ctaSecondary: string;
-  board: { h: string; lead: string; loading: string; failed: string; read: string; saved: string; checking: string; more: string; states: Record<string, string> };
+  board: { h: string; lead: string; loading: string; failed: string; none: string; read: string; saved: string; checking: string; more: string; states: Record<string, string> };
   example: { label: string; you: string; before: string; after: string; road: string; message: string; source: string };
   whoH: string;
   who: Card[];
@@ -79,6 +79,7 @@ export const copy: Record<Lang, Copy> = {
       lead: "Dette er det assistenten din ser: status fra Statens vegvesens datatjeneste DATEX, og fra [vegvesen.no/trafikk](https://www.vegvesen.no/trafikk/) for fjelloverganger DATEX ikke dekker.",
       loading: "Henter status …",
       failed: "Fikk ikke hentet status akkurat nå. Se [vegvesen.no/trafikk](https://www.vegvesen.no/trafikk/).",
+      none: "Statens vegvesen lister ingen fjelloverganger akkurat nå. Det er uvanlig, så sjekk [vegvesen.no/trafikk](https://www.vegvesen.no/trafikk/) før du kjører.",
       read: "Lest fra Statens vegvesen kl.",
       saved: "Status fra kl.",
       checking: "ser etter oppdateringer …",
@@ -197,6 +198,7 @@ export const copy: Record<Lang, Copy> = {
       lead: "This is what your assistant sees: status from Statens vegvesen's DATEX data service, and from [vegvesen.no/trafikk](https://www.vegvesen.no/trafikk/) for passes DATEX doesn't cover. Messages stay in Norwegian.",
       loading: "Loading status …",
       failed: "Couldn't load the status right now. See [vegvesen.no/trafikk](https://www.vegvesen.no/trafikk/).",
+      none: "Statens vegvesen lists no mountain passes right now. That's unusual, so check [vegvesen.no/trafikk](https://www.vegvesen.no/trafikk/) before you drive.",
       read: "Read from Statens vegvesen at",
       saved: "Status as of",
       checking: "checking for updates …",
@@ -315,6 +317,7 @@ export const copy: Record<Lang, Copy> = {
       lead: "To widzi twój asystent: stan z usługi danych DATEX Statens vegvesen oraz z [vegvesen.no/trafikk](https://www.vegvesen.no/trafikk/) dla przełęczy, których DATEX nie obejmuje. Komunikaty pozostają po norwesku.",
       loading: "Wczytywanie stanu …",
       failed: "Nie udało się teraz wczytać stanu. Zobacz [vegvesen.no/trafikk](https://www.vegvesen.no/trafikk/).",
+      none: "Statens vegvesen nie podaje teraz żadnych przełęczy. To nietypowe, więc przed wyjazdem sprawdź [vegvesen.no/trafikk](https://www.vegvesen.no/trafikk/).",
       read: "Odczytano od Statens vegvesen o",
       saved: "Stan z",
       checking: "sprawdzanie aktualizacji …",
@@ -433,6 +436,7 @@ export const copy: Record<Lang, Copy> = {
       lead: "Tai mato jūsų asistentas: būklė iš Statens vegvesen DATEX duomenų paslaugos ir iš [vegvesen.no/trafikk](https://www.vegvesen.no/trafikk/) perėjoms, kurių DATEX neapima. Pranešimai lieka norvegų kalba.",
       loading: "Įkeliama būklė …",
       failed: "Dabar nepavyko įkelti būklės. Žr. [vegvesen.no/trafikk](https://www.vegvesen.no/trafikk/).",
+      none: "Statens vegvesen šiuo metu nenurodo jokių kalnų perėjų. Tai neįprasta, todėl prieš važiuodami patikrinkite [vegvesen.no/trafikk](https://www.vegvesen.no/trafikk/).",
       read: "Nuskaityta iš Statens vegvesen",
       saved: "Būklė",
       checking: "tikrinami atnaujinimai …",

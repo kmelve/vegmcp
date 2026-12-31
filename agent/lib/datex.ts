@@ -41,6 +41,13 @@ export interface Snapshot {
      * otherwise: never open on an old list or on DATEX alone (tunnelAnswerViews in queries.ts).
      */
     tunnelsFallback?: { closedByMessage: number; statusUnknown?: boolean };
+    /**
+     * Passes only vegvesen.no's pass list gives (not DATEX's pass feed) that this answer has no
+     * status for: the pilot's list is older than PILOT_MAX_AGE_MS ("stale", with its names and
+     * when it was read) or couldn't be read at all ("unread", names unknown). An answer names
+     * them as unknown, never as passes that don't exist, and a trip check says it couldn't check them.
+     */
+    pilotPassesMissing?: { reason: "stale" | "unread"; fetchedAt?: number; passes: { id: string; name: string; road: string }[] };
   };
   /** Set when messages come from DATEX while passes and tunnels still come from the pilot. */
   datex?: { fetchedAt: number } | { error: string; lastGoodAt?: number };
@@ -473,6 +480,14 @@ async function loadDatexPasses(signal?: AbortSignal): Promise<Snapshot> {
   const msgs = datexMsgs ?? (pilot ? webPassesToMessages(pilot.web!.passes) : []);
   const { toDatexPassRows } = await import("./mountain-pass-datex");
   const tunnels = pilotTunnels(raw, pilotRead.status === "fulfilled", datexMsgs, now, toWebTunnels, PILOT_MAX_AGE_MS);
+  /** The pilot's passes that the answer has no status for, by the passes it does have (see Snapshot.web.pilotPassesMissing). */
+  const missingPilot = (have: WebPass[]): NonNullable<Snapshot["web"]>["pilotPassesMissing"] => {
+    if (pilotPassesFresh) return undefined;
+    if (!raw) return { reason: "unread", passes: [] };
+    const ids = new Set(have.map((p) => p.id));
+    const passes = toWebPasses(raw.rows).filter((p) => !ids.has(p.id)).map((p) => ({ id: p.id, name: p.name, road: p.roadId ?? p.road }));
+    return { reason: "stale", fetchedAt: raw.fetchedAt, passes };
+  };
   if (feedRead.status === "fulfilled") {
     const feed = feedRead.value;
     // The 3.1 messages give each closed pass its Norwegian explanation and tell winter closures apart.
@@ -484,7 +499,7 @@ async function loadDatexPasses(signal?: AbortSignal): Promise<Snapshot> {
       fetchedAt: feed.at,
       messages: msgs,
       demo: false,
-      web: { passes, ...tunnels },
+      web: { passes, ...tunnels, ...withMissing(missingPilot(passes)) },
       datex,
       passFeed: { fetchedAt: feed.at, datexPasses: rows.length, pilotPasses: pilotOnly.length },
     };
@@ -499,11 +514,13 @@ async function loadDatexPasses(signal?: AbortSignal): Promise<Snapshot> {
     fetchedAt: copy?.at ?? pilot!.fetchedAt,
     messages: msgs,
     demo: false,
-    web: { passes, ...tunnels },
+    web: { passes, ...tunnels, ...withMissing(missingPilot(passes)) },
     datex,
     passFeed: { error: reason, ...(copy ? { lastGoodAt: copy.at } : {}), ...(pilot ? { pilotAt: pilot.fetchedAt } : {}) },
   };
 }
+
+const withMissing = (m: NonNullable<Snapshot["web"]>["pilotPassesMissing"]) => (m ? { pilotPassesMissing: m } : {});
 
 type PilotTunnels = Pick<NonNullable<Snapshot["web"]>, "tunnels" | "tunnelsFetchedAt" | "tunnelsFallback">;
 

@@ -1,4 +1,4 @@
-// Layout check for phones and tablets: opens each kind of page at 360, 390 and 768 px wide
+// Layout check for phones and tablets: opens each kind of page at 320, 360, 390 and 768 px wide
 // and fails if anything, or any text, pokes out past the side of the screen, if a header link or the pilot
 // badge breaks onto a second line, if the header's two halves land on separate rows, or if a
 // header link is shorter than a 44 px tap target. Then it opens the pages with a hero scene from a
@@ -19,7 +19,8 @@
 import { chromium, firefox } from "playwright";
 
 const BASE = (process.env.BASE_URL ?? "http://localhost:4321").replace(/\/$/, "");
-const WIDTHS = [360, 390, 768];
+// 320 px is the narrowest phone in use, and a 1280 px window at 400% zoom (WCAG reflow).
+const WIDTHS = [320, 360, 390, 768];
 const PAGES = [
   "/", "/en/",
   "/om/", "/en/about/",
@@ -28,6 +29,8 @@ const PAGES = [
   "/fjell/", "/en/pass/",
   "/fjell/kvalsund-bru-hammerfest", "/en/pass/kvalsund-bru-hammerfest",
   "/fjell/hemsedalsfjellet", "/en/pass/hemsedalsfjellet", "/en/pass/sognefjellet", "/fjell/haukelifjell", "/fjell/valdresflye",
+  // The worst-case rows: a pass with an unknown state and no place, and one whose last read is two days old.
+  "/fjell/ose", "/pl/przelecze/ose", "/fjell/vintervollen-grense-jakobselv", "/en/pass/vintervollen-grense-jakobselv", "/lt/perejos/vintervollen-grense-jakobselv",
   // Route pages (layouts/Route.astro), Norwegian and English only.
   "/rute/oslo-bergen", "/en/route/oslo-bergen", "/rute/oslo-trondheim", "/en/route/oslo-haugesund", "/rute/bergen-sogndal", "/en/route/bergen-sogndal",
   "/tunnel/", "/en/tunnel/",

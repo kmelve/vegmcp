@@ -42,4 +42,4 @@ Decide per field:
 
 ## Where the fixtures stand (Dec 31 2026)
 
-The layout fixtures have one dataset with a long bare address and long compound words. They have no empty list, no list of one, no row with missing fields, and no stale or unknown row. Adding those is a gap, not yet done.
+The layout fixtures have a long bare address and long compound words, a pass with an unknown state and no place (Øse), and a pass with a long two-part name whose last read is two days old (Vintervollen - Grense Jakobselv). `VEGMCP_FIXTURE_LIST=empty` or `one` gives the lists with no rows or one row. `check:layout` runs the default list at 320, 360, 390 and 768 px; the empty and one-row lists are covered by unit tests and need a manual run to look at.

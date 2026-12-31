@@ -176,6 +176,11 @@ export const routeCopy = {
       return out.filter(Boolean).join(" ");
     },
     read: (iso: string) => `Sist sjekket kl. ${clock(iso, "nb")}.`,
+    fromLog: (iso: string) => `Vi fikk ikke hentet status fra Statens vegvesen akkurat nå. Dette er statusen loggen vår så kl. ${clock(iso, "nb")}.`,
+    bestNone: "Vi fikk ikke hentet værvarselet langs vegen akkurat nå.",
+    lastKnown: "Sist kjent",
+    topNone: "Vi fikk ikke hentet stigningen akkurat nå.",
+    chargersNone: "Vi fikk ikke hentet hurtigladerne her akkurat nå. Prøv igjen om litt.",
     via: "Vegen",
     status: "Status nå",
     risk: (closure: number | undefined, convoy: number | undefined, hours: number) => {
@@ -226,6 +231,11 @@ export const routeCopy = {
       return out.filter(Boolean).join(" ");
     },
     read: (iso: string) => `Last checked at ${clock(iso, "en")}.`,
+    fromLog: (iso: string) => `We couldn't get the status from Statens vegvesen just now. This is the status our log saw at ${clock(iso, "en")}.`,
+    bestNone: "We couldn't get the weather forecast along the road just now.",
+    lastKnown: "Last known",
+    topNone: "We couldn't get the climb just now.",
+    chargersNone: "We couldn't get the fast chargers here just now. Try again shortly.",
     via: "The road",
     status: "Status now",
     risk: (closure: number | undefined, convoy: number | undefined, hours: number) => {

@@ -18,6 +18,9 @@ Every page and every tool answer shows data that comes from someone else, on a s
 - **Answer what you can.** One source failing is no reason to fail the whole answer. Use what the other sources still give, and mark the rest.
 - **Machines read this too.** Tool answers are polled by apps that never read the text. Stale and unknown need fields (`stale`, `statusUnknown`, `coverage`), not only a sentence.
 - **No layout shift.** Loading swaps rows in place; it never empties a board that already has rows (see "The live board" in `decisions.md`).
+- **The time belongs to the data.** A "read at" or "Kl. 08:15" line gives when the data shown was read, never when the page was built. When a live read fails and a page falls back to the history log, the time is the log's and the line says so (`hubReadAt` in `web/src/lib/hub.ts`, `fromLog` in `web/src/lib/route.ts`). Bad: "Kl. 02:23 er 7 av 13 åpne" on states from last night. Good: the log's time and "dette er den siste statusen loggen vår så".
+- **Old status where the status is.** When a status is old, the label at the top says so ("Sist kjent: åpen", grey, never the open green) and the note sits right under it, not further down the page. Bad: a green "Åpen" with "Vi har ikke fått nye data siden …" four paragraphs below.
+- **A section that failed keeps its heading.** When a part of a page can't load (the weather window, chargers, truck facts), keep the heading and say it couldn't be loaded. Leaving the section out reads as "there is nothing here". Bad: no charger section. Good: "Hurtigladere nær fjellet" and "Vi fikk ikke hentet hurtigladerne … akkurat nå."
 - **Point to the source.** Every degraded state ends with where to check: [vegvesen.no/trafikk](https://www.vegvesen.no/trafikk/) or 175.
 
 ## Where this already holds

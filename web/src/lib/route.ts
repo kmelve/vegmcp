@@ -29,6 +29,10 @@ export interface RouteCrossing {
   winter: WinterSummary | null;
   /** The tunnels on the way that we have a state for, with their page's slug when our log has them. */
   tunnels: { name: string; road: string; state: string; slug: string | null }[];
+  /** When the pass's live status didn't answer: when our log last saw the state shown (state is then the log's). */
+  fromLog: string | null;
+  /** What the way would show but couldn't load just now, so the page says so instead of leaving it out. */
+  missing: { best: boolean; highest: boolean; chargers: boolean };
 }
 
 /** Statens vegvesen's risk for one pass out of a mountain_pass_status answer. */
@@ -58,7 +62,7 @@ export async function loadRoute(route: Route): Promise<{ crossings: RouteCrossin
         // A way with no pass: chargers around the first tunnel we have a place for.
         const at = (c.tunnels ?? []).map((t) => tunnelOf(t.name, t.road)).find((i) => i?.lat != null && i.lon != null) ?? null;
         const search = at ? await chargersFor(at.name, at.road, at) : null;
-        return { c, item: undefined, status: null, crossing: null, climb: null, chargers: search?.chargers ?? null };
+        return { c, item: undefined, status: null, crossing: null, climb: null, chargers: search?.chargers ?? null, chargersTried: !!at };
       }
       const pass = c.pass;
       const item = itemOf(pass, c.road);
@@ -70,11 +74,11 @@ export async function loadRoute(route: Route): Promise<{ crossings: RouteCrossin
         climbP,
         climbP.then((cl) => chargersFor(pass, c.road, item, hasClimb(cl) ? [cl.profile.start, cl.profile.end] : null)),
       ]);
-      return { c, item, status, crossing, climb, chargers: search?.chargers ?? null };
+      return { c, item, status, crossing, climb, chargers: search?.chargers ?? null, chargersTried: true };
     }),
   ]);
   const tunnelState = new Map(tunnelStates);
-  const crossings = rows.map(({ c, item, status, crossing, climb, chargers }): RouteCrossing => {
+  const crossings = rows.map(({ c, item, status, crossing, climb, chargers, chargersTried }): RouteCrossing => {
     const ways = (c.tunnels ?? []).flatMap((t) => {
       const state = tunnelState.get(t.name);
       return state ? [{ ...t, state, slug: tunnelOf(t.name, t.road)?.slug ?? null }] : [];
@@ -92,6 +96,13 @@ export async function loadRoute(route: Route): Promise<{ crossings: RouteCrossin
       chargers,
       winter: item ? winter.get(item.itemId) ?? null : null,
       tunnels: ways,
+      fromLog: c.pass && !live && item ? item.seenAt : null,
+      missing: {
+        best: !!c.pass && !crossing,
+        // A pass we can't measure (no road line, no ends) says so on its own page; here only a failed read counts.
+        highest: !!c.pass && !hasClimb(climb) && (!climb || climb.gap === "unavailable"),
+        chargers: chargersTried && chargers == null,
+      },
     };
   });
   return { crossings, readAt: new Date().toISOString() };
