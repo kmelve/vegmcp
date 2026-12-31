@@ -28,3 +28,14 @@ test("every design decision says where it came from or that no reason was record
     assert.match(entry, /Source:|Why:|no reason recorded/i, `${title} gives a reason or says none was recorded`);
   }
 });
+
+test("borrowed rules keep their MIT notice and say whose they are", () => {
+  const notice = readFileSync(root(".claude/skills/product-design/NOTICE.md"), "utf8");
+  assert.match(notice, /Copyright \(c\) 2026 Emil Kowalski/);
+  assert.match(notice, /Permission is hereby granted, free of charge/);
+  for (const ref of ["mobile.md", "worst-case.md", "feedback-to-rules.md"]) {
+    const text = readFileSync(root(`.claude/skills/product-design/references/${ref}`), "utf8");
+    assert.match(text, /From Emil Kowalski/, `${ref} marks the borrowed rules as Emil Kowalski's`);
+    assert.match(text, /NOTICE\.md/, `${ref} points to the licence`);
+  }
+});
