@@ -1,6 +1,8 @@
 // The heavy vehicles section on a pass page: the same heavy_vehicles tool an assistant calls
 // (lib/live.ts), so the page and the assistants show the same road data.
 import type { Lang } from "../content/langs";
+import { keepPart, lastPart } from "../../../agent/lib/last-good";
+import { slugify } from "./slug";
 import { callTool } from "./live";
 import type { HeavyFacts } from "../../../agent/lib/nvdb";
 
@@ -9,6 +11,8 @@ export interface PassHeavy {
   status?: string;
   road: HeavyFacts | null;
   northern: boolean;
+  /** Set when the live call failed and the road's limits are the last ones we fetched: when that was. */
+  keptFrom?: string;
 }
 
 const TIMEOUT_MS = 4000;
@@ -21,7 +25,16 @@ export function heavyFrom(data: unknown): PassHeavy | null {
 }
 
 export async function loadHeavy(name: string, lang: Lang, timeoutMs = TIMEOUT_MS): Promise<PassHeavy | null> {
-  return heavyFrom(await callTool("heavy_vehicles", { pass: name, language: lang }, timeoutMs));
+  const live = heavyFrom(await callTool("heavy_vehicles", { pass: name, language: lang }, timeoutMs));
+  const id = slugify(name);
+  if (live?.road) {
+    // The road's limits only: the status for heavy vehicles is for now, so an old one is never shown.
+    keepPart("heavy", id, { road: live.road, northern: live.northern });
+    return live;
+  }
+  const kept = await lastPart<Pick<PassHeavy, "road" | "northern">>("heavy", id);
+  if (!kept?.data.road || !Array.isArray(kept.data.road.classes) || !Array.isArray(kept.data.road.heights)) return live;
+  return { ...(live?.status ? { status: live.status } : {}), road: kept.data.road, northern: !!kept.data.northern, keptFrom: new Date(kept.fetchedAt).toISOString() };
 }
 
 // Made-up road data for the layout check (VEGMCP_WEB_FIXTURES=1 and no DATABASE_URL), with a long
@@ -46,5 +59,7 @@ export function fixtureHeavy(): PassHeavy {
 }
 
 export async function heavyFor(name: string, lang: Lang): Promise<PassHeavy | null> {
-  return FIXTURES ? fixtureHeavy() : loadHeavy(name, lang);
+  // With fixtures, Valdresflye shows road facts from an earlier fetch, so the layout check covers that line.
+  if (FIXTURES) return { ...fixtureHeavy(), ...(/valdresfly/i.test(name) ? { keptFrom: new Date(Date.now() - 9 * 86_400_000).toISOString() } : {}) };
+  return loadHeavy(name, lang);
 }

@@ -1,6 +1,7 @@
 import { waitUntil } from "@vercel/functions";
 import { closingMessage, nextChange, tunnelClosingMessage } from "./pass-messages";
 import { parseSituationPublication, type RoadMessage } from "./situations";
+import { resaveDue, resetSavedSnapshot, saveSnapshot, savedSnapshot, type SnapshotMode } from "./saved-snapshot";
 import type { WebPass, WebTunnel } from "./web-source";
 
 export const SITUATION_URL =
@@ -57,7 +58,13 @@ export interface Snapshot {
    * feed failed and every pass came from the pilot.
    */
   passFeed?:
-    | { fetchedAt: number; datexPasses: number; pilotPasses: number }
+    | {
+        fetchedAt: number;
+        datexPasses: number;
+        pilotPasses: number;
+        /** When the pilot read vegvesen.no's pass list, when some passes came from it. */
+        pilotAt?: number;
+      }
     | {
         error: string;
         /** When the feed was last read without error, if this instance still has that read (at most LAST_FEED_MAX_MS old). */
@@ -501,7 +508,7 @@ async function loadDatexPasses(signal?: AbortSignal): Promise<Snapshot> {
       demo: false,
       web: { passes, ...tunnels, ...withMissing(missingPilot(passes)) },
       datex,
-      passFeed: { fetchedAt: feed.at, datexPasses: rows.length, pilotPasses: pilotOnly.length },
+      passFeed: { fetchedAt: feed.at, datexPasses: rows.length, pilotPasses: pilotOnly.length, ...(pilotOnly.length ? { pilotAt: pilot!.fetchedAt } : {}) },
     };
   }
   const reason = failureReason(feedRead.reason);
@@ -565,34 +572,63 @@ const STALE_MAX_MS = 5 * 60_000;
 const WHOLE_READ_MAX_MS = 30_000;
 let snapshotRead: Shared<Snapshot> = { at: 0 };
 
+/** How a caller wants its snapshot. saved: false never answers from the copy saved in Blob, only from this instance's own live reads. */
+export interface ReadOptions {
+  saved?: boolean;
+}
+
 /**
  * The last read for a minute, then a new one. Once there is a read under STALE_MAX_MS old,
- * requests get it at once while the new read runs, so only a fresh instance waits for
- * Vegvesen (3 to 10 seconds for the DATEX pass feed). The new read isn't tied to any one
- * request, so a client that hangs up doesn't cancel it for the others.
+ * requests get it at once while the new read runs. A fresh instance, or one that slept, has none:
+ * it answers from the snapshot saved in Blob (agent/lib/saved-snapshot.ts) when that is recent
+ * enough, and only waits for Vegvesen (3 to 10 seconds for the DATEX pass feed) when it isn't.
+ * The live read starts at the same time either way, so a missing copy costs no extra wait. The
+ * saved copy never becomes `cache`: that holds live reads only, so its age means what it says.
+ * The new read isn't tied to any one request, so a client that hangs up doesn't cancel it for the others.
  */
-function reloaded(load: (signal?: AbortSignal) => Promise<Snapshot>): Promise<Snapshot> {
+async function reloaded(load: (signal?: AbortSignal) => Promise<Snapshot>, mode?: SnapshotMode, opts: ReadOptions = {}): Promise<Snapshot> {
   const age = Date.now() - pilotLoadedAt;
-  if (cache && age < PILOT_RELOAD_MS) return Promise.resolve(cache);
+  if (cache && age < PILOT_RELOAD_MS) return cache;
   const read = shared(snapshotRead, WHOLE_READ_MAX_MS, () =>
     load().then((snap) => {
       cache = snap;
       pilotLoadedAt = Date.now();
+      if (mode && resaveDue()) keepAlive(saveSnapshot(snap, mode).catch((e: unknown) => console.error(`Saved snapshot not written: ${failureReason(e)}`)));
       return snap;
     }),
   );
+  const inBackground = () => read.catch((e: unknown) => console.error(`Background read failed: ${failureReason(e)}`));
   if (cache && age < STALE_MAX_MS) {
-    read.catch((e: unknown) => console.error(`Background read failed: ${failureReason(e)}`));
-    return Promise.resolve(cache);
+    inBackground();
+    return cache;
   }
-  return read;
+  if (!mode || opts.saved === false) return read;
+  inBackground(); // a read that fails while we look for the copy is thrown below, by `return read`
+  const { PILOT_MAX_AGE_MS } = await import("./web-source");
+  const copy = await savedSnapshot(mode, { passesMs: PILOT_MAX_AGE_MS, tunnelsMs: TUNNEL_FALLBACK_MAX_MS });
+  // The live read may have finished first.
+  if (cache && Date.now() - pilotLoadedAt < PILOT_RELOAD_MS) return cache;
+  return copy ?? read;
 }
 
-export async function getMessages(signal?: AbortSignal): Promise<Snapshot> {
+/** Which snapshot the settings give, when it is one we save: see SnapshotMode. */
+const savedMode = (): SnapshotMode | undefined =>
+  process.env.VEGMCP_DEMO === "1" ? undefined : useDatexPasses() ? "datex-passes" : useHybrid() ? "hybrid" : undefined;
+
+/**
+ * Saves the newest live read for fresh instances to answer from. Run by the 15-minute schedule
+ * (agent/schedules/road-history.ts). False when a source failed, so a gap is never saved.
+ */
+export async function saveLiveSnapshot(): Promise<boolean> {
+  const mode = savedMode();
+  return mode ? saveSnapshot(await getMessages(undefined, { saved: false }), mode) : false;
+}
+
+export async function getMessages(signal?: AbortSignal, opts: ReadOptions = {}): Promise<Snapshot> {
   if (process.env.VEGMCP_DEMO === "1") return (cache ??= await loadDemo());
-  if (useDatexPasses()) return reloaded(loadDatexPasses);
-  if (useHybrid()) return reloaded(loadHybrid);
-  if (usePilot()) return reloaded(() => loadPilot());
+  if (useDatexPasses()) return reloaded(loadDatexPasses, "datex-passes", opts);
+  if (useHybrid()) return reloaded(loadHybrid, "hybrid", opts);
+  if (usePilot()) return reloaded(() => loadPilot(), undefined, opts);
   if (cache && Date.now() - cache.fetchedAt < (useWeb() ? WEB_TTL_MS : TTL_MS)) return cache;
   inflight ??= (useWeb() ? loadWeb() : loadLive(signal)).finally(() => (inflight = undefined));
   cache = await inflight;
@@ -611,6 +647,7 @@ export function resetCache() {
   locationsRead = { at: 0 };
   passDataRead = { at: 0 };
   snapshotRead = { at: 0 };
+  resetSavedSnapshot();
 }
 
 /** For tests: use a prepared snapshot. */

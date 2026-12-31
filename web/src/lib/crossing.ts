@@ -2,7 +2,9 @@
 // (lib/live.ts), so the page and the assistants show the same windows.
 // The hero can show any hour of it: ?ved= (nb) or ?at= (en) with an ISO time picks the hour.
 
+import { keepPart, lastPart } from "../../../agent/lib/last-good";
 import { callTool } from "./live";
+import { slugify } from "./slug";
 import { skyOf, type Weather } from "./weather";
 
 export type Level = 0 | 1 | 2;
@@ -50,20 +52,63 @@ export interface Crossing {
   hours: CrossHour[];
   outlook: CrossDay[];
   minutesOver: number;
+  /** The pass's status the hours were ranked with: a pass that has closed since needs new windows. */
+  state?: string;
+  /** Set when the live call failed and these are the last windows we fetched: when that was. */
+  keptFrom?: string;
 }
 
 const TIMEOUT_MS = 5000;
 
 /** The windows out of a crossing_window answer. Null if it has no weather. */
 export function crossingFrom(data: unknown): Crossing | null {
-  const d = data as { weatherAvailable?: unknown; hours?: unknown; best?: unknown; avoid?: Crossing["avoid"]; outlook?: CrossDay[]; window?: { minutesOver?: number } } | null;
+  const d = data as { weatherAvailable?: unknown; hours?: unknown; best?: unknown; avoid?: Crossing["avoid"]; outlook?: CrossDay[]; window?: { minutesOver?: number }; pass?: { state?: unknown } } | null;
   if (!d || d.weatherAvailable !== true || !Array.isArray(d.hours) || !Array.isArray(d.best)) return null;
-  return { best: d.best, avoid: d.avoid ?? [], hours: d.hours, outlook: d.outlook ?? [], minutesOver: d.window?.minutesOver ?? 45 };
+  return { best: d.best, avoid: d.avoid ?? [], hours: d.hours, outlook: d.outlook ?? [], minutesOver: d.window?.minutesOver ?? 45, ...(typeof d.pass?.state === "string" ? { state: d.pass.state } : {}) };
 }
 
-/** The windows for a pass, or null when the tool or MET doesn't answer in time. The page then leaves the section out. */
-export async function loadCrossing(name: string, timeoutMs = TIMEOUT_MS): Promise<Crossing | null> {
-  return crossingFrom(await callTool("crossing_window", { pass: name }, timeoutMs));
+const HOUR_MS = 3_600_000;
+
+/** Windows fetched earlier, with everything that is over now taken out. Null when no hour is left. */
+export function ageCrossing(c: Crossing, fetchedAt: number, now = Date.now()): Crossing | null {
+  const ahead = (iso: string) => Date.parse(iso) > now;
+  const hours = c.hours.filter((h) => Date.parse(h.time) + HOUR_MS > now);
+  if (!hours.length) return null;
+  const first = Date.parse(hours[0].time);
+  const today = new Date(now).toLocaleDateString("sv-SE", { timeZone: "Europe/Oslo" });
+  return {
+    ...c,
+    hours,
+    // A window counts while its best time to leave is in an hour we still show.
+    best: c.best.filter((p) => ahead(p.leaveTo) && Date.parse(p.leave) >= first),
+    avoid: c.avoid.filter((a) => ahead(a.to)),
+    outlook: c.outlook.filter((d) => d.date >= today),
+    keptFrom: new Date(fetchedAt).toISOString(),
+  };
+}
+
+/**
+ * Kept windows only hold while the pass has the status they were ranked with: windows from when it
+ * was open must not read as good times to cross a pass that has closed, or whose status we don't know.
+ */
+export const stillHolds = (c: Crossing | null, state: string | undefined): Crossing | null => (c?.keptFrom && (!state || c.state !== state) ? null : c);
+
+/**
+ * The windows for a pass, or null when the tool or MET doesn't answer in time. With useKept, the
+ * last ones we fetched instead, up to 6 hours old, with past hours taken out and keptFrom set: only
+ * for a page that says so and checks them against the status now (stillHolds).
+ */
+export async function loadCrossing(name: string, useKept = false, timeoutMs = TIMEOUT_MS): Promise<Crossing | null> {
+  const live = crossingFrom(await callTool("crossing_window", { pass: name }, timeoutMs));
+  const id = slugify(name);
+  if (live) {
+    keepPart("crossing", id, live);
+    return live;
+  }
+  if (!useKept) return null;
+  const kept = await lastPart<Crossing>("crossing", id);
+  if (!kept || !Array.isArray(kept.data.hours) || !Array.isArray(kept.data.best) || !Array.isArray(kept.data.avoid) || !Array.isArray(kept.data.outlook)) return null;
+  return ageCrossing(kept.data, kept.fetchedAt);
 }
 
 /** The hour that `at` falls in, if the forecast has it. */
@@ -128,6 +173,8 @@ export function fixtureCrossing(now = Date.now()): Crossing {
 }
 
 /** loadCrossing, or the made-up windows when the pages run on fixtures. */
-export async function crossingFor(name: string): Promise<Crossing | null> {
-  return FIXTURES ? fixtureCrossing() : loadCrossing(name);
+export async function crossingFor(name: string, useKept = false): Promise<Crossing | null> {
+  // With fixtures, Valdresflye shows windows from an earlier fetch, so the layout check covers that line.
+  if (FIXTURES) return useKept && /valdresfly/i.test(name) ? ageCrossing(fixtureCrossing(Date.now() - 2 * HOUR_MS), Date.now() - 2 * HOUR_MS) : fixtureCrossing();
+  return loadCrossing(name, useKept);
 }

@@ -25,7 +25,9 @@ Every page and every tool answer shows data that comes from someone else, on a s
 
 ## Where this already holds
 
-- Pass and tunnel pages: a status older than 35 minutes gets the `stale` line in `web/src/content/roads.ts` (`STALE_MS` in `web/src/layouts/Road.astro`).
+- Pass and tunnel pages: a status older than 35 minutes opens with "Sist kjent status …, var åpen" (`answerText` and `ANSWER_STALE_MS` in `web/src/content/answer.ts`) and gets the `stale` line in `web/src/content/roads.ts`.
+- A pass or tunnel page where a part failed is cached for 20 seconds, not 5 minutes, so one slow answer isn't served to everyone (`failedParts` in `web/src/lib/road-page.ts`). The last good crossing windows and road limits stand in, with when they were fetched, and windows only while the pass still has the status they were ranked with.
+- A fresh function instance answers from a saved snapshot at most 20 minutes old, with the data's own times (`agent/lib/saved-snapshot.ts`).
 - When the history log can't be read, road pages answer 503 with `web/src/pages/503.astro`, not 404 (#95).
 - Live reads on pages have a timeout (`callTool` in `web/src/lib/live.ts`); the page does without them rather than wait.
 - Route pages group passes as open, warning, trouble and unknown, and say which are unknown (`web/src/content/routes.ts`).

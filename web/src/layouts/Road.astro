@@ -3,42 +3,44 @@
 import Message from "../components/Message.astro";
 import { copy, REPO_URL, AUTHOR, type Lang } from "../content/copy";
 import { nextClosureText, roadCopy } from "../content/roads";
-import { loadItem, readTime, roadClass } from "../lib/board";
+import { ANSWER_STALE_MS, answerText, historySummary, isStale, keptText, type AnswerInput } from "../content/answer";
+import { readTime, roadClass } from "../lib/board";
 import { heroClass, OSLO, sceneFor } from "../lib/scene";
 import { loadWeather, type Weather } from "../lib/weather";
 import { sunElevation } from "../lib/sun";
-import { AT_PARAM, crossingFor, hourAt, hourKey, weatherOfHour, type Crossing } from "../lib/crossing";
+import { AT_PARAM, hourAt, hourKey, weatherOfHour } from "../lib/crossing";
+import type { RoadPageData } from "../lib/road-page";
 import RoadScene from "../components/RoadScene.astro";
 import AreaPicker from "../components/AreaPicker.astro";
 import SiteHeader from "../components/SiteHeader.astro";
 import SiteFooter from "../components/SiteFooter.astro";
-import { getItem, latestMessage, listItems, osloTime, startUnknown, ROAD_PATH, type Kind, type RoadEvent } from "../lib/roads";
+import { type getItem, latestMessage, listItems, osloTime, startUnknown, ROAD_PATH, type Kind, type RoadEvent } from "../lib/roads";
 import { PRIVACY_PATH, privacy } from "../content/privacy";
 import { TERMS_PATH, terms } from "../content/terms";
-import { linkify } from "../lib/links";
-import { heavyFor, type PassHeavy } from "../lib/heavy";
+import { linkify, unlink } from "../lib/links";
 import { passHeavy, TRUCK_PATH } from "../content/trucks";
 import { heavyRules } from "../../../agent/lib/heavy-rules";
 import { earlierDayOf } from "../../../agent/lib/message-day";
 import PassClimb from "../components/PassClimb.astro";
-import { climbFor, hasClimb, type ClimbResult } from "../lib/profile";
+import { hasClimb } from "../lib/profile";
 import ClimbGapNote from "../components/ClimbGap.astro";
 import { passClimb } from "../content/climb";
 import Translated from "../components/Translated.astro";
 import { LANGS, LOCALE, PAGE_PATH } from "../content/langs";
-import { chargersFor, CHARGER_RADIUS_KM, type ChargerSearch } from "../lib/chargers";
+import { CHARGER_RADIUS_KM } from "../lib/chargers";
 import { mapsUrl } from "../lib/maps";
 import { mapsCopy } from "../content/maps";
 import { passChargers } from "../content/chargers";
-import { oddsFrom, openChance, riskOrFixture, timeShare, trackRecord, type TimeShare, type TrackRow } from "../lib/odds";
+import { oddsFrom, openChance, riskOrFixture } from "../lib/odds";
 import { oddsCopy } from "../content/odds";
 import PassHub from "../components/PassHub.astro";
 import { loadHub, riskShown } from "../lib/hub";
 import { hubCopy } from "../content/hub";
 import { isRouteLang, routeCopy, routesWith, ROUTE_PATH } from "../content/routes";
 import "../styles/site.css";
-// A pass or tunnel page passes the item it already read (pages/*/[slug].astro), so it is read once.
-interface Props { lang: Lang; kind: Kind; slug?: string; found?: Awaited<ReturnType<typeof getItem>> }
+// A pass or tunnel page (pages/*/[slug].astro) reads the item and loads its data (lib/road-page.ts)
+// before this layout runs, and sets its own Cache-Control by whether every part loaded.
+interface Props { lang: Lang; kind: Kind; slug?: string; found?: Awaited<ReturnType<typeof getItem>>; data?: RoadPageData }
 const { lang, kind, slug } = Astro.props;
 const t = copy[lang];
 const r = roadCopy[lang];
@@ -47,8 +49,8 @@ const stateOf = (s: string) => (s in t.board.states ? s : "unknown");
 const label = (s: string) => t.board.states[stateOf(s)];
 
 // Before any await: Astro sends no header that a layout sets after one (test/cache-header.test.ts).
-Astro.response.headers.set("Cache-Control", "public, s-maxage=300, stale-while-revalidate=600");
-const found = slug ? (Astro.props.found ?? (await getItem(kind, slug))) : null;
+if (!slug) Astro.response.headers.set("Cache-Control", "public, s-maxage=300, stale-while-revalidate=600");
+const found = slug ? (Astro.props.found ?? null) : null;
 const list = slug ? [] : await listItems(kind);
 // The pass list is the mountain pass hub: live status and risk on every row, a count at the top
 // and short answers for the passes people search for (lib/hub.ts).
@@ -57,28 +59,14 @@ const rowOf = new Map(hub?.rows.map((x) => [x.item.slug, x]) ?? []);
 const hc = hubCopy[lang];
 
 const item = found?.item;
-// The newest status we can get (the same call an assistant makes) and the weather where the item is.
-// The weather uses the place the log stored, so it doesn't wait on the status call, which can be slow
-// when Vegvesen's feed is. Each has a short timeout; without them the scene shows the logged status and no weather.
 const stored = item?.lat != null && item.lon != null ? { lat: item.lat, lon: item.lon } : null;
-// The list of all passes or tunnels shows an open road under the sky over Oslo.
-const weatherPlace = stored ?? (slug ? null : OSLO);
-// Pass pages also ask for the crossing windows (MET along the road plus Vegvesen's risk), in parallel.
-// Chargers wait for the climb profile, since it says where the pass starts and ends.
-const climbP = item && kind === "pass" ? climbFor(item.name) : Promise.resolve(null as ClimbResult | null);
-// Closure odds: the pass's share of logged time per state, and the track record over every pass (lib/odds.ts).
-const shareP = item && kind === "pass" ? timeShare(item.itemId) : Promise.resolve(null as TimeShare | null);
-const trackP = item && kind === "pass" ? trackRecord() : Promise.resolve([] as TrackRow[]);
-const [live, storedWeather, crossing, heavy, climb, chargerSearch] = await Promise.all([
-  item ? loadItem(kind, item.name, item.road) : Promise.resolve(null),
-  weatherPlace ? loadWeather(weatherPlace.lat, weatherPlace.lon) : Promise.resolve(null),
-  item && kind === "pass" ? crossingFor(item.name) : Promise.resolve(null as Crossing | null),
-  item && kind === "pass" ? heavyFor(item.name, lang) : Promise.resolve(null as PassHeavy | null),
-  climbP,
-  climbP.then((cl) => (item && kind === "pass" ? chargersFor(item.name, item.road, item, hasClimb(cl) ? [cl.profile.start, cl.profile.end] : null) : null as ChargerSearch | null)),
-]);
-const [share, track] = await Promise.all([shareP, trackP]);
-const odds = item && kind === "pass" && (live?.state ?? item.state) !== "winter_closed" ? oddsFrom(riskOrFixture(live?.risk ?? null), track, share, !!live) : null;
+const data = Astro.props.data;
+const live = data?.live ?? null;
+const crossing = data?.crossing ?? null;
+const heavy = data?.heavy ?? null;
+const climb = data?.climb ?? null;
+const chargerSearch = data?.chargerSearch ?? null;
+const odds = item && kind === "pass" && (live?.state ?? item.state) !== "winter_closed" ? oddsFrom(riskOrFixture(live?.risk ?? null), data?.track ?? [], data?.share ?? null, !!live) : null;
 const oc = oddsCopy[lang];
 const chargers = chargerSearch?.chargers ?? null;
 const ch = passChargers[lang];
@@ -89,7 +77,8 @@ const fmtNum = (n: number) => (lang === "en" ? String(n) : String(n).replace("."
 const winterClasses = heavy?.road?.classes.filter((x) => x.winterClass) ?? [];
 // ?ved= (nb) or ?at= (en) picks an hour of the crossing forecast for the hero.
 const atHour = hourAt(crossing, Astro.url.searchParams.get(AT_PARAM[lang]));
-const weather: Weather | null = storedWeather ?? (!stored && live?.lat != null && live.lon != null ? await loadWeather(live.lat, live.lon) : null);
+// The list of all passes or tunnels shows an open road under the sky over Oslo.
+const weather: Weather | null = slug ? (data?.weather ?? null) : await loadWeather(OSLO.lat, OSLO.lon);
 const nowState = live?.state ?? item?.state ?? "unknown";
 const month = Number(new Date().toLocaleString("en-GB", { month: "numeric", timeZone: "Europe/Oslo" }));
 // Day, twilight or night where the item is, now (Oslo when we have no place for it).
@@ -103,25 +92,29 @@ const scene = sceneFor(kind, item ? nowState : "open", heroWeather, heroMonth, s
 const hourHref = (iso: string) => `${path}?${AT_PARAM[lang]}=${hourKey(iso)}#top`;
 const c = r.cross;
 const events: RoadEvent[] = found?.events ?? [];
+// When the status shown was read: the live answer's own time, else when the history log last saw the item.
+const now = Date.now();
+const statusAt = item ? (live ? (live.readAt ?? item.seenAt) : item.seenAt) : new Date(now).toISOString();
+// Past 35 minutes without a new read, the status is only the last one we saw: say so where the status is,
+// not further down, so an old "Åpen" never reads as open now.
+const oldStatus = !!item && nowState !== "unknown" && isStale(statusAt, now);
+// The page opens with the answer: is it open, the risk, and when it was checked (content/answer.ts).
+const facts: AnswerInput | null = item ? { kind, name: item.name, road: item.road, state: nowState, readAt: statusAt, now, risk: odds?.risk, next: live?.next } : null;
+const answer = facts ? answerText(lang, facts) : "";
+// Search engines keep the description for days, so its times have dates.
+const description = facts ? unlink(answerText(lang, facts, true)) : r.listLead[kind];
 // Route pages (layouts/Route.astro) this pass is on, linked from its page. Route pages are in Norwegian and English only.
 const partOf = item && kind === "pass" && isRouteLang(lang) ? routesWith(item.name, item.road) : [];
 const path = slug ? `${ROAD_PATH[lang][kind]}${slug}` : ROAD_PATH[lang][kind];
 const pathIn = (l: Lang) => (slug ? `${ROAD_PATH[l][kind]}${slug}` : ROAD_PATH[l][kind]);
 const alternates = Object.fromEntries(LANGS.map((l) => [l, pathIn(l)])) as Record<Lang, string>;
 const title = item ? r.title(item.name, item.road) : r.listTitle[kind];
-const description = item ? r.description(item.name, item.road) : r.listLead[kind];
 const pageUrl = new URL(path, Astro.site).toString();
 const ogImage = new URL(`/og-${lang === "nb" ? "nb" : "en"}.png`, Astro.site).toString();
 const msg = latestMessage(events);
 // A message that says "i dag" or "i morgen" and was first logged on an earlier day gets a note with that day.
 const msgEarlier = msg ? earlierDayOf(msg.text, msg.since) : null;
 const longDay = (iso: string) => new Intl.DateTimeFormat(LOCALE[lang], { timeZone: "Europe/Oslo", weekday: "long", day: "numeric", month: "long" }).format(new Date(iso));
-// The history job runs every 15 minutes; past 35 minutes without a new read, Vegvesen (or our read of it) is down.
-const STALE_MS = 35 * 60_000;
-const stale = !!item && Date.now() - Date.parse(item.seenAt) > STALE_MS;
-// With no live answer either, the status shown is only the last one we saw: say so where the status is,
-// not further down, so an old "Åpen" never reads as open now.
-const oldStatus = stale && !live;
 const eventLabel = (e: RoadEvent) =>
   e.event === "status_changed" ? `${label(e.fromState ?? "unknown")} → ${label(e.toState)}` : `${r.events[e.event]}: ${label(e.toState)}`;
 const jsonLd = item && {
@@ -167,7 +160,7 @@ const jsonLd = item && {
           {item ? (
             <>
               <h1>{item.name} <span class={roadClass("road-id", item.road)}>{item.road}</span></h1>
-              <p class="lead">{oldStatus ? r.staleLead(item.name, item.road) : description}</p>
+              <p class="lead" set:html={linkify(answer)} />
               {atHour && heroWeather ? (
                 <>
                   <p class="weather-now">{c.forecastLine(item.name, heroWeather)}</p>
@@ -199,11 +192,11 @@ const jsonLd = item && {
             <h2>{r.now}</h2>
             <ul class="board history">
               <li>
-                <span class="name">{nowState !== item.state ? `${r.checked} ${osloTime(new Date().toISOString(), lang)}` : startUnknown(events) ? `${r.sinceUnknown} ${osloTime(item.since, lang)}` : `${r.since} ${osloTime(item.since, lang)}`}</span>
+                <span class="name">{nowState !== item.state ? `${r.checked} ${osloTime(statusAt, lang)}` : startUnknown(events) ? `${r.sinceUnknown} ${osloTime(item.since, lang)}` : `${r.since} ${osloTime(item.since, lang)}`}</span>
                 <span class={`state s-${oldStatus ? "stale" : stateOf(nowState)}`}>{oldStatus ? `${r.lastKnown}: ${label(nowState).toLowerCase()}` : label(nowState)}</span>
               </li>
             </ul>
-            {oldStatus && <p class="stale" role="status" set:html={linkify(r.stale(osloTime(item.seenAt, lang)))} />}
+            {oldStatus && <p class="stale" role="status" set:html={linkify(r.stale(osloTime(statusAt, lang)))} />}
             {live?.next && (
               <div class="next-note" role="status">
                 <p>{nextClosureText(lang, live.next, new Date().toISOString())}</p>
@@ -218,13 +211,13 @@ const jsonLd = item && {
                 {msgEarlier && <p class="day-note" role="note">{r.msgDay(longDay(msgEarlier))}</p>}
               </div>
             )}
-            <p class="sub">{r.checked} {osloTime(item.seenAt, lang)}</p>
-            {stale && !oldStatus && <p class="sub stale" role="status" set:html={linkify(r.stale(osloTime(item.seenAt, lang)))} />}
+            <p class="sub">{r.checked} {osloTime(statusAt, lang)}</p>
           </section>
           {crossing ? (
             <section class="cross">
               <h2>{c.h}</h2>
               <p class="sub">{c.lead(crossing.minutesOver)}</p>
+              {crossing.keptFrom && <p class="sub stale" role="status">{keptText(lang, "crossing", crossing.keptFrom, now)}</p>}
               <ol class="picks">
                 {crossing.best.map((p) => (
                   <li class={`pick l-${p.level}`}>
@@ -332,6 +325,8 @@ const jsonLd = item && {
               {winterClasses.map((w) => <p>{h.winter(w.winterClass!, w.winterFrom, w.winterTo)}</p>)}
               <p>{chainRule.text} <a href={chainRule.source.url}>{chainRule.source.title}</a></p>
               {heavy.northern && <p>{treadRule.text} <a href={treadRule.source.url}>{treadRule.source.title}</a></p>}
+              {heavy.keptFrom && <p class="sub stale" role="status">{keptText(lang, "heavy", heavy.keptFrom, now)}</p>}
+              {!heavy.road && <p class="sub" role="status">{r.heavyNone}</p>}
               {heavy.road && <p class="sub" set:html={linkify(h.source)} />}
               <p><a class="more" href={TRUCK_PATH[lang]}>{h.rulesLink}</a></p>
             </section>
@@ -353,6 +348,8 @@ const jsonLd = item && {
             <h2>{r.historyH}</h2>
             <p class="sub">{r.historyLead}</p>
             {events.length ? (
+              <details class="q">
+              <summary>{historySummary(lang, events.length)}</summary>
               <ul class="board history">
                 {events.map((e) => (
                   <li>
@@ -362,6 +359,7 @@ const jsonLd = item && {
                   </li>
                 ))}
               </ul>
+              </details>
             ) : <p>{r.noHistory}</p>}
           </section>
           <p><a class="btn back" href={ROAD_PATH[lang][kind]}>{kind === "pass" ? r.back : r.backTunnel}</a></p>
@@ -377,7 +375,7 @@ const jsonLd = item && {
               const row = rowOf.get(i.slug);
               const state = row?.state ?? i.state;
               // A logged state with no live read and no new read for a while is only the last one we saw.
-              const old = !row?.live && Date.now() - Date.parse(i.seenAt) > STALE_MS;
+              const old = !row?.live && Date.now() - Date.parse(i.seenAt) > ANSWER_STALE_MS;
               return (
                 <li data-lat={i.lat ?? undefined} data-lon={i.lon ?? undefined}>
                   <button type="button" class="star" aria-pressed="false" aria-label={r.near.star.replace("{name}", i.name)}><span aria-hidden="true">☆</span></button>

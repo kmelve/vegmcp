@@ -41,6 +41,8 @@ export async function loadBoard(): Promise<Board | null> {
 /** Where a pass or tunnel is and its status, as the tools have it now. */
 export interface LiveItem {
   state: string;
+  /** When this status was read from Statens vegvesen, as the answer gives it: never when the page asked. */
+  readAt?: string;
   lat?: number;
   lon?: number;
   /** A planned closure or convoy hours starting within 12 hours, from Statens vegvesen's DATEX traffic messages. */
@@ -49,10 +51,20 @@ export interface LiveItem {
   risk?: { hours: number; closure?: number; convoy?: number };
 }
 
+/**
+ * When a tool answer's statuses were read: the pass feed's time, or the tunnel list's. A tunnel closed
+ * by one of Statens vegvesen's traffic messages is as new as those messages, however old the list is.
+ */
+function statusReadAt(data: unknown, kind: "pass" | "tunnel", closedByMessage: boolean): string | undefined {
+  const d = data as Record<string, unknown> | null;
+  const times = kind === "pass" ? [d?.passesFetchedAt, d?.dataFetchedAt] : [closedByMessage ? d?.messagesFetchedAt : undefined, d?.tunnelsFetchedAt, d?.dataFetchedAt];
+  return times.find((v): v is string => typeof v === "string" && Number.isFinite(Date.parse(v)));
+}
+
 /** One pass or tunnel out of a mountain_pass_status or tunnel_status answer, matched on name and road. Null if it isn't there. */
 export function itemFrom(data: unknown, kind: "pass" | "tunnel", name: string, road: string): LiveItem | null {
   const d = data as { passes?: unknown; tunnels?: unknown } | null;
-  const rows: { name?: string; road?: string; state?: string; lat?: number; lon?: number; nextClosure?: { effect?: unknown; from?: unknown; until?: unknown }; forecast?: { hours?: unknown; closureRiskPercent?: unknown; convoyRiskPercent?: unknown } }[] =
+  const rows: { name?: string; road?: string; state?: string; readAt?: unknown; closedBy?: unknown; lat?: number; lon?: number; nextClosure?: { effect?: unknown; from?: unknown; until?: unknown }; forecast?: { hours?: unknown; closureRiskPercent?: unknown; convoyRiskPercent?: unknown } }[] =
     ((kind === "pass" ? d?.passes : d?.tunnels) as never) ?? [];
   if (!Array.isArray(rows)) return null;
   const plain = (n: unknown) => String(n ?? "").replace(/ \(.*\)$/, "").toLowerCase();
@@ -67,7 +79,8 @@ export function itemFrom(data: unknown, kind: "pass" | "tunnel", name: string, r
   const closure = num(f?.closureRiskPercent);
   const convoy = num(f?.convoyRiskPercent);
   const risk = closure != null || convoy != null ? { hours: num(f?.hours) ?? 6, ...(closure != null ? { closure } : {}), ...(convoy != null ? { convoy } : {}) } : undefined;
-  return { state: hit.state, lat: num(hit.lat), lon: num(hit.lon), ...(next ? { next } : {}), ...(risk ? { risk } : {}) };
+  const readAt = iso(hit.readAt) ?? statusReadAt(data, kind, hit.closedBy === "datex");
+  return { state: hit.state, ...(readAt ? { readAt } : {}), lat: num(hit.lat), lon: num(hit.lon), ...(next ? { next } : {}), ...(risk ? { risk } : {}) };
 }
 
 /** A pass or tunnel, from the same tool call an assistant makes. Null when it doesn't answer in time. */

@@ -175,7 +175,7 @@ export interface SpotCheckRun {
 /** Reads what is needed and runs both checks. Throws only when nothing could be read. */
 export async function runSpotChecks(at = new Date()): Promise<SpotCheckRun> {
   const { getMessages, loadSitePasses } = await import("./datex");
-  const snap = await getMessages();
+  const snap = await getMessages(undefined, { saved: false });
   const findings: Finding[] = [];
   const skipped: SpotCheckRun["skipped"] = [];
   const skipReasons: NonNullable<SpotCheckRun["skipReasons"]> = {};
