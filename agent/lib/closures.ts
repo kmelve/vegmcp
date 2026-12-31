@@ -48,6 +48,8 @@ export interface Closure {
 
 /** Our log stood still here (the database was paused), so changes in between were never written down. */
 export const LOG_GAP = { from: "2026-12-23T19:22:00Z", to: "2026-12-24T17:19:00Z" } as const;
+/** The first run after the gap wrote down everything that had changed in it, with its own time. The log runs every 15 minutes. */
+const GAP_CAUGHT_UP = Date.parse(LOG_GAP.to) + 15 * 60_000;
 
 const NOT_LETTER_BEFORE = "(?<!\\p{L})";
 const word = (s: string) => new RegExp(NOT_LETTER_BEFORE + "(?:" + s + ")", "iu");
@@ -56,14 +58,14 @@ const word = (s: string) => new RegExp(NOT_LETTER_BEFORE + "(?:" + s + ")", "iu"
 const SIGNS: { cause: Cause; re: RegExp; side?: boolean }[] = [
   { cause: "vehicle", re: word("berging\\p{L}*|(?:stanse[dt]e?|havarerte?|fastkjørte?|stående)\\s+(?:kjøretøy|vogntog|lastebil|tungbil|trailer|buss|bil)|motorstopp|kjørt seg fast") },
   { cause: "accident", re: word("(?:trafikk)?ulykke\\p{L}*|kollisjon\\p{L}*|utforkjøring\\p{L}*|trafikkuhell\\p{L}*|velt(?:et|a)?(?!\\p{L})") },
-  { cause: "slide", re: word("(?:jord|stein|snø|is|leir|flom|sørpe)?(?:ras|skred)(?:et|fare)?(?!\\p{L})|steinsprang\\p{L}*") },
-  { cause: "weather", re: word("uvær\\p{L}*|snøfokk\\p{L}*|fokkskavl\\p{L}*|snødrev\\p{L}*|snøskavl\\p{L}*|snøvær|snøfall|snøstorm|snørydding|brøyting|(?:sterk|kraftig)\\s+vind|vindkast|storm(?!\\p{L})|orkan|kuling|(?:dårlig|nedsatt|redusert|ingen)\\s+sikt|(?:dårlig|av)\\s+vær(?!\\p{L})|værforhold\\p{L}*") },
+  { cause: "slide", re: word("(?:jord|stein|snø|is|leir|flom|sørpe)?(?:ras|skred)(?:et|fare|faren)?(?!\\p{L})|steinsprang\\p{L}*") },
+  { cause: "weather", re: word("uv[æê]r\\p{L}*|snøfokk\\p{L}*|fokkskavl\\p{L}*|snødrev\\p{L}*|snøskavl\\p{L}*|snøvær|snøfall|snøstorm|snørydding|brøyting|(?:sterk|kraftig)\\s+vind|vindkast|storm(?!\\p{L})|orkan|kuling|(?:dårlig|nedsatt|redusert|ingen)\\s+sikt|(?:dårlig|av)\\s+vær(?!\\p{L})|værforhold\\p{L}*") },
   { cause: "weather", re: word("glatte?(?!\\p{L})|værrelatert|vanskelige?\\s+(?:kjøre|føre)forhold"), side: true },
   { cause: "roadworks", re: word("ve[gi]arbeid\\p{L}*|asfalt\\p{L}*|vedlikehold\\p{L}*|sprengning\\p{L}*|anleggsarbeid\\p{L}*|gravearbeid\\p{L}*"), side: true },
 ];
 /** A closure on a timetable, when the text names no other reason. */
 const PLANNED = word("nattesteng\\p{L}*|nattsteng\\p{L}*|vinterstengt|planlagt\\p{L}*|åpningstid\\p{L}*|arrangement\\p{L}*|sykkelritt");
-const ROAD_CLOSED = /(?<!\p{L})ve(?:g|i)en\s+er\s+stengt/iu;
+const ROAD_CLOSED = /(?<!\p{L})ve(?:g|i)en\s+er\s+steng[td]/iu;
 
 /** The message in sentences, words untouched. A full stop before a digit or a small letter ("kl. 14:00") doesn't end one. */
 const clauses = (text: string): string[] =>
@@ -92,6 +94,8 @@ export function causeOf(text: string | null | undefined): CauseReading {
       if (!closed) continue;
       const inClause = named(clause)[0];
       if (inClause) return inClause;
+      // A cause named elsewhere in the text wins over words here that may only be a place.
+      if (all.length) return all[0];
       // "Brann i bil, vegen er stengt": a reason we have no group for, but a reason.
       const reason = clause.slice(0, closed.index).replace(/[\s,:–-]+$/u, "");
       if (/\p{L}{3}/u.test(reason) && !/^(?:stengt|veg|kolonne)|\d/iu.test(reason)) return "other";
@@ -144,7 +148,7 @@ export function closuresFrom(events: LogEvent[]): Closure[] {
       open = null;
     }
   }
-  for (const c of out) c.inLogGap = ms(c.from) < ms(LOG_GAP.to) && (c.to === null || ms(c.to) > ms(LOG_GAP.from));
+  for (const c of out) c.inLogGap = ms(c.from) <= GAP_CAUGHT_UP && (c.to === null || ms(c.to) > ms(LOG_GAP.from));
   return out;
 }
 

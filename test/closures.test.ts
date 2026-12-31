@@ -115,6 +115,18 @@ test("a closure over the gap in the log is counted but not measured", () => {
   assert.equal(r.total, 2);
   assert.deepEqual(r.lengths, { n: 1, min: 60, median: 60, max: 60 });
   assert.equal(closuresFrom(log([["23T18:00", "23T19:00", "Stengt.", "unknown"]]))[0].inLogGap, false);
+  // The first run after the gap gave everything its own time, so that closure may have begun hours earlier.
+  const caughtUp = closuresFrom([change("24T18:22", "closed", "Stengt. Uvær."), change("24T19:00", "open", null, "closed")]);
+  assert.equal(caughtUp[0].inLogGap, true);
+  assert.equal(closureRecord(caughtUp).lengths, null);
+  assert.equal(closuresFrom([change("24T18:50", "closed"), change("24T19:20", "open", null, "closed")])[0].inLogGap, false);
+});
+
+test("a place before «vegen er stengt» isn't a cause when the text names one, and definite forms and nynorsk count", () => {
+  assert.equal(causeOf("Mellom Haugastøl og Sysendammen: Vegen er stengt. Uvær.").cause, "weather");
+  assert.equal(causeOf("Stengt. Uvær.|Haukelifjell, vegen er stengt.").cause, "weather");
+  assert.equal(causeOf("Stengt på grunn av rasfaren.").cause, "slide");
+  assert.equal(causeOf("Stengt grunna uvêr.").cause, "weather");
 });
 
 test("nowFrom reads the newest run of the status, and never an older message", () => {
