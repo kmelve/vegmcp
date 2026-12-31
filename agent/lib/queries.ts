@@ -10,7 +10,7 @@ import { joinNotes, WEB_ATTRIBUTION, WEB_PILOT_NOTE, type WebPass, type WebTunne
 import { decodeCursor, diffPasses, encodeCursor, type NextClosureOut, type PassView } from "./changes";
 import { loadPointForecast, MET_CREDIT, type PointForecast } from "./met";
 import { loadHeavyFacts, NVDB_CREDIT, ROAD_LISTS_EN_URL, ROAD_LISTS_URL, type HeavyFacts } from "./nvdb";
-import { loadProfile, profileGap, PROFILE_GAP_TEXT, PROFILE_SOURCE, type PassProfile, type Side } from "./profile";
+import { loadProfile, profileOrGap, PROFILE_GAP_TEXT, PROFILE_SOURCE, type PassProfile, type Side } from "./profile";
 import { GUIDE_INDEX, GUIDES, heavyRules, NORTHERN_COUNTIES, TRANSLATED_NOTE, type HeavyLang, type HeavyRule, type Source } from "./heavy-rules";
 import {
   avoidWindows,
@@ -961,8 +961,11 @@ export async function passProfile(input: { pass: string }, signal?: AbortSignal,
     views.find((v) => v.name.toLowerCase().includes(q));
   if (!view) throw new InputError(`Unknown pass "${input.pass}". Call list_mountain_passes to see the names.`);
   const pointsOf = (id: string) => snap.web?.passes.find((w) => webPassId(w) === id)?.points ?? [];
-  const profile = await loadProfile(view.id, view.road, pointsOf(view.id), { live: opts.live ?? true, fetcher });
-  const gap = profile ? null : await profileGap(view.id, pointsOf(view.id));
+  // Measured live at most once per pass at a time; page views that come meanwhile share that one
+  // measurement, and one that gives up early leaves it to finish and be stored for the next view.
+  const found = await profileOrGap(view.id, view.road, pointsOf(view.id), { live: opts.live ?? true, fetcher });
+  const profile = "profile" in found ? found.profile : null;
+  const gap = "gap" in found ? found.gap : null;
 
   const group = ALTERNATIVES.find((g) => g.includes(view.id));
   const others = await Promise.all(

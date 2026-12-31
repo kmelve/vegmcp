@@ -256,22 +256,28 @@ export function vegnettUrl(ref: string, bbox: [number, number, number, number], 
   return `${BASE}/vegnett/api/v4/veglenkesekvenser/segmentert?${q}`;
 }
 
-async function fetchSegments(ref: string, bbox: [number, number, number, number], fetcher: typeof fetch, timeoutMs: number): Promise<Segment[]> {
+/**
+ * All of the road's pieces in the box, page by page. `timeoutMs` covers the whole fetch, every page
+ * together: it used to apply to each page, so eight slow pages could run on for nearly a minute
+ * after the page that asked had given up. `signal` stops it early when the caller no longer needs it.
+ */
+async function fetchSegments(ref: string, bbox: [number, number, number, number], fetcher: typeof fetch, timeoutMs: number, signal?: AbortSignal): Promise<{ segments: Segment[]; pages: number; truncated: boolean }> {
   const all: Segment[] = [];
   let start: string | undefined;
+  const budget = signal ? AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]) : AbortSignal.timeout(timeoutMs);
   for (let page = 0; page < MAX_PAGES; page++) {
     const r = await fetcher(vegnettUrl(ref, bbox, start), {
       headers: { "X-Client": NVDB_CLIENT, accept: "application/json" },
-      signal: AbortSignal.timeout(timeoutMs),
+      signal: budget,
     });
     if (!r.ok) throw new Error(`NVDB vegnett answered HTTP ${r.status}`);
     const body = (await r.json()) as { objekter?: Segment[]; metadata?: { returnert?: number; neste?: { start?: string } } };
     all.push(...(body.objekter ?? []));
     const next = body.metadata?.neste?.start;
-    if (!next || (body.metadata?.returnert ?? 0) < PAGE_SIZE) break;
+    if (!next || (body.metadata?.returnert ?? 0) < PAGE_SIZE) return { segments: all, pages: page + 1, truncated: false };
     start = next;
   }
-  return all;
+  return { segments: all, pages: MAX_PAGES, truncated: true };
 }
 
 // ---- measuring ----
@@ -476,6 +482,8 @@ export function measureProfile(passId: string, road: string, line: Pt3[], start:
 const memory = new Map<string, { at: number; profile: PassProfile }>();
 export function resetProfileCache() {
   memory.clear();
+  misses.clear();
+  inflight.clear();
 }
 
 const storePath = (passId: string) => `${STORE_PREFIX}${passId}.json`;
@@ -484,7 +492,13 @@ const nonePath = (passId: string) => `${STORE_PREFIX}${passId}.none`;
 /** How long before we try such a pass again. */
 const NONE_RETRY_MS = 7 * 24 * 3_600_000;
 
-async function readStored(passId: string): Promise<PassProfile | null> {
+/**
+ * The stored copy; null when there is none (or it is from an older way of measuring); "failed" when
+ * Blob didn't answer in time or answered with an error. A failed read must not count as "never
+ * measured", or every page view of a measured pass goes to NVDB while Blob is slow (Hardangervidda,
+ * Dec 30 2026: Blob answered 429 in the morning, and the page then timed out on NVDB).
+ */
+async function readStored(passId: string): Promise<PassProfile | null | "failed"> {
   if (!process.env.BLOB_READ_WRITE_TOKEN) return null;
   try {
     const { get } = await import("@vercel/blob");
@@ -492,11 +506,12 @@ async function readStored(passId: string): Promise<PassProfile | null> {
       const res = await get(storePath(passId), { access: "private", useCache: false });
       return res ? (JSON.parse(await new Response(res.stream).text()) as PassProfile) : null;
     })();
-    const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), 2500).unref?.());
+    const timeout = new Promise<"failed">((resolve) => setTimeout(() => resolve("failed"), 2500).unref?.());
     const p = await Promise.race([read, timeout]);
+    if (p === "failed") return p;
     return p && p.version === PROFILE_VERSION ? p : null;
   } catch {
-    return null;
+    return "failed";
   }
 }
 
@@ -511,49 +526,132 @@ async function store(p: PassProfile): Promise<void> {
   });
 }
 
-/** Fetches the road from NVDB and measures it. Null when NVDB has no line that reaches both ends. */
-export async function measurePass(passId: string, road: string, points: LatLon[], fetcher: typeof fetch = fetch, timeoutMs = 8000, now = new Date()): Promise<PassProfile | null> {
+/**
+ * Fetches the road from NVDB and measures it. Null when NVDB has no line that reaches both ends;
+ * then it logs why, so the log says what went wrong for a pass that never gets a profile.
+ */
+export async function measurePass(
+  passId: string,
+  road: string,
+  points: LatLon[],
+  fetcher: typeof fetch = fetch,
+  timeoutMs = 8000,
+  now = new Date(),
+  signal?: AbortSignal,
+): Promise<PassProfile | null> {
   const ref = roadRef(road);
   const bbox = profileBbox(points);
-  if (!ref || !bbox) return null;
+  if (!ref || !bbox) {
+    console.warn(`profile ${passId}: no road line: ${!ref ? `road "${road}" has no NVDB reference` : "no box around its points"}`);
+    return null;
+  }
   const start = points[0];
   const end = points[points.length - 1];
-  const line = roadLine(await fetchSegments(ref, bbox, fetcher, timeoutMs), start, end);
-  return measureProfile(passId, road, line, start, end, now);
+  const got = await fetchSegments(ref, bbox, fetcher, timeoutMs, signal);
+  const line = roadLine(got.segments, start, end);
+  const p = measureProfile(passId, road, line, start, end, now);
+  if (!p) {
+    const gap = (q: LatLon) => (line.length ? `${nearestKm(line, q).toFixed(1)} km` : "-");
+    console.warn(
+      `profile ${passId}: no road line: ${ref}, ${got.segments.length} pieces in ${got.pages} page(s)${got.truncated ? " (cut off at the page limit)" : ""}, ` +
+        `joined line ${line.length} points, start ${gap(start)} and end ${gap(end)} from it (limit ${MAX_END_GAP_KM} km)`,
+    );
+  }
+  return p;
 }
 
+const nearestKm = (line: Pt3[], p: LatLon) => nearestIndex(line, p).km;
+
 /**
- * The pass's profile: from memory, else the copy in Blob, else (when `live` and the pass has its
- * line from DATEX) measured now and stored. Null when we have none and can't measure.
+ * Why a pass has no profile, for the page and the chat to say so plainly:
+ * - "no-ends": the data we read for it doesn't say where its stretch starts and ends, so there is nothing to measure;
+ * - "no-road-line": NVDB had no connected road line between those ends when we last tried (we try again weekly);
+ * - "not-measured": we know the ends but haven't measured it yet;
+ * - "unavailable": we couldn't read the stored copy or reach NVDB just now.
  */
+export type ProfileGap = "no-ends" | "no-road-line" | "not-measured" | "unavailable";
+export type ProfileResult = { profile: PassProfile } | { gap: ProfileGap };
+
+/** Passes we just found without a profile, so a wave of page views doesn't ask Blob and NVDB each time. */
+const misses = new Map<string, { at: number; gap: ProfileGap }>();
+const MISS_MS: Partial<Record<ProfileGap, number>> = {
+  "no-road-line": MEMORY_TTL_MS,
+  // Long enough that a busy page doesn't hammer NVDB while it is down, short enough to recover soon.
+  unavailable: 10 * 60_000,
+};
+/** One live measurement per pass at a time in this process: page views that arrive meanwhile share it. */
+const inflight = new Map<string, Promise<ProfileResult>>();
+/** All the time a live measurement gets, every NVDB page together. The schedule has longer (warmProfiles). */
+export const LIVE_BUDGET_MS = 6000;
+
+/**
+ * The pass's profile, or why there is none: from memory, else the copy in Blob, else (when `live`
+ * and the pass has its line from DATEX) measured now and stored. A pass NVDB has no line for is
+ * not measured live again until the weekly retry, and a failed Blob read is "unavailable", not
+ * a reason to go to NVDB.
+ */
+export async function profileOrGap(
+  passId: string,
+  road: string,
+  points: LatLon[],
+  opts: { live?: boolean; fetcher?: typeof fetch; now?: number; signal?: AbortSignal } = {},
+): Promise<ProfileResult> {
+  const now = opts.now ?? Date.now();
+  const hit = memory.get(passId);
+  if (hit && now - hit.at < MEMORY_TTL_MS) return { profile: hit.profile };
+  if (points.length < 2) return { gap: "no-ends" };
+  const miss = misses.get(passId);
+  if (miss && now - miss.at < (MISS_MS[miss.gap] ?? 0)) return { gap: miss.gap };
+  const keep = (p: PassProfile): ProfileResult => {
+    memory.set(passId, { at: now, profile: p });
+    misses.delete(passId);
+    return { profile: p };
+  };
+  const gap = (g: ProfileGap): ProfileResult => {
+    if (MISS_MS[g]) misses.set(passId, { at: now, gap: g });
+    return { gap: g };
+  };
+
+  const stored = await readStored(passId);
+  if (stored === "failed") return gap("unavailable");
+  if (stored) return keep(stored);
+  const known = await profileGap(passId, points, now);
+  if (known === "no-road-line") return gap(known);
+  if (!opts.live) return { gap: known };
+
+  const running = inflight.get(passId);
+  if (running) return running;
+  const job = (async (): Promise<ProfileResult> => {
+    try {
+      const p = await measurePass(passId, road, points, opts.fetcher ?? fetch, LIVE_BUDGET_MS, new Date(now), opts.signal);
+      if (!p) {
+        await markNone(passId, now).catch(() => {});
+        return gap("no-road-line");
+      }
+      await store(p).catch((e) => console.error(`profile ${passId}: could not store`, e));
+      return keep(p);
+    } catch (e) {
+      // A caller that gave up isn't NVDB being down: say nothing, and don't remember it as a miss.
+      if (opts.signal?.aborted) return { gap: "unavailable" };
+      console.error(`profile ${passId}: NVDB unavailable`, e);
+      return gap("unavailable");
+    } finally {
+      inflight.delete(passId);
+    }
+  })();
+  inflight.set(passId, job);
+  return job;
+}
+
+/** The pass's profile, or null when there is none (profileOrGap says why). */
 export async function loadProfile(
   passId: string,
   road: string,
   points: LatLon[],
-  opts: { live?: boolean; fetcher?: typeof fetch; now?: number } = {},
+  opts: { live?: boolean; fetcher?: typeof fetch; now?: number; signal?: AbortSignal } = {},
 ): Promise<PassProfile | null> {
-  const now = opts.now ?? Date.now();
-  const hit = memory.get(passId);
-  if (hit && now - hit.at < MEMORY_TTL_MS) return hit.profile;
-  const keep = (p: PassProfile) => {
-    memory.set(passId, { at: now, profile: p });
-    return p;
-  };
-  const stored = await readStored(passId);
-  if (stored) return keep(stored);
-  if (!opts.live || points.length < 2) return null;
-  try {
-    const p = await measurePass(passId, road, points, opts.fetcher ?? fetch, 6000, new Date(now));
-    if (!p) {
-      await markNone(passId, now).catch(() => {});
-      return null;
-    }
-    await store(p).catch((e) => console.error(`profile ${passId}: could not store`, e));
-    return keep(p);
-  } catch (e) {
-    console.error(`profile ${passId}: NVDB unavailable`, e);
-    return null;
-  }
+  const r = await profileOrGap(passId, road, points, opts);
+  return "profile" in r ? r.profile : null;
 }
 
 /** Note that NVDB gave no usable line for this pass, so the schedule waits a week before trying again. */
@@ -563,15 +661,9 @@ async function markNone(passId: string, now: number): Promise<void> {
   await put(nonePath(passId), new Date(now).toISOString(), { access: "private", allowOverwrite: true, addRandomSuffix: false, contentType: "text/plain" });
 }
 
-/**
- * Why a pass has no profile, for the page and the chat to say so plainly:
- * - "no-ends": the data we read for it doesn't say where its stretch starts and ends, so there is nothing to measure;
- * - "no-road-line": NVDB had no connected road line between those ends when we last tried (we try again weekly);
- * - "not-measured": we know the ends but haven't measured it yet.
- */
-export type ProfileGap = "no-ends" | "no-road-line" | "not-measured";
+/** Which of the gaps applies to a pass with no stored profile: no ends, no road line (tried within a week), or not yet measured. */
 
-export async function profileGap(passId: string, points: LatLon[], now = Date.now()): Promise<ProfileGap> {
+export async function profileGap(passId: string, points: LatLon[], now = Date.now()): Promise<Exclude<ProfileGap, "unavailable">> {
   if (points.length < 2) return "no-ends";
   if (!process.env.BLOB_READ_WRITE_TOKEN) return "not-measured";
   try {
@@ -591,6 +683,8 @@ export const PROFILE_GAP_TEXT: Record<ProfileGap, string> = {
   "no-road-line":
     "NVDB, Statens vegvesen's road database, had no connected road line between this pass's ends when we last tried, so the climb and the bends are missing. We try again every week.",
   "not-measured": "We haven't measured this pass yet. We measure a few passes every 15 minutes, so try again later.",
+  unavailable:
+    "We couldn't read the climb and the bends for this pass just now: NVDB, Statens vegvesen's road database, or our stored copy didn't answer in time. Try again in a few minutes.",
 };
 
 /**
@@ -626,13 +720,19 @@ export async function warmProfiles(
   );
   const { put } = await import("@vercel/blob");
   const done: string[] = [];
+  // One pass at a time, each on its own: a pass NVDB is slow for no longer stops the others in the run.
+  // An older copy stays in Blob until a new measurement replaces it, so a failed re-measure loses nothing.
   for (const p of due.slice(0, max)) {
-    const profile = await measurePass(p.id, p.road, p.points!, fetcher, 15_000, new Date(now));
-    if (profile) {
-      await store(profile);
-      done.push(p.id);
-    } else {
-      await markNone(p.id, now);
+    try {
+      const profile = await measurePass(p.id, p.road, p.points!, fetcher, 15_000, new Date(now));
+      if (profile) {
+        await store(profile);
+        done.push(p.id);
+      } else {
+        await markNone(p.id, now);
+      }
+    } catch (e) {
+      console.error(`profile ${p.id}: NVDB unavailable on the schedule`, e);
     }
   }
   return done;

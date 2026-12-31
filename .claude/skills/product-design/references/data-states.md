@@ -26,6 +26,7 @@ Every page and every tool answer shows data that comes from someone else, on a s
 - When the history log can't be read, road pages answer 503 with `web/src/pages/503.astro`, not 404 (#95).
 - Live reads on pages have a timeout (`callTool` in `web/src/lib/live.ts`); the page does without them rather than wait.
 - Route pages group passes as open, warning, trouble and unknown, and say which are unknown (`web/src/content/routes.ts`).
+- Climb data (`agent/lib/profile.ts`): a stored copy is kept until a new measurement replaces it; a failed Blob read or an NVDB timeout answers `profileGap: "unavailable"` and is remembered for ten minutes, so a busy page doesn't wait on NVDB again on every view; a pass NVDB has no line for isn't measured live again until the weekly retry.
 
 ## Worked example: the tunnel outage, Dec 29 to 30, 2026
 
