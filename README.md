@@ -164,7 +164,7 @@ Only if you need it. `scripts/pilot-publish.ts` reads the pages once and uploads
 - `vercel.ts` one Vercel project: the site at `/`, MCP at `/mcp`.
 - `server.json` the entry for the [MCP Registry](https://registry.modelcontextprotocol.io/) (remote only). `docs/directories.md` has the listing copy for the registry, Claude and ChatGPT, and what's left before submitting.
 - `test/` Node's test runner on sample data.
-- `scripts/check-layout.mjs` the layout check for phones and tablets (`npm run check:layout`, see AGENTS.md under "Mobile first"). The site's design tokens and layout primitives are at the top of `web/src/styles/site.css`; the header on every page is `web/src/components/SiteHeader.astro`.
+- `scripts/check-layout.mjs` the layout check for phones and tablets (`npm run check:layout`, see the product-design skill in `.claude/skills/product-design/`). The site's design tokens and layout primitives are at the top of `web/src/styles/site.css`; the header on every page is `web/src/components/SiteHeader.astro`.
 
 Pass coordinates in `agent/lib/passes.ts` are approximate. Matching leans on road numbers and place names.
 

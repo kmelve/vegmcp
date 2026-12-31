@@ -515,7 +515,7 @@ try {
 }
 }
 if (failures) {
-  console.log(`\n${failures} layout problem${failures === 1 ? "" : "s"}. The rules are in AGENTS.md under "Mobile first".`);
+  console.log(`\n${failures} layout problem${failures === 1 ? "" : "s"}. The rules are in .claude/skills/product-design/references/decisions.md.`);
   process.exit(1);
 }
 console.log("\nAll pages fit at " + [...WIDTHS, ...DESK].join(", ") + " px with their headings on the header's edge from " + DESK[0] + " px, the scenes show their peaks at " + WIDE.join(", ") + " px, every vehicle drives in its own layer, and every road number sits in the middle of its sign.");

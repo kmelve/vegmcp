@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
-// AGENTS.md: no coloured left-border boxes. A side border is allowed only as a 1px hairline.
+// product-design skill (decisions.md): no coloured left-border boxes. A side border is allowed only as a 1px hairline.
 const ROOT = new URL("../web/src/", import.meta.url).pathname;
 const files = (dir: string): string[] =>
   readdirSync(dir).flatMap((name) => {
@@ -24,7 +24,7 @@ test("no thick side borders or inset accent bars in the site", () => {
     }
     for (const m of text.matchAll(INSET_BAR)) found.push(`${file.replace(ROOT, "")}: ${m[0]}`);
   }
-  assert.deepEqual(found, [], "Use a status dot and a full 1px border instead of a side bar (AGENTS.md)");
+  assert.deepEqual(found, [], "Use a status dot and a full 1px border instead of a side bar (.claude/skills/product-design/references/decisions.md)");
 });
 
 // The far hills are see-through for haze, so the sky must be clipped above their ridge,
