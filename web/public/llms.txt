@@ -9,7 +9,7 @@
 
 ## Tools
 
-- mountain_pass_status: status for about 90 mountain passes (open, convoy driving, closed for periods, closed, closed for the winter), with Statens vegvesen's 6-hour forecast where there is one
+- mountain_pass_status: status for about 90 mountain passes (open, convoy driving, closed for periods, closed, closed for the winter), with Statens vegvesen's 6-hour forecast where there is one. For one pass that is closed, in convoy or closed at times, also `cause` read from the message, and `reopening`, Statens vegvesen's own Norwegian line about opening, when there is one
 - trip_check: checks the roads on a planned trip for the hours you drive
 - road_messages: traffic messages by road number, type, time or area
 - list_mountain_passes: the passes tracked, with road number and region

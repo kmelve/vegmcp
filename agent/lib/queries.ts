@@ -2,6 +2,7 @@ import { InputError } from "./errors";
 import { ATTRIBUTION, getMessages, TERMS_NOTE, tunnelsWithMessages, type Snapshot } from "./datex";
 import { NEXT_CLOSURE_MS, nextPlanned, passNextClosure, tunnelNextClosure, type Planned } from "./pass-messages";
 import { minDistanceKm, type LatLon } from "./geo";
+import { causeFields } from "./closures";
 import { findPass, PASSES, type MountainPass } from "./passes";
 import { normaliseRoad } from "./roads";
 import { activeAt, activeDuring, effectRank, type Effect, type RoadMessage } from "./situations";
@@ -392,9 +393,10 @@ export async function passStatus(input: { pass?: string; at?: string }, signal?:
       const w = findWebPass(snap, input.pass);
       if (w) {
         const state = stateFromWeb(w);
+        const messages = [{ roads: w.roadId ? [w.roadId] : [], ...webMessage(w), effect: w.effect ?? "other" }];
         return {
           at: at.toISOString(),
-          passes: [{ id: `vegvesen-${w.id}`, name: w.name, road: w.roadId ?? w.road, state, summary: STATE_TEXT[state], messages: [{ roads: w.roadId ? [w.roadId] : [], ...webMessage(w), effect: w.effect ?? "other" }], page: w.url, ...(w.heavyVehicles ? { heavyVehicles: w.heavyVehicles } : {}), ...(w.forecast ? { forecast: w.forecast } : {}) }],
+          passes: [{ id: `vegvesen-${w.id}`, name: w.name, road: w.roadId ?? w.road, state, summary: STATE_TEXT[state], messages, ...causeFields({ state, messages }), page: w.url, ...(w.heavyVehicles ? { heavyVehicles: w.heavyVehicles } : {}), ...(w.forecast ? { forecast: w.forecast } : {}) }],
           ...meta(snap),
         };
       }
@@ -412,12 +414,13 @@ export async function passStatus(input: { pass?: string; at?: string }, signal?:
     // now, so a question about another time reads the traffic messages below instead.
     if (snap.web && !input.at) {
       const view = passViews(snap, at).find((v) => v.id === p.id);
-      if (view) return { at: at.toISOString(), passes: [view], plannedNote: PLANNED_NOTE, ...meta(snap) };
+      if (view) return { at: at.toISOString(), passes: [{ ...view, ...causeFields(view) }], plannedNote: PLANNED_NOTE, ...meta(snap) };
     }
     passes = [p];
   }
   const active = snap.messages.filter((m) => activeAt(m, at));
-  const result = passes.map((p) => curatedView(p, active, snap.messages, at));
+  // Why it is closed or in convoy, only when one pass is asked for; the full list stays as it was.
+  const result = passes.map((p) => curatedView(p, active, snap.messages, at)).map((v) => ({ ...v, ...(input.pass ? causeFields(v) : {}) }));
   // Show problems first when listing every pass.
   if (!input.pass) result.sort((a, b) => Number(a.state === "open") - Number(b.state === "open"));
   return { at: at.toISOString(), passes: result, plannedNote: PLANNED_NOTE, ...meta(snap) };

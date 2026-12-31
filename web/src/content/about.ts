@@ -32,7 +32,7 @@ export const about: Record<Lang, About> = {
           "Alle verktøyene ligger på én adresse: https://vegmcp.no/mcp. Den bruker MCP over Streamable HTTP og krever ingen innlogging. Assistenten kaller verktøyene og får svar som strukturerte data, alltid med kilde og tidspunkt for når dataene ble lest.",
         ],
         list: [
-          ["mountain_pass_status", "Status for de rundt 90 fjellovergangene Statens vegvesen viser: åpen, kolonnekjøring, stengt i perioder, stengt eller vinterstengt. For mange også Statens vegvesens varsel for de neste seks timene."],
+          ["mountain_pass_status", "Status for de rundt 90 fjellovergangene Statens vegvesen viser: åpen, kolonnekjøring, stengt i perioder, stengt eller vinterstengt. For mange også Statens vegvesens varsel for de neste seks timene. Spør du om én fjellovergang som er stengt eller har kolonnekjøring, får du også årsaken fra meldingen og det Statens vegvesen skriver om åpning."],
           ["trip_check", "Sjekker vegene på en planlagt tur for tidsrommet du kjører, med fjelloverganger og tunneler på ruten."],
           ["tunnel_status", "Status for tunnelene [vegvesen.no](https://www.vegvesen.no/trafikk/) viser, rundt 40, blant dem Oslofjordtunnelen."],
           ["road_messages", "Trafikkmeldinger etter vegnummer, type, tid eller område: stenginger, vegarbeid, ras og ulykker."],
@@ -117,7 +117,7 @@ export const about: Record<Lang, About> = {
           "Every tool lives at one address: https://vegmcp.no/mcp. It speaks MCP over Streamable HTTP and needs no sign-in. Your assistant calls the tools and gets structured data back, always with the source and the time the data was read.",
         ],
         list: [
-          ["mountain_pass_status", "Status for the roughly 90 mountain passes Statens vegvesen lists: open, convoy driving, closed at times, closed or closed for the winter. For many, also Statens vegvesen's forecast for the next six hours."],
+          ["mountain_pass_status", "Status for the roughly 90 mountain passes Statens vegvesen lists: open, convoy driving, closed at times, closed or closed for the winter. For many, also Statens vegvesen's forecast for the next six hours. Ask about one pass that is closed or in convoy, and you also get the reason from the message and what Statens vegvesen writes about opening."],
           ["trip_check", "Checks the roads on a planned trip for the hours you drive, with the passes and tunnels on the route."],
           ["tunnel_status", "Status for the tunnels [vegvesen.no](https://www.vegvesen.no/trafikk/) shows, about 40, Oslofjordtunnelen among them."],
           ["road_messages", "Traffic messages by road number, type, time or area: closures, roadworks, slides and accidents."],
@@ -202,7 +202,7 @@ export const about: Record<Lang, About> = {
           "Wszystkie narzędzia są pod jednym adresem: https://vegmcp.no/mcp. Działa przez MCP po Streamable HTTP i nie wymaga logowania. Asystent wywołuje narzędzia i dostaje uporządkowane dane, zawsze ze źródłem i czasem odczytu.",
         ],
         list: [
-          ["mountain_pass_status", "Stan około 90 przełęczy, które podaje Statens vegvesen: otwarta, jazda w kolumnie, okresowo zamknięta, zamknięta lub zamknięta na zimę. Dla wielu z nich także prognoza Statens vegvesen na następne sześć godzin."],
+          ["mountain_pass_status", "Stan około 90 przełęczy, które podaje Statens vegvesen: otwarta, jazda w kolumnie, okresowo zamknięta, zamknięta lub zamknięta na zimę. Dla wielu z nich także prognoza Statens vegvesen na następne sześć godzin. Gdy pytasz o jedną przełęcz, która jest zamknięta lub ma jazdę w konwoju, dostajesz też powód z komunikatu i to, co Statens vegvesen pisze o otwarciu."],
           ["trip_check", "Sprawdza drogi na planowanej trasie w godzinach jazdy, razem z przełęczami i tunelami po drodze."],
           ["tunnel_status", "Stan tuneli, które pokazuje [vegvesen.no](https://www.vegvesen.no/trafikk/), około 40, w tym Oslofjordtunnelen."],
           ["road_messages", "Komunikaty drogowe według numeru drogi, rodzaju, czasu lub obszaru: zamknięcia, roboty drogowe, osuwiska i wypadki."],
@@ -287,7 +287,7 @@ export const about: Record<Lang, About> = {
           "Visi įrankiai yra viename adresu: https://vegmcp.no/mcp. Jis veikia per MCP naudojant Streamable HTTP ir nereikalauja prisijungti. Asistentas iškviečia įrankius ir gauna struktūrizuotus duomenis, visada su šaltiniu ir laiku, kada duomenys buvo nuskaityti.",
         ],
         list: [
-          ["mountain_pass_status", "Maždaug 90 kalnų perėjų, kurias skelbia Statens vegvesen, būklė: atvira, važiavimas kolona, kartais uždaroma, uždaryta arba uždaryta žiemai. Daugeliui jų taip pat Statens vegvesen prognozė ateinančioms šešioms valandoms."],
+          ["mountain_pass_status", "Maždaug 90 kalnų perėjų, kurias skelbia Statens vegvesen, būklė: atvira, važiavimas kolona, kartais uždaroma, uždaryta arba uždaryta žiemai. Daugeliui jų taip pat Statens vegvesen prognozė ateinančioms šešioms valandoms. Paklausus apie vieną uždarytą perėją arba perėją, kurioje važiuojama kolona, pateikiama ir priežastis iš pranešimo bei tai, ką Statens vegvesen rašo apie atidarymą."],
           ["trip_check", "Patikrina planuojamos kelionės kelius tomis valandomis, kai važiuosite, kartu su perėjomis ir tuneliais maršrute."],
           ["tunnel_status", "Tunelių, kuriuos rodo [vegvesen.no](https://www.vegvesen.no/trafikk/), būklė: jų apie 40, tarp jų Oslofjordtunnelen."],
           ["road_messages", "Eismo pranešimai pagal kelio numerį, tipą, laiką ar vietovę: uždarymai, kelio darbai, nuošliaužos ir avarijos."],

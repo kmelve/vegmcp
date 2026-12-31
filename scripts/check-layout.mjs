@@ -29,6 +29,8 @@ const PAGES = [
   "/fjell/", "/en/pass/",
   "/fjell/kvalsund-bru-hammerfest", "/en/pass/kvalsund-bru-hammerfest",
   "/fjell/hemsedalsfjellet", "/en/pass/hemsedalsfjellet", "/en/pass/sognefjellet", "/fjell/haukelifjell", "/fjell/valdresflye",
+  // Open with several logged closures (components/WhyClosed.astro); haukelifjell is closed now, valdresflye in convoy.
+  "/fjell/hardangervidda", "/en/pass/hardangervidda", "/en/pass/haukelifjell", "/pl/przelecze/hardangervidda", "/lt/perejos/hardangervidda",
   // The worst-case rows: a pass with an unknown state and no place, and one whose last read is two days old.
   "/fjell/ose", "/pl/przelecze/ose", "/fjell/vintervollen-grense-jakobselv", "/en/pass/vintervollen-grense-jakobselv", "/lt/perejos/vintervollen-grense-jakobselv",
   // Route pages (layouts/Route.astro), Norwegian and English only.

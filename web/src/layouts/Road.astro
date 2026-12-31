@@ -32,6 +32,7 @@ import { mapsCopy } from "../content/maps";
 import { passChargers } from "../content/chargers";
 import { oddsFrom, openChance, riskOrFixture, timeShare, trackRecord, type TimeShare, type TrackRow } from "../lib/odds";
 import { oddsCopy } from "../content/odds";
+import WhyClosed from "../components/WhyClosed.astro";
 import PassHub from "../components/PassHub.astro";
 import { loadHub, riskShown } from "../lib/hub";
 import { hubCopy } from "../content/hub";
@@ -221,6 +222,7 @@ const jsonLd = item && {
             <p class="sub">{r.checked} {osloTime(item.seenAt, lang)}</p>
             {stale && !oldStatus && <p class="sub stale" role="status" set:html={linkify(r.stale(osloTime(item.seenAt, lang)))} />}
           </section>
+          {item && kind === "pass" && <WhyClosed lang={lang} item={item} state={nowState} events={events} />}
           {crossing ? (
             <section class="cross">
               <h2>{c.h}</h2>
