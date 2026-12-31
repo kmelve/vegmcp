@@ -1,0 +1,95 @@
+HTTP 200
+Kl. 02:23 er 7 av 13 fjelloverganger vi følger åpne. 2 av dem har et varsel fra Statens vegvesen. 3 har kolonnekjøring eller stenges i perioder. 2 er stengt eller vinterstengt. for 1 vet vi ikke status akkurat nå.
+
+Vis nærmest først
+Ikke sorter etter sted
+Der jeg er nå
+Oslo
+Bergen
+Trondheim
+Stavanger
+Kristiansand
+Lillehammer
+Ålesund
+Bodø
+Tromsø
+Alta
+
+Nærmest Bergen først, i luftlinje. Trykk ☆ for å holde en fjellovergang øverst. Stedet og stjernene lagres bare i denne nettleseren.
+
+★
+Kvalsund bru - HammerfestRv941 410 km
+Åpen, varsel
+☆
+VikafjelletRv1390 km
+Åpen
+☆
+HaukelifjellE134120 km
+Stengt
+☆
+HardangerviddaRv7130 km
+Åpen
+☆
+HemsedalsfjelletRv52180 km
+Periodevis stengt
+☆
+FilefjellE16180 km
+Åpen
+☆
+SognefjelletFv55190 km
+Vinterstengt
+☆
+ValdresflyeFv51220 km
+Kolonnekjøring
+☆
+DovrefjellE6310 km
+Åpen
+☆
+KvikneRv3360 km
+Kolonnekjøring
+☆
+Skibotndalen - Finskegrensa1 210 km
+Åpen, varsel
+☆
+Vintervollen - Grense JakobselvFv88601 550 km
+Åpen
+☆
+ØseE6
+Ukjent
+Er fjellovergangene åpne nå?
+
+Korte svar for de fjellovergangene flest spør om. Hvert svar er bygget på siste status fra Statens vegvesen da siden ble laget.
+
+Er Hardangervidda åpen nå?
+
+Ja, Rv7 Hardangervidda er åpen. Sjekket kl. 02:23. Mer om Hardangervidda
+
+Er Haukelifjell åpen nå?
+
+Nei, E134 Haukelifjell er stengt. Sjekket kl. 02:23. Mer om Haukelifjell
+
+Er Dovrefjell åpen nå?
+
+Ja, E6 Dovrefjell er åpen. Sjekket kl. 02:23. Mer om Dovrefjell
+
+Er Filefjell åpen nå?
+
+Ja, E16 Filefjell er åpen. Sjekket kl. 02:23. Mer om Filefjell
+
+Er Hemsedalsfjellet åpen nå?
+
+Delvis. Rv52 Hemsedalsfjellet stenges i perioder. Sjekket kl. 02:23. Mer om Hemsedalsfjellet
+
+Er Sognefjellet åpen nå?
+
+Nei, Fv55 Sognefjellet er vinterstengt. Sjekket kl. 02:23. Mer om Sognefjellet
+
+Er Valdresflye åpen nå?
+
+Ja, men bare med kolonnekjøring: på Fv51 Valdresflye kjører du i kolonne etter brøytebilen. Sjekket kl. 02:23. Mer om Valdresflye
+
+Skal du over fjellet for første gang om vinteren? Les guiden til vinterkjøring.
+
+Status og risiko: Statens vegvesen (DATEX II), NLOD. Ladere: NOBIL fra Enova, CC BY 4.0. Sjekk vegvesen.no/trafikk eller ring 175 før du kjører.
+
+Til forsiden

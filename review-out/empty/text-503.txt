@@ -1,0 +1,4 @@
+HTTP 503
+Forsiden og assistenten din viser fortsatt status fra Statens vegvesen.
+
+Til forsiden

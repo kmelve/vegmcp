@@ -1,0 +1,195 @@
+HTTP 200
+Del av ruta Oslo–Bergen
+
+Nå
+Siden 30.12.2026, 23:17
+Åpen
+Siste melding fra Statens vegvesen
+
+Først logget av oss 31.12.2026, 01:17
+
+Testdata for layoutsjekken. En lang melding som må brytes over flere linjer på en smal skjerm uten å skyve siden til siden.
+
+Sist sjekket 30.12.2026, 23:17
+
+Vi har ikke fått nye data fra Statens vegvesen siden 30.12.2026, 23:17, så dette er den siste statusen vi så. Sjekk vegvesen.no/trafikk eller ring 175 for det nyeste.
+
+Når kan du kjøre over?
+
+De beste tidene å være på toppen de neste 48 timene, med 45 minutter over fjellet. Vi rangerer etter det verste været på strekningen fra MET-varselet langs veien, og Statens vegvesens egen risiko for stenging. Tidene er norsk tid.
+
+tor. 31. des. 04:00–07:00
+Bra
+
+I dagslys, vind 5 m/s (kast 8), ingen snø, −9 °C.
+
+Vis i bildet
+
+fre. 1. jan. 04:00–06:00
+Bra
+
+I dagslys, vind 5 m/s (kast 8), ingen snø, −9 °C. Mer enn et døgn fram, så mindre sikkert.
+
+Vis i bildet
+
+fre. 1. jan. 02:00–03:00
+Tvilsomt
+
+I skumringen, vind 11 m/s (kast 18), snø 0,8 mm/t, −9 °C. Pass på: sterk vind, kraftige vindkast, snø, snøfokk, risiko for stenging eller kolonne, stengt i perioder nå. Mer enn et døgn fram, så mindre sikkert.
+
+Vis i bildet
+Unngå
+tor. 31. des. 16:00 – fre. 1. jan. 02:00: sterk vind, kraftige vindkast, snø, snøfokk, mørkt, risiko for stenging eller kolonne, kolonnekjøring nå.
+Time for time
+tor. 31. des.
+03
+06
+09
+12
+15
+18
+21
+fre. 1. jan.
+00
+03
+06
+09
+12
+15
+18
+21
+lør. 2. jan.
+00
+
+Bra
+Tvilsomt
+Dårlig
+
+Uka som kommer
+
+Været i fjellet skifter fort, så dagene lenger fram er bare en pekepinn.
+
+tor. 31. des.
+Bra en stund
+Vind opptil 7 m/s i dagslys, 2 mm snø i døgnet, −14 til −3 °C. Ganske sikkert.
+fre. 1. jan.
+Dårlig
+Vind opptil 19 m/s i dagslys, 31 mm snø i døgnet, −14 til −3 °C. Mindre sikkert.
+lør. 2. jan.
+Tvilsomt
+Vind opptil 7 m/s i dagslys, 2 mm snø i døgnet, −14 til −3 °C. Grov pekepinn.
+søn. 3. jan.
+Bra en stund
+Vind opptil 7 m/s i dagslys, 2 mm snø i døgnet, −14 til −3 °C. Grov pekepinn.
+man. 4. jan.
+Tvilsomt
+Vind opptil 7 m/s i dagslys, 2 mm snø i døgnet, −14 til −3 °C. Grov pekepinn.
+tir. 5. jan.
+Tvilsomt
+Vind opptil 7 m/s i dagslys, 2 mm snø i døgnet, −14 til −3 °C. Grov pekepinn.
+ons. 6. jan.
+Bra en stund
+Vind opptil 7 m/s i dagslys, 2 mm snø i døgnet, −14 til −3 °C. Grov pekepinn.
+
+Dette rangerer tider. Det sier ikke at det er trygt å kjøre. Sjekk vegvesen.no/trafikk eller ring 175 før du drar, og ha med vinterutstyr.
+
+Stigning og svinger
+
+Målt på vegens egen linje med høyder i NVDB, mellom endene av Statens vegvesens strekning for fjellovergangen.
+
+Vest
+Øst
+302 moh.
+10,7 km
+372 moh.
+Høyden er strukket for å synes. Den oransje biten er den bratteste halvkilometeren fra hver side.
+Høyeste punkt
+759 moh.
+Laveste punkt
+302 moh.
+Fra vest: 457 m opp på 4,8 km, i snitt 9,5 %, brattest 10,7 % over 500 m, 2,9 km inn.
+Fra øst: 387 m opp på 5,9 km, i snitt 6,5 %, brattest 9,7 % over 500 m, 2,3 km inn.
+↑ N
+
+Vegen er 10,7 km. I rett linje er det 9,1 km mellom endene, så vegen er 1,18 ganger så lang.
+
+Rett linje: 9,1 km
+Vegen: 10,7 km
+
+3 hårnålssvinger, og alt i alt snur vegen 2 hele runder.
+
+Slakere for samme tur: Hemsedalsfjellet (Rv52), brattest 6,5 % over 500 m, 0 hårnålssvinger.
+
+Kilde: vegnettet i NVDB, Statens vegvesens vegdatabase (NLOD). Se vegen i Vegkart. Stigningen er snitt over 500 m, så korte bakker kan være brattere. En hårnålssving er en sving på 150 grader eller mer innenfor 160 m.
+
+Sjansen for at den er åpen når du kommer
+
+Grove tall: loggen vår begynte 11. desember 2026. De sier hva som har skjedd, ikke hva som kommer til å skje.
+
+De neste 6 timene
+
+Statens vegvesen anslår 35 % sjanse for stenging og 60 % for kolonnekjøring. Det gir 65 % sjanse for at den ikke stenger.
+
+Når Statens vegvesen har gitt 30–59 % sjanse for stenging, har en fjellovergang stengt innen 6 timer i 26 % av 120 timer vi har logget, talt for alle fjellovergangene vi følger.
+
+Lenger frem
+
+Siden 17. desember (14 dager) har Filefjell vært åpen 81 % av tiden, hatt kolonnekjøring 14 % og vært stengt 5 %.
+
+Kilde: Statens vegvesen (DATEX II), NLOD, og vegmcp sin egen logg av statusen. Sjekk vegvesen.no/trafikk eller ring 175 før du kjører.
+
+Hurtigladere nær fjellet
+
+Offentlige ladestasjoner med minst 50 kW innen 40 km fra hver ende av fjellovergangen, nærmest først. Avstanden er i luftlinje, ikke langs vegen.
+
+Testladestasjon ved fjellstua med et veldig langt navn for layoutsjekken
+Testkommune, opptil 300 kW, 8 hurtigpunkter, 6,4 km unna, døgnåpen
+Testlader sentrum
+Lang-Testkommunenavnforlayoutsjekken, opptil 50 kW, 2 hurtigpunkter, 31,2 km unna
+
+Trykk på en lader for å se den i Google Maps. Kilde: NOBIL fra Enova, CC BY 4.0. Sjekk at laderen virker før du regner med den.
+
+Tunge kjøretøy
+
+Status for tunge kjøretøy: Kolonnekjøring
+
+Største totalvekt
+50 t
+Lengste vogntog
+19,5 m
+Laveste høyde
+4,2 m
+Svandalsflona vegoverbygg
+
+Vinterklasse BkT8 - 40 tonn fra 2026-11-01 til 2027-04-30.
+
+Kjøretøy over 3500 kg skal ha med kjettinger når det kan ventes snø eller is, og alltid i perioden med krav om 5 mm mønsterdybde. Statens vegvesen: Snow chains on heavy vehicles
+
+Vegdata fra NVDB, Statens vegvesens vegdatabase. Veglistene er forskriften og gjelder alltid foran.
+
+Alle reglene for tunge kjøretøy, også på polsk og litauisk
+
+Spør assistenten din
+
+Legg til vegmcp i ChatGPT eller Claude, og spør for eksempel:
+
+Når bør jeg kjøre over Filefjell i morgen for å unngå vind og snø?
+Kopier
+Er det åpent over Filefjell nå, og kan det bli kolonnekjøring eller stenging de neste timene?
+Kopier
+
+Legg til vegmcp i ChatGPT eller Claude
+
+Historikk
+
+Hver endring vi har sett. Tidene er når vi så endringen, opptil 15 minutter etter at den skjedde.
+
+31.12.2026, 01:17
+Åpen → Åpen
+Testdata for layoutsjekken. En lang melding som må brytes over flere linjer på en smal skjerm uten å skyve siden til siden.
+30.12.2026, 23:17
+Første registrering: Åpen
+
+Alle fjelloverganger
+
+Til forsiden

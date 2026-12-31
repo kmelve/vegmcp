@@ -1,0 +1,72 @@
+HTTP 200
+Šis puslapis išverstas iš norvegų kalbos naudojant DI. Vadovaukitės savo nuovoka, o jei kas nors atrodo neaišku, pasitikrinkite originalą norvegų kalba. Jei versijos skiriasi, galioja norvegiška versija.
+
+Kas valdo paslaugą
+
+vegmcp valdo Knut Melvær kaip privatų, atvirą projektą. Apie privatumą galite paklausti GitHub pranešimuose. vegmcp nėra susijęs su Statens vegvesen, Norvegijos viešųjų kelių administracija.
+
+Kai asistentas naudoja įrankius
+
+Jūsų asistentas (pavyzdžiui, Claude ar ChatGPT) atsiunčia mums įrankio iškvietimą su tuo, ką nori sužinoti: kelio numeriu, kalnų perėjos pavadinimu, laiku ar vietove. Tai naudojame atsakymui ir dalį suskaičiuojame, kaip rašoma toliau skyriuje „Ką skaičiuojame“. Jūsų pokalbio nematome. Juo pagal savo sąlygas rūpinasi jūsų asistento įmonė.
+
+Atsakymas laikomas serverio atmintyje iki 60 sekundžių, kad vienodi klausimai galėtų juo pasinaudoti. Jis niekur neįrašomas. Įrankiai pass_changes ir crossing_window duoda asistentui žymeklį, kurį saugo asistentas. Mes jo nesaugome.
+
+Įrankiui crossing_window serveris parsisiunčia Norvegijos meteorologijos instituto prognozę iš api.met.no keliems taškams palei perėją. Institutas gauna tuos taškus ir serverio adresą, nieko apie jus ar jūsų klausimą.
+
+Įrankiams heavy_vehicles ir pass_profile bei sunkiųjų transporto priemonių ir kilimo skyriams perėjų puslapiuose serveris klausia NVDB, Statens vegvesen kelių duomenų bazės, apie kelio numerį ir vietovę aplink perėją. NVDB gauna tai ir serverio adresą, nieko apie jus.
+
+Greitiesiems įkrovikliams perėjų ir maršrutų puslapiuose serveris klausia NOBIL, Enova įkrovimo stočių registro, apie stotis 40 km spinduliu nuo kiekvienos perėjos vidurio. NOBIL gauna tą tašką ir serverio adresą, nieko apie jus. Atsakymas laikomas atmintyje iki šešių valandų.
+
+Ką skaičiuojame
+
+Kad žinotume, kam naudojamas vegmcp, kasdien skaičiuojame asistentų iškvietimus: kuris įrankis, kurios kalnų perėjos, kelio ar tunelio jis lietė ir kuri programėlė klausia, pagal pavadinimą ir versiją, kuriuos ji nurodo prisijungdama (pavyzdžiui, „claude-ai“). Jei asistentas užpildė neprivalomą lauką intent, skaičiuojame ir kurį iš nustatytų atsakymų jis pasirinko, pavyzdžiui, kelionės planavimą, važinėjimą į darbą ar kelionę į sodybą. Šis laukas atsakymo nekeičia. Taip pat skaičiuojame, kiek kiekvienos rūšies užklausų siunčia programėlė, pavyzdžiui, įrankių sąrašo, įrankio iškvietimo ar įvykių gavimo. Įvykių atveju skaičiuojame, kurio įvykio užklausa ir maždaug kiek kalnų perėjų ar tunelių ji apima, bet ne kurių.
+
+Kad apytiksliai suskaičiuotume, kiek klausia kasdien, iš IP adreso ir User-Agent kartu su atsitiktine reikšme, kuri keičiasi kasdien, sukuriame kodą. Atsitiktinė reikšmė ištrinama po dviejų parų, ir tada kodo nebegalima su niekuo susieti. Paties IP adreso ir User-Agent nesaugome. Daug asistentų klausia iš tų pačių serverių, todėl skaičius rodo, kiek, o ne kas.
+
+Kai programėlė prisijungia, suteikiame jai atsitiktinį pokalbio identifikatorių (Mcp-Session-Id), kurį ji siunčia su likusiu pokalbiu. Paties identifikatoriaus nesaugome, tik iš jo sukurtą kodą su ta pačia kasdien besikeičiančia atsitiktine reikšme. Kiekvienam pokalbiui skaičiuojame, kokios rūšies užklausos ir kurie įrankiai atėjo, kokia tvarka ir kiek sekundžių nuo pokalbio pradžios, suapvalinus žemyn iki 10 sekundžių. Tai rodo, kiek pokalbių turi kiekviena programėlė ir ką juose daro, o ne kas klausia. Paros laiko nesaugome.
+
+Nesaugome laiko, apie kurį klausiate, vietų ar taškų, kelionės pradžios ir pabaigos, žymeklių, laisvo teksto, atsakymų ar nieko iš pokalbio. Iškvietimai iš vegmcp.no puslapių skaičiuojami atskirai, be kodo. Galime dalytis bendrais skaičiais, pavyzdžiui, apie kurias kalnų perėjas klausiama dažniausiai, bet ne skaičiais apie pavienius lankytojus.
+
+Klaidos ir greitis Sentry
+
+MCP adresas naudoja Sentry, kad paslauga veiktų. Sentry gauna, kuris įrankis buvo iškviestas, kiek laiko užtruko, ar nepavyko, klaidos pranešimą bei klausiančios programėlės pavadinimą ir versiją (pirmuosius 100 jos User-Agent simbolių). Sentry negauna to, ko klausė asistentas, ką atsakė serveris, IP adresų, slapukų ar ko nors kito iš užklausos.
+
+Jei įrankis sugenda mūsų pusėje, asistentas gali mums pranešti įrankiu report_problem. Tada asistento parašytas tekstas patenka į Sentry, todėl jame yra tai, ką asistentas nusprendžia parašyti.
+
+Sentry saugo duomenis ES (Vokietijoje). Klaidos saugomos 30 dienų. Kiti duomenys ištrinami po laikotarpių, nurodytų Sentry apžvalgoje.
+
+Pranešimai per webhook
+
+Programėlė, kuri užsiprenumeruoja pranešimus per webhook (žr. MCP Events), pateikia mums adresą, kuriuo siųsti, pasirašymo raktą ir kurias kalnų perėjas ar tunelius nori stebėti. Tai saugome, kol galioja prenumerata. Duomenys ištrinami, kai programėlė baigia prenumeratą, kai adresas praneša, kad nebeegzistuoja, arba kai prenumerata nustoja galioti, ne vėliau kaip po septynių dienų be atnaujinimo.
+
+Prieš siųsdami nauju adresu, patikriname, ar jis atsako. Vieną dieną atsimename, kad atsakė, kad nereikėtų tikrinti dar kartą. Tada tai ištrinama.
+
+Žemėlapis pokalbyje
+
+Kai asistentas rodo žemėlapį, jūsų programėlė žemėlapio plyteles įkelia tiesiai iš Kartverket, Norvegijos kartografijos tarnybos. Kartverket mato jūsų IP adresą, kaip ir bet kuri svetainė. Mes nesužinome, ką žiūrite žemėlapyje.
+
+Svetainė vegmcp.no
+
+Svetainė naudoja Vercel Web Analytics, kuri skaičiuoja puslapių peržiūras be slapukų. Ji gauna puslapio adresą, iš kur atėjote, jūsų šalį ir miestą bei naršyklę, operacinę sistemą ir įrenginio tipą. Esate atpažįstami ne ilgiau kaip 24 valandas pagal kodą, sudarytą iš užklausos, o ne pagal slapukus.
+
+Šriftai įkeliami iš Google Fonts, todėl Google mato jūsų IP adresą, kai puslapis įkeliamas. Kiekvienos kalnų perėjos ir tunelio puslapis parsisiunčia Norvegijos meteorologijos instituto orų prognozę tai vietai, o kiti puslapiai Oslui, ne jums. Perėjų puslapiai taip pat rodo, kada važiuoti, pagal tą pačią prognozę palei kelią.
+
+Jei pasirenkate vietą rūšiavimui arba pažymite kalnų perėjas ir tunelius žvaigždute, pasirinkimas išsaugomas jūsų naršyklėje (localStorage), o ne pas mus. Jei pasirenkate „Ten, kur esu dabar“, naršyklė pirmiausia jūsų paklausia. Vieta suapvalinama iki maždaug dešimties kilometrų ir lieka jūsų įrenginyje, o atstumai apskaičiuojami ten. Pradžios puslapiui rūšiuoti naršyklė parsisiunčia perėjų ir tunelių vietų sąrašą, vienodą visiems, be nieko apie jus. Pasirinkimai dingsta, kai pasirenkate „Nerūšiuoti pagal vietą“, pašalinate žvaigždutes arba išvalote vegmcp.no svetainės duomenis.
+
+Talpinimas
+
+Paslauga veikia Vercel. Vercel žurnaluose matyti kiekvienos užklausos adresas, laikas, būsenos kodas ir User-Agent, o mes juos galime matyti vieną valandą. Vercel jais rūpinasi pagal savo privatumo politiką. Kelių būklės istorija saugoma Neon ES, kartu su skyriaus „Ką skaičiuojame“ skaičiais.
+
+Neparduodame duomenų, nerodome reklamų ir niekam, išskyrus šiame puslapyje nurodytas paslaugas, neperduodame to, ką gauname.
+
+Iš kur gaunami kelių duomenys
+
+Eismo pranešimai, kalnų perėjų ir tunelių būklė bei kelių duomenys iš NVDB gaunami iš Statens vegvesen pagal Norvegijos atvirųjų valdžios duomenų licenciją (NLOD). Orai svetainėje gaunami iš Norvegijos meteorologijos instituto, o žemėlapis iš Kartverket, abu pagal CC BY 4.0. Nė viename jų nėra informacijos apie jus.
+
+Jūsų teisės
+
+Nesaugome nieko, kas susieta su jumis kaip asmeniu, išskyrus webhook adresą, jei jūsų programėlė jį nustatė. Norėdami paklausti, ką saugome, arba paprašyti ką nors ištrinti, rašykite GitHub pranešimuose. Taip pat galite pateikti skundą Datatilsynet, Norvegijos duomenų apsaugos institucijai.
+
+Jei pakeisime tai, ką renkame, atnaujinsime šį puslapį ir datą viršuje.
+
+Grįžti į pradžios puslapį

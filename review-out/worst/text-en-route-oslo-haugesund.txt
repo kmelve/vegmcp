@@ -1,0 +1,80 @@
+HTTP 200
+This page is translated from Norwegian with AI. Use your own judgement, and check the Norwegian original if something seems unclear.
+
+Today
+
+Open now: Rv7 Hardangervidda. E134 Haukelifjell (closed) has problems.
+
+Last checked at 02:16.
+
+E134
+Haukelifjell
+
+Through Kongsberg, Haukeli and Røldal
+
+Closed
+
+Best time on top: Thu 31 Dec 04:00–07:00 Good
+
+Highest point 759 m above sea level.
+
+Since 17 December: 0 closures and 3 periods of convoy driving.
+
+All about Haukelifjell
+
+Rv7
+Hardangervidda
+
+Through Geilo and over Hardangervidda, down Hardanger and the Sørfjord to Odda, joining the E134 west of Røldal
+
+Open
+
+Best time on top: Thu 31 Dec 04:00–07:00 Good
+
+Highest point 759 m above sea level.
+
+Since 17 December: 2 closures and 0 periods of convoy driving, longest closure 3.5 hours.
+
+All about Hardangervidda
+
+The count starts when our log began, on 11 December 2026. Gaps in the log can make a closure look longer.
+
+This page doesn't say it's safe to drive. Closures can come at short notice. Check vegvesen.no/trafikk or call 175 before you leave, and bring winter gear.
+
+Fast chargers near the pass
+
+Public charging stations with at least 50 kW within 40 km of either end of each pass, or of its middle where we don't know where it starts and ends, nearest first. Distances are in a straight line, not along the road. On a road with no pass, we look around the tunnels.
+
+E134
+Haukelifjell
+Testladestasjon ved fjellstua med et veldig langt navn for layoutsjekken
+Testkommune, up to 300 kW, 8 fast points, 6.4 km away, open 24 hours
+Testlader sentrum
+Lang-Testkommunenavnforlayoutsjekken, up to 50 kW, 2 fast points, 31.2 km away
+Rv7
+Hardangervidda
+Testladestasjon ved fjellstua med et veldig langt navn for layoutsjekken
+Testkommune, up to 300 kW, 8 fast points, 6.4 km away, open 24 hours
+Testlader sentrum
+Lang-Testkommunenavnforlayoutsjekken, up to 50 kW, 2 fast points, 31.2 km away
+
+Tap a charger to see it in Google Maps. Source: NOBIL by Enova, CC BY 4.0. Check that a charger works before you count on it.
+
+How to choose a road
+
+The E134 over Haukelifjell is the shortest road from Oslo to Haugesund and Karmøy. West of Røldal it also crosses the Seljestad–Håra stretch, which Statens vegvesen reports as a pass of its own.
+
+When Haukelifjell is closed, the Rv7 over Hardangervidda and on through Odda is the usual way round. It is longer, so plan for more time and more charging stops.
+
+Ask your assistant
+
+With vegmcp in ChatGPT or Claude you get the answer in the chat, from the same data as this page.
+
+Which road over the mountains is best from Oslo to Haugesund tomorrow morning?
+Copy
+I'm driving an EV from Oslo this afternoon. Which mountain pass should I take, and where do I charge before it?
+Copy
+
+Add vegmcp to ChatGPT or Claude
+
+To the front page

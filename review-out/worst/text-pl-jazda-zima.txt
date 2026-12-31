@@ -1,0 +1,193 @@
+HTTP 200
+Ta strona została przetłumaczona z norweskiego przy pomocy AI. Kieruj się własnym osądem, a jeśli coś wydaje się niejasne, sprawdź norweski oryginał.
+
+Przepisy są na stronach, do których prowadzimy, i to one obowiązują ponad tym, co tu napisano. Statens vegvesen nie czytał tej strony.
+
+Sprawdź przełęcz przed wyjazdem
+Opony
+Łańcuchy
+Jazda w konwoju
+Ta zima na przełęczach
+Auto elektryczne na mrozie
+Od ładowarki do ładowarki przez góry
+Wynajęte auto zimą
+Opłaty drogowe i promy
+Jak jeździć po śniegu i lodzie
+Światło dzienne dziś
+Sprawdź przełęcz przed wyjazdem
+
+Przełęcze mogą zostać zamknięte lub przejść na jazdę w konwoju bez wcześniejszego ostrzeżenia, gdy wieje i pada śnieg, a niektóre są zamknięte przez całą zimę. Sprawdź stan tuż przed jazdą, a przy długiej trasie także po drodze.
+
+Nasze strony pokazują stan teraz, ocenę ryzyka zamknięcia Statens vegvesen na najbliższe godziny i to, jak było od początku naszego zapisu. Oficjalne źródło to vegvesen.no/trafikk, a informacja drogowa odpowiada pod numerem 175 w Norwegii lub +47 22 175 175 z zagranicy.
+
+Źródło: Statens vegvesen: centra ruchu (175), Statens vegvesen: aplikacja drogowa
+
+Opony
+
+Zimą opony muszą mieć co najmniej 3 mm bieżnika. Opon letnich nie wolno używać na zimowej drodze.
+
+3 mm bieżnika od 1 listopada do pierwszej niedzieli po Poniedziałku Wielkanocnym. W Nordland, Troms i Finnmark od 16 października do 30 kwietnia.
+Opony z kolcami są dozwolone w tych samych okresach, i to na wszystkich kołach.
+Zimowych opon bez kolców można używać przez cały rok.
+Jeśli wynajmujesz auto, poproś wypożyczalnię o potwierdzenie, że ma opony zimowe.
+
+Źródło: Statens vegvesen: wymagania dla opon (po angielsku)
+
+Łańcuchy
+
+Przepis mówi, że auto musi mieć opony zimowe, łańcuchy lub coś podobnego, gdy warunki tego wymagają, by mieć dość przyczepności. Jeśli jedziesz przez góry, weź łańcuchy pasujące do opon i spróbuj je założyć, zanim będą potrzebne.
+
+Ciężarówki i autobusy powyżej 3500 kg mają własne przepisy o łańcuchach i oponach. Zobacz stronę dla pojazdów ciężkich.
+
+Źródło: Statens vegvesen: wymagania dla opon (po angielsku)
+
+Jazda w konwoju
+
+W konwoju (kolonnekjøring) przejeżdżasz za pługiem lub pojazdem prowadzącym, o stałych porach. W ruchliwe dni czekanie bywa długie, więc sprawdź, czy jest inna droga.
+
+Ruszaj z pełną baterią lub pełnym bakiem: na trasach konwoju nie ma ładowarek ani stacji paliw.
+Miej pod ręką latarkę, linkę holowniczą i łopatę, weź jedzenie, ciepły napój, ciepłe ubrania i zimowe buty.
+Włącz światła awaryjne, a jeśli masz, także przeciwmgielne. Nie trać z oczu auta przed sobą i jedź równym tempem.
+Nie opuszczaj konwoju i nie zawracaj. Gdy konwój stanie, zostań w aucie.
+Ekipa może nie wpuścić aut z nieodpowiednimi oponami lub usterkami oraz osób bez dość ciepłych ubrań.
+
+Źródło: Statens vegvesen: jak jechać w konwoju (po angielsku)
+
+Ta zima na przełęczach
+
+Od początku naszego zapisu 11 grudnia 2026 przełęcze były zamykane 24 razy. Oto te, które najczęściej były zamknięte lub miały przejazd w konwoju, i jak długo to zwykle trwało.
+
+Testfjellet med et veldig langt navn for layoutsjekken
+Zamknięta: 12 (zwykle trwało 2,5 godz.)
+Konwój: 30 (zwykle trwało 4 godz.)
+Dovrefjell
+Zamknięta: 3 (zwykle trwało 1 godz.)
+Konwój: 9 (zwykle trwało 2,5 godz.)
+Saltfjellet
+Zamknięta: 0
+Konwój: 4 (zwykle trwało 11 godz.)
+
+Najwięcej zamknięć zaczęło się w nocy, między północą a 6:00. Czas trwania to mediana zamknięć i konwojów, które się skończyły. Nasz zapis jest młody, więc liczby są przybliżone. Każda przełęcz ma więcej na swojej stronie.
+
+Te przełęcze co najmniej trzy razy zamknięto wieczorem i otwarto następnego ranka, więc licz się z tym, że w nocy mogą być zamknięte: Valdresflye i Gardli - Bygdin. Tych nocnych zamknięć nie liczymy powyżej.
+
+Źródło: nasz zapis statusu Statens vegvesen (NLOD)
+
+Auto elektryczne na mrozie
+
+Mróz skraca zasięg. W zimowym teście norweskiego automobilklubu NAF w 2026 roku, w temperaturach od minus 7 do minus 32 °C, auta przejechały średnio o 38% mniej niż według WLTP, a najgorsze straciło 46%. W wielu autach rodzinnych licz na prawie o połowę mniejszy zasięg, gdy jest zimno.
+
+Ładuj przed podjazdem na przełęcz, nie na górze, i pozwól baterii się nagrzać przed szybkim ładowaniem. Nasze strony przełęczy i tras pokazują szybkie ładowarki przy obu końcach.
+
+Źródło: NAF: Elprix zima 2026, test zasięgu (po norwesku), NAF: Elprix zima 2026, test ładowania (po norwesku)
+
+Od ładowarki do ładowarki przez góry
+
+W aucie elektrycznym liczy się nie długość przełęczy, lecz odległość od ostatniej szybkiej ładowarki przed nią do pierwszej za nią. Oto ta odległość na najczęściej uczęszczanych przełęczach i zasięg katalogowy, którego auto potrzebuje, by ją pokonać na mrozie.
+
+Testfjellet med et veldig langt navn for layoutsjekken
+Od ładowarki do ładowarki: 125 km
+Zasięg WLTP do planowania: co najmniej 260 km
+
+Odległość to droga przez przełęcz plus linia prosta do najbliższej szybkiej ładowarki o mocy co najmniej 50 kW na każdym końcu, więc prawdziwa trasa jest nieco dłuższa. Zasięg liczymy według średniej NAF, czyli 38 procent mniej zimą, z jedną piątą baterii na miejscu, bo ładowarka może być zajęta lub nieczynna. Podjazd na przełęcz zużywa dodatkowo więcej energii.
+
+Źródło: NAF: Elprix vinter 2026, NOBIL (CC BY 4.0), NVDB (NLOD)
+
+Wynajęte auto zimą
+
+Wynajmowane auta w Norwegii mają zimą opony zimowe, bo wymaga tego prawo. Większość wypożyczalni ma też łańcuchy, ale nie zawsze są w aucie. Zapytaj przy odbiorze auta, a nie u podnóża przełęczy.
+
+Poproś o łańcuchy pasujące do opon, jeśli jedziesz przez góry, i niech ktoś pokaże ci, jak je założyć.
+Sprawdź, czy płyn do spryskiwaczy jest zimowy i czy w aucie są skrobaczka i szczotka do śniegu.
+Każde wynajęte auto ma kamizelkę odblaskową. Zakładaj ją zawsze, gdy wysiadasz przy drodze.
+Przed tankowaniem sprawdź, czy auto jeździ na benzynie, czy na dieslu.
+Zapytaj wypożyczalnię, jak płaci się za drogi płatne i promy tym autem.
+
+Źródło: Visit Norway: jazda zimą, Enterprise: opony zimowe w wynajmowanych autach
+
+Opłaty drogowe i promy
+
+W Norwegii każdy pojazd płaci za drogi płatne. Z autem z zagranicy możesz mieć identyfikator AutoPASS z rabatem 20 procent, ale zamów go z dużym wyprzedzeniem, bo auta osobowe nie dostaną go na granicy. Możesz też zarejestrować auto w Epass24 i jeździć bez identyfikatora, bez rabatu.
+
+Jeśli nie zrobisz żadnej z tych rzeczy, rachunek i tak przyjdzie, a do tego może dojść opłata za ustalenie właściciela w kraju auta: na przykład 47,40 zł za polskie auto, według stawek od 1 maja 2025.
+
+Wiele promów odczytuje tablicę rejestracyjną, gdy wjeżdżasz na pokład. Z FerryPay dodajesz kartę bankową i płacisz pełną cenę bez faktury. Umowę trzeba zarejestrować co najmniej dwa dni przed rejsem, a dodać można też auta, które nie są twoje. Bez umowy przychodzi faktura z opłatą.
+
+Źródło: AutoPASS: pojazdy zagraniczne, AutoPASS dla promów: FerryPay
+
+Jak jeździć po śniegu i lodzie
+
+Większość tego, co czyni jazdę zimą bezpieczniejszą, sprowadza się do czasu i płynnych ruchów.
+
+Jedź cały czas na światłach, także w dzień. W gęstym śniegu włącz światła, nie same światła awaryjne.
+Przed jazdą usuń śnieg i lód z szyb, świateł i dachu. Jazda z dużą ilością śniegu na dachu jest niezgodna z prawem.
+Trzymaj większy odstęp i unikaj gwałtownych ruchów kierownicą, gazem i hamulcem. Wypróbuj hamulce na prostym odcinku bez nikogo za tobą, żeby poczuć, jak jest ślisko.
+Pod górę trzymaj równą prędkość, w dół używaj niskiego biegu.
+Jeśli jedziesz wolno, przepuść miejscowych, gdy jest bezpiecznie.
+Nigdy nie objeżdżaj szlabanu ani czerwonego światła, które zamyka drogę.
+Na wyjazdy w góry weź ciepłe ubrania, koce, jedzenie i picie na wypadek, gdyby auto stanęło.
+Zwolnij tam, gdzie znaki ostrzegają przed łosiami i jeleniami. Gdy przejdzie jedno zwierzę, często idą kolejne.
+
+Źródło: Visit Norway: jazda zimą
+
+Światło dzienne dziś
+
+Ciemno robi się wcześnie, a drogi przez góry rzadko są oświetlone. Tak wygląda światło dzienne 31 grudnia, według czasu norweskiego, z południa na północ.
+
+Haukelifjell
+Wschód słońca: 09:33 · Zachód słońca: 15:37
+Na tyle jasno, by widzieć drogę: 7 godz. 57 min
+Dovrefjell
+Wschód słońca: 09:49 · Zachód słońca: 15:02
+Na tyle jasno, by widzieć drogę: 7 godz. 24 min
+Saltfjellet
+Wschód słońca: 10:44 · Zachód słońca: 13:20
+Na tyle jasno, by widzieć drogę: 6 godz. 7 min
+Kvænangsfjellet
+Przy Kvænangsfjellet słońce dziś nie wschodzi, ale w środku dnia jest kilka godzin zmierzchu.
+Na tyle jasno, by widzieć drogę: 4 godz. 26 min
+
+Jeśli możesz, przejeżdżaj przez góry w jasnych godzinach. Na tyle jasno oznacza, że słońce jest mniej niż 6 stopni pod horyzontem. Czasy są obliczone z położenia słońca i mogą się różnić o kilka minut.
+
+Słowa, które zobaczysz na stronach przełęczy
+
+Komunikaty Statens vegvesen są po norwesku, tak jak je napisano, a ich warunki zabraniają tłumaczenia. Oto najczęstsze słowa.
+
+Åpen
+otwarta
+Stengt
+zamknięta
+Vinterstengt
+zamknięta na zimę
+Kolonnekjøring
+jazda w konwoju za pługiem
+Stengt i perioder
+zamykana i otwierana kilka razy
+Nattestengt
+zamknięta nocą
+Kjetting
+łańcuchy
+Glatt
+ślisko
+Snø
+śnieg
+Vegarbeid
+roboty drogowe
+Planuj z naszymi stronami
+Czy przełęcze są teraz otwarte?
+Oslo–Bergen przez góry (po angielsku)
+Oslo–Trondheim przez góry (po angielsku)
+Bergen–Sogndal (po angielsku)
+Pojazdy ciężkie zimą
+Zapytaj swojego asystenta
+
+Z vegmcp w ChatGPT lub Claude dostajesz odpowiedź w rozmowie, z tych samych danych co na tych stronach.
+
+Czy Haukelifjell jest teraz otwarta i kiedy najlepiej przejechać jutro?
+Kopiuj
+Jutro jadę wynajętym autem elektrycznym z Oslo do Bergen. Którą przełęcz wybrać i gdzie naładować auto przed nią?
+Kopiuj
+
+Dodaj vegmcp do ChatGPT lub Claude
+
+Na stronę główną

@@ -1,0 +1,48 @@
+HTTP 404
+Finn fjelloverganger nær deg
+
+Trykk på knappen, så sorterer vi overgangene etter avstand fra der du er.
+
+Bruk posisjonen min
+
+Nettleseren spør først. Posisjonen rundes av og blir bare i denne nettleseren. Uten posisjon viser vi et utvalg.
+
+Vis nærmest først
+Ikke sorter etter sted
+Der jeg er nå
+Oslo
+Bergen
+Trondheim
+Stavanger
+Kristiansand
+Lillehammer
+Ålesund
+Bodø
+Tromsø
+Alta
+
+Nærmest Bergen først, i luftlinje. Trykk ☆ for å holde en fjellovergang øverst. Stedet og stjernene lagres bare i denne nettleseren.
+
+★
+Kvalsund bru - HammerfestRv941 410 km
+Åpen, varsel
+☆
+VikafjelletRv1390 km
+Åpen
+☆
+HaukelifjellE134120 km
+Stengt
+☆
+HardangerviddaRv7130 km
+Åpen
+☆
+HemsedalsfjelletRv52180 km
+Periodevis stengt
+☆
+FilefjellE16180 km
+Åpen
+Alle fjelloverganger
+Alle tunneler
+Koble vegmcp til assistenten din
+
+Til forsiden

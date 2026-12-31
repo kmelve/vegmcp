@@ -1,0 +1,219 @@
+HTTP 200
+vegmcp stats
+Today
+7 days
+30 days
+90 days
+Assistant calls
+4,128
+Visitor-days
+311
+Apps
+9
+Conversations
+618
+Called a tool
+402
+Calls from vegmcp.no
+902
+
+Visitor-days: a visitor is one network address with one app, counted once a day. The code for it changes every day, so the same person asking on three days counts as three visitor-days. Many people can also share one address, such as an assistant's servers asking for its users, so read it as a rough count of people, not an exact one.
+
+Cards to share
+
+Totals only. Anything under 5 calls and apps without a name are left out, so no card can point to one person.
+
+Norsk
+English
+Rv7
+Mest spurte fjellovergang
+Hardangervidda
+412 spørsmål fra KI-assistenter siste 7 dager
+vegmcp.no · anonyme tellinger av spørsmål fra KI-assistenter · vegdata: Statens vegvesen (NLOD)
+Download 16:9
+Download 1:1
+Topp 3 fjelloverganger siste 7 dager
+1
+Rv7
+Hardangervidda
+412
+2
+E134
+Haukelifjell
+388
+3
+Rv94
+Kvalsund bru - Hammerfest
+7
+vegmcp.no · anonyme tellinger av spørsmål fra KI-assistenter · vegdata: Statens vegvesen (NLOD)
+Download 16:9
+Download 1:1
+Spørsmål per dag
+Spørsmål fra KI-assistenter
+4 128
+siste 7 dager, fra 2 apper
+vegmcp.no · anonyme tellinger av spørsmål fra KI-assistenter · vegdata: Statens vegvesen (NLOD)
+Download 16:9
+Download 1:1
+759 moh.
+E134
+Mer enn i går
+3,1×
+Haukelifjell fikk 3,1× så mange spørsmål i dag som i går
+vegmcp.no · anonyme tellinger av spørsmål fra KI-assistenter · vegdata: Statens vegvesen (NLOD)
+Download 16:9
+Download 1:1
+Hvorfor assistentene spør
+Planlegger tur
+72 % av spørsmålene som oppga en grunn
+vegmcp.no · anonyme tellinger av spørsmål fra KI-assistenter · vegdata: Statens vegvesen (NLOD)
+Download 16:9
+Download 1:1
+Hvor spørsmålene kommer fra siste 7 dager
+1
+Claude
+61 %
+2
+ChatGPT
+39 %
+vegmcp.no · anonyme tellinger av spørsmål fra KI-assistenter · vegdata: Statens vegvesen (NLOD)
+Download 16:9
+Download 1:1
+Samtaler der KI-assistenter hentet vegdata
+402
+Siste 7 dager
+vegmcp.no · anonyme tellinger av spørsmål fra KI-assistenter · vegdata: Statens vegvesen (NLOD)
+Download 16:9
+Download 1:1
+Samtaler som hentet vegdata, siste 7 dager
+1
+Claude
+240
+2
+ChatGPT
+121
+3
+Cursor
+30
+4
+Andre
+11
+vegmcp.no · anonyme tellinger av spørsmål fra KI-assistenter · vegdata: Statens vegvesen (NLOD)
+Download 16:9
+Download 1:1
+Mest spurte veg
+E6
+240 spørsmål fra KI-assistenter siste 7 dager
+vegmcp.no · anonyme tellinger av spørsmål fra KI-assistenter · vegdata: Statens vegvesen (NLOD)
+Download 16:9
+Download 1:1
+Rv23
+Mest spurte tunnel
+Oslofjordtunnelen
+96 spørsmål fra KI-assistenter siste 7 dager
+vegmcp.no · anonyme tellinger av spørsmål fra KI-assistenter · vegdata: Statens vegvesen (NLOD)
+Download 16:9
+Download 1:1
+Most asked about
+
+Passes, roads and tunnels named in assistants' calls.
+
+Hardangervidda Pass
+412
+61 visitor-days
+Haukelifjell Pass
+388
+57 visitor-days
+E6 Road
+240
+33 visitor-days
+Oslofjordtunnelen Tunnel
+96
+12 visitor-days
+Kvalsund bru - Hammerfest Pass
+7
+2 visitor-days
+Calls per app
+
+By the name the app gives when it connects.
+
+claude-ai
+2,210
+140 visitor-days
+openai-mcp
+1,420
+101 visitor-days
+ua:Testdataklientmedeksepsjoneltlangtnavnutenmellomrom
+12
+1 visitor-days
+Left out as scripted
+
+Clients that look like a script, not a person. Their calls are in none of the other counts or cards.
+
+canned
+325
+calls
+Conversations per app
+
+Counted since 21 December. A conversation starts at an app's first handshake with vegmcp.
+
+claude-ai
+310
+240 called a tool (77%), 905 tool calls
+openai-mcp
+170
+121 called a tool (71%), 388 tool calls
+Cursor
+61
+30 called a tool (49%), 77 tool calls
+ua:Testdataklientmedeksepsjoneltlangtnavnutenmellomrom
+74
+9 called a tool (12%), 12 tool calls
+Most common tool orders
+
+The tools one conversation called, in order.
+
+mountain_pass_status
+140
+conversations
+mountain_pass_status ×2 → crossing_window
+61
+conversations
+trip_check
+55
+conversations
+list_mountain_passes → mountain_pass_status → pass_profile → crossing_window → trip_check
+12
+conversations
+Visitors per day
+
+Visitors are counted per day, so they can't be added up across days.
+
+Tue 15 Dec
+52
+640 calls
+Mon 14 Dec
+47
+588 calls
+Sun 13 Dec
+39
+401 calls
+Why they ask
+
+The optional intent field. Most assistants leave it out.
+
+Trip planning
+310
+Cabin or holiday
+120
+Not given
+3,698
+Calls per tool
+mountain_pass_status
+2,100
+trip_check
+1,300
+crossing_window
+728
+
+Show counts under 5 too

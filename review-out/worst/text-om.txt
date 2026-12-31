@@ -1,0 +1,76 @@
+HTTP 200
+Ett endepunkt for alle assistenter
+
+Alle verktøyene ligger på én adresse: vegmcp.no/mcp. Den bruker MCP over Streamable HTTP og krever ingen innlogging. Assistenten kaller verktøyene og får svar som strukturerte data, alltid med kilde og tidspunkt for når dataene ble lest.
+
+mountain_pass_status
+Status for de rundt 90 fjellovergangene Statens vegvesen viser: åpen, kolonnekjøring, stengt i perioder, stengt eller vinterstengt. For mange også Statens vegvesens varsel for de neste seks timene.
+trip_check
+Sjekker vegene på en planlagt tur for tidsrommet du kjører, med fjelloverganger og tunneler på ruten.
+tunnel_status
+Status for tunnelene vegvesen.no viser, rundt 40, blant dem Oslofjordtunnelen.
+road_messages
+Trafikkmeldinger etter vegnummer, type, tid eller område: stenginger, vegarbeid, ras og ulykker.
+list_mountain_passes
+Fjellovergangene vegmcp følger, med vegnummer og område.
+pass_changes
+Hva som har endret seg siden forrige gang assistenten spurte.
+crossing_window
+Når det passer å kjøre over en fjellovergang de neste 48 timene: de beste tidene, tider å unngå og uka som kommer, fra værvarselet til Meteorologisk institutt langs vegen og Statens vegvesens egen risiko for stenging. Rangerer tider, sier ikke at det er trygt.
+heavy_vehicles
+Vinterregler for kjøretøy over 3500 kg: kjettinger, dekk, gebyrer og kolonnekjøring, på engelsk, norsk, polsk eller litauisk, med lenke til Statens vegvesens side for hver regel. For en fjellovergang også vektklasse, lengste vogntog og laveste høyde fra NVDB, Statens vegvesens vegdatabase. Reglene står også på egne sider for sjåfører.
+pass_profile
+Hvor bratt og svingete vegen over en fjellovergang er, målt på vegens egen linje med høyder fra NVDB: høyeste punkt, stigningen fra hver side med bratteste 500 meter, antall hårnålssvinger og hvor mye lengre vegen er enn en rett linje. Der vi kjenner fjelloverganger som kan erstatte hverandre på samme tur, nevner den en slakere.
+report_problem
+Lar assistenten melde fra om et verktøy som feilet, manglet noe eller var uklart. Meldingen går til oss i Sentry.
+Kart i samtalen
+
+Assistenter som støtter MCP Apps, blant dem Claude, ChatGPT, VS Code og Goose, viser et kart rett i samtalen når de svarer om fjelloverganger, tunneler eller en tur. Hver fjellovergang og tunnel er farget etter status, avvikene står i en liste ved siden av, og hver av dem lenker til siden sin på vegvesen.no. Kartet oppdaterer seg hvert femte minutt mens det er åpent.
+
+Assistenter uten MCP Apps får de samme dataene som tekst. Kartgrunnlaget er fra Kartverket (CC BY 4.0).
+
+Varsler når status endrer seg
+
+Endepunktet støtter også MCP Events, en utvidelse av MCP som fortsatt er i beta. Med den kan en assistent eller app abonnere på når en fjellovergang eller tunnel endrer status, for eksempel bare stenginger og kolonnekjøring på Haukelifjell, i stedet for å spørre om og om igjen.
+
+Hendelsene heter pass.status_changed og tunnel.status_changed. De leveres enten ved at klienten spør (poll), eller som webhook til en adresse klienten oppgir, slik ChatGPT gjør. Begge bygger på historikken vi lagrer hvert 15. minutt, så en endring kan komme inntil et kvarter etter at den skjedde. Hver hendelse sier hvilken fjellovergang eller tunnel det gjelder, status før og etter, og at kilden er Statens vegvesen. Meldingsteksten får du fra statusverktøyene. Få assistenter støtter MCP Events ennå. De andre kan bruke pass_changes. For webhook lagrer vi adressen og signeringsnøkkelen klienten gir oss, og sletter dem når abonnementet avsluttes eller går ut, etter høyst en uke uten fornyelse.
+
+WebMCP på vegmcp.no
+
+Nettsiden registrerer de samme verktøyene i nettleseren med WebMCP, et utkast til nettstandard fra Web Machine Learning Community Group i W3C. En AI-agent i nettleseren din kan da slå opp status her uten at du installerer noe.
+
+Dette virker bare i nettlesere som har tatt i bruk WebMCP, og er foreløpig eksperimentelt. Nettlesere uten WebMCP laster ingenting ekstra.
+
+Hvor dataene kommer fra
+
+Trafikkmeldingene kommer fra Statens vegvesens datatjeneste DATEX, under Norsk lisens for offentlige data (NLOD). Status for de fleste fjelloverganger kommer fra fjellovergangstjenesten i DATEX, som Statens vegvesen fortsatt kaller tidlig testing. Den gir også et varsel for de neste seks timene. Tunneler og fjelloverganger som DATEX ikke dekker, leses fra de offentlige trafikksidene på vegvesen.no hvert 15. minutt. Den jobben leser høyst fire ganger i timen, logger ikke inn og sier i hver forespørsel hvem den er.
+
+Det som leses fra vegvesen.no, lagres som én fil som serveren svarer fra. Er den eldre enn 45 minutter, svarer serveren ikke med den.
+
+Hvert 15. minutt lagrer vi også hva som har endret seg i status og meldinger, og én gang i timen varselet for de neste seks timene. Slik har hver fjellovergang og tunnel en side med historikken sin. Vi begynte 11. desember 2026.
+
+Bildet øverst på siden til hver fjellovergang og tunnel viser status nå og været der neste time. Været er varselet fra Meteorologisk institutt (MET Norway), under CC BY 4.0. Vi spør om varselet for stedet når siden lages, og bruker svaret til MET sier det er utdatert. Været brukes bare på nettsiden, ikke i svarene til assistenten.
+
+Sidene for hver fjellovergang og rutesidene, som Oslo–Bergen, viser hurtigladere nær fjellovergangen fra NOBIL, Enovas register over ladestasjoner, under CC BY 4.0. Ladestasjonene brukes foreløpig bare på nettsiden.
+
+Meldingsteksten gjengis på norsk og uendret, slik Statens vegvesens vilkår krever. vegmcp er ikke tilknyttet Statens vegvesen.
+
+Bygget med
+
+Serveren kjører på Vercel og er bygget med eve fra Vercel. MCP-endepunktet bruker det offisielle MCP SDK-et, fordi det lar verktøyene ha kart. Kartet er laget med MCP Apps, Leaflet og kart fra Kartverket. Nettsiden er laget med Astro.
+
+Hva vi måler
+
+MCP-endepunktet bruker Sentry for å holde tjenesten i gang: hvilke verktøy som kalles, hvor lang tid de tar, hvilke som feiler, og feilmeldingen når noe går galt hos oss. Vi ser også hvilken app som spør, ut fra navnet og versjonen appen sender. Sentry får ikke hva assistenten spør om, hva serveren svarer, IP-adresser, informasjonskapsler eller andre opplysninger fra forespørselen.
+
+Sentry varsler oss også når innlesingen fra vegvesen.no stopper eller historikken feiler. Feiler et verktøy hos oss, kan assistenten melde fra med verktøyet report_problem: en kort beskrivelse av hva den prøvde og hva som gikk galt. Nettsiden bruker Vercel Web Analytics, uten informasjonskapsler. Alt om hva vi får og hvor lenge vi lagrer det, står på siden om personvern.
+
+Åpen kildekode
+
+Koden er åpen under MIT-lisensen, på github.com/kmelve/vegmcp. Feilmeldinger og forbedringer er velkomne.
+
+Før du kjører
+
+Meldingene viser det Statens vegvesen har publisert. De er ikke prognoser, og stenginger og kolonner kan komme på kort varsel. Sjekk vegvesen.no/trafikk eller ring 175 før du kjører over fjellet.
+
+Til forsiden

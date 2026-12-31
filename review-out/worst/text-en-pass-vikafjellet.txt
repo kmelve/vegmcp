@@ -1,0 +1,197 @@
+HTTP 200
+This page is translated from Norwegian with AI. Use your own judgement, and check the Norwegian original if something seems unclear.
+
+Part of the route Bergen to Sogndal
+
+Now
+Since 30 Dec 2026, 23:17
+Open
+Latest message from Statens vegvesen, as published in Norwegian
+
+First logged by us 31 Dec 2026, 01:17
+
+Testdata for layoutsjekken. En lang melding som må brytes over flere linjer på en smal skjerm uten å skyve siden til siden.
+
+Last checked 30 Dec 2026, 23:17
+
+We haven't had new data from Statens vegvesen since 30 Dec 2026, 23:17, so this is the last status we saw. Check vegvesen.no/trafikk or call 175 for the newest.
+
+When to cross
+
+The best times to be on the high part over the next 48 hours, with 45 minutes over the top. We rank by the worst weather on the stretch from MET's forecast along the road, and Statens vegvesen's own closure risk. Times are Norwegian time.
+
+Thu 31 Dec 04:00–07:00
+Good
+
+In daylight, wind 5 m/s (gusts 8), no snow, −9 °C.
+
+Show in the picture
+
+Fri 1 Jan 04:00–06:00
+Good
+
+In daylight, wind 5 m/s (gusts 8), no snow, −9 °C. More than a day ahead, so less sure.
+
+Show in the picture
+
+Fri 1 Jan 02:00–03:00
+Marginal
+
+In twilight, wind 11 m/s (gusts 18), snow 0.8 mm/h, −9 °C. Watch for: strong wind, strong gusts, snow, drifting snow, closure or convoy risk, closed at times now. More than a day ahead, so less sure.
+
+Show in the picture
+Avoid
+Thu 31 Dec 16:00 – Fri 1 Jan 02:00: strong wind, strong gusts, snow, drifting snow, dark, closure or convoy risk, convoy driving now.
+Hour by hour
+Thu 31 Dec
+03
+06
+09
+12
+15
+18
+21
+Fri 1 Jan
+00
+03
+06
+09
+12
+15
+18
+21
+Sat 2 Jan
+00
+
+Good
+Marginal
+Bad
+
+The week ahead
+
+Mountain weather changes fast, so days further out are only a rough guide.
+
+Thu 31 Dec
+Good for a while
+Wind up to 7 m/s in daylight, 2 mm snow over the day, −14 to −3 °C. Fairly sure.
+Fri 1 Jan
+Bad
+Wind up to 19 m/s in daylight, 31 mm snow over the day, −14 to −3 °C. Less sure.
+Sat 2 Jan
+Marginal
+Wind up to 7 m/s in daylight, 2 mm snow over the day, −14 to −3 °C. Rough guide.
+Sun 3 Jan
+Good for a while
+Wind up to 7 m/s in daylight, 2 mm snow over the day, −14 to −3 °C. Rough guide.
+Mon 4 Jan
+Marginal
+Wind up to 7 m/s in daylight, 2 mm snow over the day, −14 to −3 °C. Rough guide.
+Tue 5 Jan
+Marginal
+Wind up to 7 m/s in daylight, 2 mm snow over the day, −14 to −3 °C. Rough guide.
+Wed 6 Jan
+Good for a while
+Wind up to 7 m/s in daylight, 2 mm snow over the day, −14 to −3 °C. Rough guide.
+
+This ranks times. It doesn't say a crossing is safe. Check vegvesen.no/trafikk or call 175 before you go, and carry winter gear.
+
+Climb and bends
+
+Measured on the road's own line with heights in NVDB, between the ends of Statens vegvesen's stretch for the pass.
+
+West
+East
+302 m
+10.7 km
+372 m
+Heights are stretched to show. The orange piece is the steepest half kilometre from each side.
+Highest point
+759 m
+Lowest point
+302 m
+From the west: 457 m up over 4.8 km, 9.5 % on average, steepest 10.7 % over 500 m, 2.9 km in.
+From the east: 387 m up over 5.9 km, 6.5 % on average, steepest 9.7 % over 500 m, 2.3 km in.
+↑ N
+
+The road is 10.7 km. In a straight line the ends are 9.1 km apart, so the road is 1.18 times as long.
+
+Straight line: 9.1 km
+The road: 10.7 km
+
+3 hairpin bends, and in all the road turns through 2 full circles.
+
+Gentler for the same trip: Hemsedalsfjellet (Rv52), steepest 6.5 % over 500 m, 0 hairpin bends.
+
+Source: the road network in NVDB, Statens vegvesen's road database (NLOD). See the road in Vegkart. Grades are averaged over 500 m, so short hills can be steeper. A hairpin is a bend of 150 degrees or more within 160 m.
+
+The chance it's open when you get there
+
+Rough numbers: our log began on 11 December 2026. They say what has happened, not what will happen.
+
+The next 6 hours
+
+Statens vegvesen puts the chance of a closure at 35% and of convoy driving at 60%. That's a 65% chance it doesn't close.
+
+When Statens vegvesen gave a 30–59% chance of closure, a pass closed within 6 hours in 26% of 120 hours we logged, counted over every pass we follow.
+
+Further ahead
+
+Since 17 December (14 days), Vikafjellet has been open 81% of the time, in convoy 14% and closed 5%.
+
+Source: Statens vegvesen (DATEX II), NLOD, and vegmcp's own log of the status. Check vegvesen.no/trafikk or call 175 before you drive.
+
+Fast chargers near the pass
+
+Public charging stations with at least 50 kW within 40 km of either end of the pass, nearest first. Distances are in a straight line, not along the road.
+
+Testladestasjon ved fjellstua med et veldig langt navn for layoutsjekken
+Testkommune, up to 300 kW, 8 fast points, 6.4 km away, open 24 hours
+Testlader sentrum
+Lang-Testkommunenavnforlayoutsjekken, up to 50 kW, 2 fast points, 31.2 km away
+
+Tap a charger to see it in Google Maps. Source: NOBIL by Enova, CC BY 4.0. Check that a charger works before you count on it.
+
+Heavy vehicles
+
+Status for heavy vehicles: Kolonnekjøring
+
+Highest total weight
+50 t
+Longest vehicle
+19.5 m
+Lowest height
+4.2 m
+Svandalsflona vegoverbygg
+
+Winter class BkT8 - 40 tonn from 2026-11-01 to 2027-04-30.
+
+Vehicles over 3,500 kg must carry snow chains whenever snow or ice can be expected, and always in the period when 5 mm tread is required. Statens vegvesen: Snow chains on heavy vehicles
+
+Road data from NVDB, Statens vegvesen's road database. The road lists are the regulation and always come first.
+
+All the rules for heavy vehicles, also in Polish and Lithuanian
+
+Ask your assistant
+
+Add vegmcp to ChatGPT or Claude, and ask, for example:
+
+When should I cross Vikafjellet tomorrow to avoid wind and snow?
+Copy
+Is Vikafjellet open now, and could it go to convoy driving or close in the next few hours?
+Copy
+
+Add vegmcp to ChatGPT or Claude
+
+History
+
+Every change we've seen. Times are when we saw the change, up to 15 minutes after it happened.
+
+31 Dec 2026, 01:17
+Open → Open
+Testdata for layoutsjekken. En lang melding som må brytes over flere linjer på en smal skjerm uten å skyve siden til siden.
+30 Dec 2026, 23:17
+First seen: Open
+
+All mountain passes
+
+Front page

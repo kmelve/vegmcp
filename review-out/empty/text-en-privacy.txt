@@ -1,0 +1,72 @@
+HTTP 200
+This page is translated from Norwegian with AI. Use your own judgement, and check the Norwegian original if something seems unclear. If the two versions differ, the Norwegian one applies.
+
+Who runs it
+
+vegmcp is run by Knut Melvær as a private, open project. You can ask about privacy in GitHub issues. vegmcp is not affiliated with Statens vegvesen, the Norwegian Public Roads Administration.
+
+When an assistant uses the tools
+
+Your assistant (Claude or ChatGPT, for example) sends us a tool call with what it wants to know: a road number, the name of a mountain pass, a time or an area. We use it to answer, and count some of it, as "What we count" below says. We don't see your conversation. The company behind your assistant handles that under its own terms.
+
+The answer is held in the server's memory for up to 60 seconds, so identical questions can share it. It isn't written down. The pass_changes and crossing_window tools give your assistant a cursor that the assistant keeps. We don't store it.
+
+For crossing_window the server fetches MET Norway's forecast from api.met.no for a few points along the pass. MET Norway gets those points and the server's address, nothing about you or what you asked.
+
+For heavy_vehicles, pass_profile and the heavy vehicles and climb sections on pass pages, the server asks NVDB, Statens vegvesen's road database, about the road number and an area around the pass. NVDB gets that and the server's address, nothing about you.
+
+For the fast chargers on the mountain pass and route pages, the server asks NOBIL, Enova's register of charging stations, for stations within 40 km of the middle of each pass. NOBIL gets that point and the server's address, nothing about you. The answer is held in memory for up to six hours.
+
+What we count
+
+To see what vegmcp is used for, we count assistants' calls per day: which tool, the name of the mountain pass, road or tunnel the call was about, and the app asking, by the name and version it gives when it connects (for example "claude-ai"). If the assistant filled in the optional intent field, we also count which of the fixed answers it picked, such as trip planning, commuting or a cabin trip. The field doesn't change the answer. We also count how many requests of each kind the app sends, such as the tool list, a tool call or a fetch of events. For events, we count which event and roughly how many mountain passes or tunnels it covers, but not which ones.
+
+To count roughly how many ask each day, we make a code from the IP address and User-Agent together with a random value that changes every day. The random value is deleted after two days, and then the code can't be tied to anything. The IP address and User-Agent themselves aren't stored. Many assistants ask from the same servers, so the number says something about how many, not who.
+
+When an app connects, we give it a random conversation id (Mcp-Session-Id), which the app sends with the rest of the conversation. We don't store the id itself, only a code made from it with the same random value that changes every day. For each conversation we count which kinds of requests and which tools came in, in what order, and how many seconds into the conversation, rounded down to the nearest 10 seconds. That shows how many conversations each app has and what they do, not who asks. We don't store the time of day.
+
+We don't store the times you ask about, places or points, the start and end of a trip, cursors, free text, the answers or anything from the conversation. Calls from the pages on vegmcp.no are counted apart, with no code. We may share totals, such as which mountain passes are asked about most, but not numbers for single visitors.
+
+Errors and speed in Sentry
+
+The MCP endpoint uses Sentry to keep the service running. Sentry gets which tool was called, how long it took, whether it failed and the error message, and the name and version of the app asking (the first 100 characters of its User-Agent). Sentry doesn't get what the assistant asked, what the server answered, IP addresses, cookies or anything else from the request.
+
+If a tool fails on our side, the assistant can tell us with the report_problem tool. The text the assistant writes then goes to Sentry, so it holds whatever the assistant chooses to write.
+
+Sentry stores the data in the EU (Germany). Errors are kept for 30 days. Other data is deleted after the periods in Sentry's overview.
+
+Webhook notifications
+
+An app that subscribes to notifications by webhook (see MCP Events) gives us an address to send to, a signing key and which mountain passes or tunnels it wants to hear about. We keep that while the subscription lasts. It's deleted when the app ends the subscription, when the address says it no longer exists, or when the subscription runs out, after at most seven days without renewal.
+
+Before we send to a new address, we check that it answers. We remember that it answered for one day, so we don't have to check again. Then it's deleted.
+
+The map in the conversation
+
+When your assistant shows the map, your app loads map tiles straight from Kartverket, the Norwegian Mapping Authority. Kartverket sees your IP address, as any website does. We don't learn what you look at on the map.
+
+The vegmcp.no website
+
+The website uses Vercel Web Analytics, which counts page views without cookies. It gets the page address, where you came from, your country and city, and your browser, operating system and kind of device. You're recognised for at most 24 hours, by a code made from the request, not by cookies.
+
+The fonts load from Google Fonts, so Google sees your IP address when the page loads. The page for each mountain pass and tunnel fetches a weather forecast from MET Norway for that place, and the other pages for Oslo, not for you. The mountain pass pages also show when to cross, from the same forecast along the road.
+
+If you pick a place to sort by, or star mountain passes and tunnels, the choice is saved in your browser (localStorage), not with us. If you pick “Where I am now”, your browser asks you first. The location is rounded to about ten kilometres and stays on your device, and the distances are worked out there. To sort the front page, the browser fetches a list of where the passes and tunnels are, the same for everyone, with nothing about you. The choices go away when you pick “Don't sort by place”, remove the stars or clear the site data for vegmcp.no.
+
+Hosting
+
+The service runs on Vercel. Vercel's logs show the address, time, status code and User-Agent of each request, and we can see them for one hour. Vercel handles them under its own privacy policy. The road status history is stored in Neon in the EU, together with the counts under "What we count".
+
+We don't sell data, show ads or share what we receive with anyone but the services on this page.
+
+Where the road data comes from
+
+Traffic messages, the status of mountain passes and tunnels, and road data from NVDB come from Statens vegvesen, under the Norwegian Licence for Open Government Data (NLOD). The weather on the website comes from MET Norway and the map from Kartverket, both under CC BY 4.0. None of it holds information about you.
+
+Your rights
+
+We hold nothing tied to you as a person, apart from a webhook address if your app set one up. To ask what we hold, or to have something deleted, ask in GitHub issues. You can also complain to Datatilsynet, the Norwegian Data Protection Authority.
+
+If we change what we collect, we update this page and the date at the top.
+
+Back to the front page

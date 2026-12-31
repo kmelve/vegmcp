@@ -1,0 +1,65 @@
+HTTP 200
+Reglene
+
+Kjøretøy over 3500 kg skal ha med kjettinger når det kan ventes snø eller is, og alltid i perioden med krav om 5 mm mønsterdybde.
+
+Kilde: Statens vegvesen: Snow chains on heavy vehicles
+
+Motorvogn: minst 3 kjettinger (1 foran, 2 på drivakselen). Vogntog der begge enhetene er over 3,5 tonn, med tvilling drivhjul: 7 (1 foran, 4 på drivakselen, 2 på tilhengeren). Med enkle drivhjul eller doble kjettinger: 5 (1 + 2 + 2). Automatkjetting erstatter to kjettinger på drivaksel med tvillinghjul.
+
+Kilde: Statens vegvesen: Snow chains on heavy vehicles
+
+Minst 5 mm mønsterdybde fra 1. november til første søndag etter 2. påskedag; i Nordland, Troms og Finnmark fra 16. oktober til 30. april. Ellers minst 1,6 mm.
+
+Kilde: Statens vegvesen: Tyres on heavy vehicles
+
+Fra 15. november til 31. mars: vinterdekk merket 3PMSF på drivakslene og styreakselen foran, M+S eller 3PMSF på de andre akslene. Tilhenger over 3,5 tonn: M+S eller 3PMSF.
+
+Kilde: Statens vegvesen: Tyres on heavy vehicles
+
+Gebyret per kjetting som mangler er 750 kr (til 7,5 tonn), 1200 kr (over 7,5 tonn) og 1500 kr (over 7,5 tonn med tilhenger over 3,5 tonn).
+
+Kilde: Statens vegvesen: Tyres on heavy vehicles
+
+I kolonne følger du ledebilen med varselblinken på, holder bilen foran i syne og verken forlater kolonnen eller snur. Mannskapet kan avvise kjøretøy med dårlige dekk eller feil. Fyll først: det er verken drivstoff eller lading underveis.
+
+Kilde: Statens vegvesen: How to drive in a convoy
+
+Tillatt vekt og lengde står i veglistene, som er forskrift og bare finnes på norsk. Vegdataene her hjelper deg å planlegge, men er ikke forskriften.
+
+Kilde: Statens vegvesen: Weights, dimensions and lists of roads
+
+Trafikkinformasjon, også på engelsk: 175 i Norge, +47 22 175 175 fra utlandet.
+
+Kilde: Statens vegvesen: Traffic control centres
+
+Korte versjoner skrevet av vegmcp. Statens vegvesens sider og Truckers guide er den offisielle teksten.
+
+Hele teksten står i Statens vegvesens Truckers guide: Truckers guide (norsk, PDF)
+
+Vekt, lengde og høyde over fjellet
+
+Siden til hver fjellovergang viser vektklassen, det lengste vogntoget som er tillatt og den laveste tunnelen eller brua, fra NVDB, Statens vegvesens vegdatabase. Veglistene er forskriften og gjelder alltid foran det.
+
+Se fjelloverganger
+
+Spør assistenten
+
+Med vegmcp i assistenten din kan du spørre om dette på ditt eget språk. Svaret lenker alltid til kildene.
+
+Hvor mange kjettinger trenger vogntoget mitt over Haukelifjell?
+Kopier
+Er det kolonnekjøring for tunge kjøretøy over Strynefjellet nå?
+Kopier
+
+Legg til vegmcp i ChatGPT eller Claude
+
+Trafikkmeldingene er på norsk
+
+Meldingene fra Statens vegvesen står på norsk, slik de ble publisert. Vilkårene deres sier at de ikke skal oversettes. Ring 175 for trafikkinformasjon på engelsk.
+
+Hvorfor disse språkene
+
+Polske og litauiske lastebiler frakter mest gods innenlands i Norge av de utenlandske, ifølge SSB. Statens vegvesens Truckers guide finnes på 12 språk.
+
+Til forsiden

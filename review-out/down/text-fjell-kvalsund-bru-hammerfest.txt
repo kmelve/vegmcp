@@ -1,0 +1,58 @@
+HTTP 200
+Nå
+Siden 30.12.2026, 23:23
+Åpen, varsel
+Siste melding fra Statens vegvesen
+
+Først logget av oss 31.12.2026, 01:23
+
+Testdata for layoutsjekken.
+Vinterdriftsberedskapsoppfølgingsrapporteringssystemetsoversikt gjelder hele strekningen.
+
+Sist sjekket 30.12.2026, 23:23
+
+Vi har ikke fått nye data fra Statens vegvesen siden 30.12.2026, 23:23, så dette er den siste statusen vi så. Sjekk vegvesen.no/trafikk eller ring 175 for det nyeste.
+
+Stigning og svinger
+
+Vi fikk ikke hentet stigningen og svingene akkurat nå. Prøv igjen om litt.
+
+Sjansen for at den er åpen når du kommer
+
+Grove tall: loggen vår begynte 11. desember 2026. De sier hva som har skjedd, ikke hva som kommer til å skje.
+
+De neste 6 timene
+
+Vi fikk ikke hentet Statens vegvesens risiko for denne fjellovergangen akkurat nå. Last siden på nytt om litt.
+
+Lenger frem
+
+Vi har logget denne fjellovergangen for kort til å si noe ennå.
+
+Kilde: Statens vegvesen (DATEX II), NLOD, og vegmcp sin egen logg av statusen. Sjekk vegvesen.no/trafikk eller ring 175 før du kjører.
+
+Spør assistenten din
+
+Legg til vegmcp i ChatGPT eller Claude, og spør for eksempel:
+
+Når bør jeg kjøre over Kvalsund bru - Hammerfest i morgen for å unngå vind og snø?
+Kopier
+Er det åpent over Kvalsund bru - Hammerfest nå, og kan det bli kolonnekjøring eller stenging de neste timene?
+Kopier
+
+Legg til vegmcp i ChatGPT eller Claude
+
+Historikk
+
+Hver endring vi har sett. Tidene er når vi så endringen, opptil 15 minutter etter at den skjedde.
+
+31.12.2026, 01:23
+Åpen → Åpen, varsel
+Testdata for layoutsjekken.
+Vinterdriftsberedskapsoppfølgingsrapporteringssystemetsoversikt gjelder hele strekningen.
+30.12.2026, 23:23
+Første registrering: Åpen
+
+Alle fjelloverganger
+
+Til forsiden

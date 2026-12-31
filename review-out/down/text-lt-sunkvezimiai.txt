@@ -1,0 +1,67 @@
+HTTP 200
+Šis puslapis išverstas iš norvegų kalbos naudojant DI. Vadovaukitės savo nuovoka, o jei kas nors atrodo neaišku, pasitikrinkite originalą norvegų kalba.
+
+Taisyklės
+
+Transporto priemonės, sveriančios daugiau kaip 3500 kg, privalo vežtis sniego grandines visada, kai galima tikėtis sniego ar ledo, ir visą laikotarpį, kai reikalingas 5 mm protektorius.
+
+Šaltinis: Statens vegvesen: Snow chains on heavy vehicles
+
+Motorinei transporto priemonei reikia ne mažiau kaip 3 grandinių (1 priekyje, 2 ant varančiosios ašies). Junginiui, kurio abi dalys sveria daugiau kaip 3,5 t, su dvigubais varančiaisiais ratais: 7 (1 priekyje, 4 ant varančiosios ašies, 2 ant priekabos). Su viengubais varančiaisiais ratais arba dvigubomis grandinėmis: 5 (1 + 2 + 2). Automatinės grandinės pakeičia dvi grandines ant varančiosios ašies su dvigubais ratais.
+
+Šaltinis: Statens vegvesen: Snow chains on heavy vehicles
+
+Protektorius ne mažesnis kaip 5 mm nuo lapkričio 1 d. iki pirmojo sekmadienio po Velykų antrosios dienos; Nordlando, Tromso ir Finmarko apskrityse nuo spalio 16 d. iki balandžio 30 d. Kitu metu ne mažesnis kaip 1,6 mm.
+
+Šaltinis: Statens vegvesen: Tyres on heavy vehicles
+
+Nuo lapkričio 15 d. iki kovo 31 d.: žieminės padangos su 3PMSF ženklu ant varančiųjų ašių ir priekinės vairuojamosios ašies, M+S arba 3PMSF ant kitų ašių. Priekabos, sveriančios daugiau kaip 3,5 t: M+S arba 3PMSF.
+
+Šaltinis: Statens vegvesen: Tyres on heavy vehicles
+
+Bauda už kiekvieną trūkstamą grandinę yra 750 NOK (iki 7,5 t), 1200 NOK (daugiau kaip 7,5 t) ir 1500 NOK (daugiau kaip 7,5 t su priekaba, sveriančia daugiau kaip 3,5 t).
+
+Šaltinis: Statens vegvesen: Tyres on heavy vehicles
+
+Kolonoje važiuokite paskui vedantįjį automobilį įjungę avarinę signalizaciją, neišleiskite iš akių priekyje važiuojančios transporto priemonės, nepalikite kolonos ir neapsisukite. Ekipažas gali neįleisti transporto priemonės su netinkamomis padangomis ar gedimu. Degalų įsipilkite iš anksto: pakeliui nei degalų, nei įkrovimo nėra.
+
+Šaltinis: Statens vegvesen: How to drive in a convoy
+
+Leistina masė ir ilgis nurodyti kelių sąrašuose (veglister), kurie yra teisės aktas ir skelbiami tik norvegiškai. Čia rodomi kelio duomenys padeda planuoti, bet nėra teisės aktas.
+
+Šaltinis: Statens vegvesen: Weights, dimensions and lists of roads
+
+Eismo informacija, taip pat anglų kalba: 175 Norvegijoje, +47 22 175 175 iš užsienio.
+
+Šaltinis: Statens vegvesen: Traffic control centres
+
+Sutrumpintas versijas parašė ir išvertė vegmcp. Oficialus tekstas yra Statens vegvesen puslapiai ir jo Trucker's guide.
+
+Visas tekstas yra Statens vegvesen Trucker's guide: Trucker's guide (lietuvių, PDF)
+
+Masė, ilgis ir aukštis perėjose
+
+Kiekvienos kalnų perėjos puslapyje rodoma kelio klasė, ilgiausia leistina transporto priemonė ir žemiausias tunelis ar tiltas iš NVDB, Statens vegvesen kelių duomenų bazės. Kelių sąrašai yra teisės aktas ir visada turi pirmenybę.
+
+Žiūrėti perėjas
+
+Paklauskite asistento
+
+Su vegmcp savo asistente galite apie tai klausti lietuviškai. Atsakyme visada nurodomi šaltiniai.
+
+Kiek grandinių reikia mano junginiui per Haukelifjell?
+Kopijuoti
+Ar dabar per Strynefjellet sunkiosios transporto priemonės važiuoja kolonoje?
+Kopijuoti
+
+Pridėkite vegmcp prie ChatGPT ar Claude
+
+Eismo pranešimai yra norvegų kalba
+
+Statens vegvesen pranešimai rodomi norvegiškai, taip, kaip buvo paskelbti. Jų sąlygos draudžia juos versti. Eismo informacija anglų kalba: skambinkite 175.
+
+Kodėl šios kalbos
+
+Pasak SSB, lenkų ir lietuvių sunkvežimiai Norvegijos viduje perveža daugiausia krovinių iš visų užsienio sunkvežimių. Statens vegvesen Trucker's guide yra 12 kalbų.
+
+Pradžios puslapis

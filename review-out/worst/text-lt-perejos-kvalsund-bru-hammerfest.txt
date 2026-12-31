@@ -1,0 +1,172 @@
+HTTP 200
+Šis puslapis išverstas iš norvegų kalbos naudojant DI. Vadovaukitės savo nuovoka, o jei kas nors atrodo neaišku, pasitikrinkite originalą norvegų kalba.
+
+Dabar
+Nuo 2026-12-30 23:17
+Atvira, įspėjimas
+Paskutinis Statens vegvesen pranešimas, paskelbtas norvegiškai
+
+Pirmą kartą užfiksuota mūsų 2026-12-31 01:17
+
+Testdata for layoutsjekken.
+Vinterdriftsberedskapsoppfølgingsrapporteringssystemetsoversikt gjelder hele strekningen.
+
+Paskutinį kartą tikrinta 2026-12-30 23:17
+
+Naujų duomenų iš Statens vegvesen negavome nuo 2026-12-30 23:17, tad tai paskutinė mūsų matyta būklė. Naujausią informaciją rasite vegvesen.no/trafikk arba paskambinę 175.
+
+Kada važiuoti
+
+Geriausi laikai būti aukščiausioje vietoje per artimiausias 48 valandas, kai perėjai įveikti reikia 45 minučių. Vertiname pagal blogiausius orus atkarpoje iš MET prognozės palei kelią ir pagal Statens vegvesen nurodytą uždarymo riziką. Laikas nurodytas Norvegijos laiku.
+
+gruodžio 31 d., kt 04:00–07:00
+Gerai
+
+Šviesiuoju paros metu, vėjas 5 m/s (gūsiai 8), be sniego, −9 °C.
+
+Rodyti paveikslėlyje
+
+sausio 1 d., pn 04:00–06:00
+Gerai
+
+Šviesiuoju paros metu, vėjas 5 m/s (gūsiai 8), be sniego, −9 °C. Daugiau nei para į priekį, todėl mažiau tikra.
+
+Rodyti paveikslėlyje
+
+sausio 1 d., pn 02:00–03:00
+Abejotinai
+
+Prieblandoje, vėjas 11 m/s (gūsiai 18), sniegas 0,8 mm/h, −9 °C. Atsargiai: stiprus vėjas, stiprūs gūsiai, sniegas, pustymas, uždarymo ar kolonos rizika, dabar kartais uždaroma. Daugiau nei para į priekį, todėl mažiau tikra.
+
+Rodyti paveikslėlyje
+Venkite
+gruodžio 31 d., kt 16:00 – sausio 1 d., pn 02:00: stiprus vėjas, stiprūs gūsiai, sniegas, pustymas, tamsu, uždarymo ar kolonos rizika, dabar važiuojama kolona.
+Valanda po valandos
+gruodžio 31 d., kt
+03
+06
+09
+12
+15
+18
+21
+sausio 1 d., pn
+00
+03
+06
+09
+12
+15
+18
+21
+sausio 2 d., št
+00
+
+Gerai
+Abejotinai
+Blogai
+
+Ateinanti savaitė
+
+Kalnuose orai keičiasi greitai, todėl tolimesnės dienos tik apytikrės.
+
+gruodžio 31 d., kt
+Gerai kurį laiką
+Vėjas iki 7 m/s šviesiuoju paros metu, 2 mm sniego per parą, −14 iki −3 °C. Gana tikra.
+sausio 1 d., pn
+Blogai
+Vėjas iki 19 m/s šviesiuoju paros metu, 31 mm sniego per parą, −14 iki −3 °C. Mažiau tikra.
+sausio 2 d., št
+Abejotinai
+Vėjas iki 7 m/s šviesiuoju paros metu, 2 mm sniego per parą, −14 iki −3 °C. Tik apytikriai.
+sausio 3 d., sk
+Gerai kurį laiką
+Vėjas iki 7 m/s šviesiuoju paros metu, 2 mm sniego per parą, −14 iki −3 °C. Tik apytikriai.
+sausio 4 d., pr
+Abejotinai
+Vėjas iki 7 m/s šviesiuoju paros metu, 2 mm sniego per parą, −14 iki −3 °C. Tik apytikriai.
+sausio 5 d., an
+Abejotinai
+Vėjas iki 7 m/s šviesiuoju paros metu, 2 mm sniego per parą, −14 iki −3 °C. Tik apytikriai.
+sausio 6 d., tr
+Gerai kurį laiką
+Vėjas iki 7 m/s šviesiuoju paros metu, 2 mm sniego per parą, −14 iki −3 °C. Tik apytikriai.
+
+Tai laikų reitingas. Jis nesako, kad važiuoti saugu. Prieš išvykdami patikrinkite vegvesen.no/trafikk arba skambinkite 175 ir pasiimkite žiemos įrangą.
+
+Kilimas ir posūkiai
+
+Kol kas negalime išmatuoti kilimo ir posūkių: Statens vegvesen duomenyse, kuriuos skaitome, nenurodyta, kur atkarpa prasideda ir baigiasi.
+
+Tikimybė, kad bus atvira, kai atvyksite
+
+Apytiksliai skaičiai: mūsų žurnalas pradėtas 2026 m. gruodžio 11 d. Jie rodo, kas vyko, o ne kas įvyks.
+
+Kitos 6 val.
+
+Statens vegvesen vertina uždarymo tikimybę 35 %, o važiavimo kolona 60 %. Tikimybė, kad nebus uždaryta: 65 %.
+
+Kai Statens vegvesen nurodė 30–59 % uždarymo tikimybę, perėja per 6 valandas buvo uždaryta 26 % užregistruotų valandų (iš viso: 120), skaičiuojant visas stebimas perėjas.
+
+Toliau į ateitį
+
+Nuo gruodžio 17 d. (dienų: 14) Kvalsund bru - Hammerfest: atvira 81 % laiko, kolona 14 %, uždaryta 5 %.
+
+Šaltinis: Statens vegvesen (DATEX II), NLOD, ir vegmcp būklės žurnalas. Prieš važiuodami patikrinkite vegvesen.no/trafikk arba skambinkite 175.
+
+Greitieji įkrovikliai prie perėjos
+
+Viešos įkrovimo stotys, kurių galia ne mažesnė kaip 50 kW, iki 40 km nuo perėjos vidurio, artimiausios pirmos. Atstumas tiesia linija, ne keliu.
+
+Testladestasjon ved fjellstua med et veldig langt navn for layoutsjekken
+Testkommune, iki 300 kW, greitųjų taškų: 8, už 6,4 km, veikia visą parą
+Testlader sentrum
+Lang-Testkommunenavnforlayoutsjekken, iki 50 kW, greitųjų taškų: 2, už 31,2 km
+
+Bakstelėkite įkroviklį, kad pamatytumėte jį „Google“ žemėlapiuose. Šaltinis: NOBIL iš Enova, CC BY 4.0. Prieš pasikliaudami įkrovikliu, patikrinkite, ar jis veikia.
+
+Sunkiosios transporto priemonės
+
+Būklė sunkiosioms transporto priemonėms: Kolonnekjøring
+
+Didžiausia bendroji masė
+50 t
+Ilgiausias autotraukinys
+19,5 m
+Mažiausias aukštis
+4,2 m
+Svandalsflona vegoverbygg
+
+Žiemos klasė BkT8 - 40 tonn nuo 2026-11-01 iki 2027-04-30.
+
+Transporto priemonės, sveriančios daugiau kaip 3500 kg, privalo vežtis sniego grandines visada, kai galima tikėtis sniego ar ledo, ir visą laikotarpį, kai reikalingas 5 mm protektorius. Statens vegvesen: Snow chains on heavy vehicles
+
+Kelių duomenys iš NVDB, Statens vegvesen kelių duomenų bazės. Kelių sąrašai yra teisės aktas ir visada turi pirmenybę.
+
+Visos sunkiųjų transporto priemonių taisyklės, lietuviškai
+
+Paklauskite asistento
+
+Pridėkite vegmcp prie ChatGPT ar Claude ir paklauskite, pavyzdžiui:
+
+Kada rytoj geriausia važiuoti per perėją Kvalsund bru - Hammerfest, kad išvengčiau vėjo ir sniego?
+Kopijuoti
+Ar perėja Kvalsund bru - Hammerfest dabar atvira ir ar per artimiausias valandas gali būti važiuojama kolona ar ji uždaryta?
+Kopijuoti
+
+Pridėkite vegmcp prie ChatGPT ar Claude
+
+Istorija
+
+Kiekvienas mūsų matytas pokytis. Laikas rodo, kada pokytį pamatėme, iki 15 minučių po to, kai jis įvyko.
+
+2026-12-31 01:17
+Atvira → Atvira, įspėjimas
+Testdata for layoutsjekken.
+Vinterdriftsberedskapsoppfølgingsrapporteringssystemetsoversikt gjelder hele strekningen.
+2026-12-30 23:17
+Pirmą kartą užfiksuota: Atvira
+
+Visos kalnų perėjos
+
+Pradžios puslapis

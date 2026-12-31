@@ -1,0 +1,78 @@
+HTTP 200
+Šis puslapis išverstas iš norvegų kalbos naudojant DI. Vadovaukitės savo nuovoka, o jei kas nors atrodo neaišku, pasitikrinkite originalą norvegų kalba.
+
+Vienas adresas visiems asistentams
+
+Visi įrankiai yra viename adresu: vegmcp.no/mcp. Jis veikia per MCP naudojant Streamable HTTP ir nereikalauja prisijungti. Asistentas iškviečia įrankius ir gauna struktūrizuotus duomenis, visada su šaltiniu ir laiku, kada duomenys buvo nuskaityti.
+
+mountain_pass_status
+Maždaug 90 kalnų perėjų, kurias skelbia Statens vegvesen, būklė: atvira, važiavimas kolona, kartais uždaroma, uždaryta arba uždaryta žiemai. Daugeliui jų taip pat Statens vegvesen prognozė ateinančioms šešioms valandoms.
+trip_check
+Patikrina planuojamos kelionės kelius tomis valandomis, kai važiuosite, kartu su perėjomis ir tuneliais maršrute.
+tunnel_status
+Tunelių, kuriuos rodo vegvesen.no, būklė: jų apie 40, tarp jų Oslofjordtunnelen.
+road_messages
+Eismo pranešimai pagal kelio numerį, tipą, laiką ar vietovę: uždarymai, kelio darbai, nuošliaužos ir avarijos.
+list_mountain_passes
+Perėjos, kurias stebi vegmcp, su kelio numeriu ir regionu.
+pass_changes
+Kas pasikeitė nuo paskutinio asistento klausimo.
+crossing_window
+Kada važiuoti per kalnų perėją per ateinančias 48 valandas: geriausi laikai, vengtini laikai ir ateinanti savaitė, pagal Norvegijos meteorologijos instituto prognozę palei kelią ir Statens vegvesen uždarymo riziką. Įrankis surikiuoja laikus; jis nesako, kad važiuoti saugu.
+heavy_vehicles
+Žiemos taisyklės transporto priemonėms, sveriančioms daugiau kaip 3500 kg: grandinės, padangos, baudos ir važiavimas kolona, anglų, norvegų, lenkų ar lietuvių kalba, kiekviena su nuoroda į Statens vegvesen puslapį. Perėjai taip pat kelio klasė, ilgiausia transporto priemonė ir mažiausias aukštis iš NVDB, Statens vegvesen kelių duomenų bazės. Taisyklės turi ir atskirus puslapius vairuotojams.
+pass_profile
+Kiek status ir vingiuotas kelias per perėją, išmatuotas pagal paties kelio liniją su aukščiais iš NVDB: aukščiausias taškas, kilimas iš kiekvienos pusės su stačiausia 500 m atkarpa, serpantinų skaičius ir kiek kelias ilgesnis už tiesią liniją. Jei žinome perėjų, kurios toje pačioje kelionėje gali viena kitą pakeisti, nurodo švelnesnę.
+report_problem
+Leidžia asistentui pranešti apie įrankį, kuris sugedo, kažko trūko arba buvo neaiškus. Pranešimas pasiekia mus per Sentry.
+Žemėlapis pokalbyje
+
+Asistentai, palaikantys MCP Apps, tarp jų Claude, ChatGPT, VS Code ir Goose, rodo žemėlapį tiesiai pokalbyje, kai atsako apie perėjas, tunelius ar kelionę. Kiekviena perėja ir tunelis nuspalvinti pagal būklę, nesklandumai išvardyti šalia žemėlapio, o kiekvienas jų veda į savo puslapį vegvesen.no. Kol žemėlapis atidarytas, jis atsinaujina kas penkias minutes.
+
+Asistentai be MCP Apps gauna tuos pačius duomenis tekstu. Žemėlapio duomenys iš Kartverket (CC BY 4.0).
+
+Pranešimai, kai būklė pasikeičia
+
+Adresas taip pat palaiko MCP Events, MCP plėtinį, kuris dar yra beta versijos. Su juo asistentas ar programėlė gali užsiprenumeruoti perėjos ar tunelio būklės pasikeitimus, pavyzdžiui, tik Haukelifjell uždarymus ir važiavimą kolona, užuot klausę vėl ir vėl.
+
+Įvykiai vadinasi pass.status_changed ir tunnel.status_changed. Jie pristatomi, kai klientas paklausia (poll), arba kaip webhook klientui nurodytu adresu, kaip daro ChatGPT. Abu būdai remiasi istorija, kurią įrašome kas 15 minučių, todėl pakeitimas gali ateiti iki ketvirčio valandos po to, kai įvyko. Kiekvienas įvykis nurodo perėją ar tunelį, būklę prieš ir po bei Statens vegvesen kaip šaltinį. Pranešimo tekstą duoda būklės įrankiai. Kol kas nedaug asistentų palaiko MCP Events; kiti gali naudoti pass_changes. Webhook atveju saugome kliento nurodytą adresą ir pasirašymo raktą ir ištriname juos, kai prenumerata baigiasi ar nustoja galioti, ne vėliau kaip po savaitės be atnaujinimo.
+
+WebMCP svetainėje vegmcp.no
+
+Svetainė užregistruoja tuos pačius įrankius jūsų naršyklėje naudodama WebMCP, W3C Web Machine Learning Community Group žiniatinklio standarto projektą. AI agentas jūsų naršyklėje gali čia pasitikrinti būklę, jums nieko nediegiant.
+
+Tai veikia tik naršyklėse, kurios priėmė WebMCP, ir kol kas yra eksperimentinė funkcija. Naršyklės be WebMCP nieko papildomai neįkelia.
+
+Iš kur gaunami duomenys
+
+Eismo pranešimai gaunami iš Statens vegvesen DATEX duomenų paslaugos pagal Norvegijos atvirųjų valdžios duomenų licenciją (NLOD). Daugumos kalnų perėjų būklė gaunama iš DATEX perėjų paslaugos, kurią Statens vegvesen vis dar vadina ankstyvuoju bandymu. Ji taip pat duoda prognozę ateinančioms šešioms valandoms. Tuneliai ir perėjos, kurių DATEX neapima, nuskaitomi iš viešų eismo puslapių vegvesen.no kas 15 minučių. Ši užduotis skaito ne daugiau kaip keturis kartus per valandą, niekada neprisijungia ir kiekvienoje užklausoje nurodo, kas ji yra.
+
+Tai, kas nuskaityta iš vegvesen.no, išsaugoma kaip vienas failas, iš kurio atsako serveris. Jei jis senesnis nei 45 minutės, serveris pagal jį neatsako.
+
+Kas 15 minučių taip pat įrašome, kas pasikeitė būklėje ir pranešimuose, o kartą per valandą šešių valandų prognozę. Taip kiekviena kalnų perėja ir kiekvienas tunelis turi puslapį su savo istorija. Pradėjome 2026 m. gruodžio 11 d.
+
+Paveikslėlis kiekvieno perėjos ir tunelio puslapio viršuje rodo būklę dabar ir orus toje vietoje artimiausią valandą. Orai yra Norvegijos meteorologijos instituto (MET Norway) prognozė pagal CC BY 4.0. Prognozės tai vietai klausiame, kai puslapis kuriamas, ir naudojame atsakymą, kol MET nepasako, kad jis paseno. Orai naudojami tik svetainėje, ne atsakymuose, kuriuos gauna asistentas.
+
+Kiekvienos perėjos puslapis ir maršrutų puslapiai (kol kas norvegų ir anglų kalbomis) rodo greituosius įkroviklius prie perėjos iš NOBIL, Enova įkrovimo stočių registro, pagal CC BY 4.0. Kol kas įkrovikliai naudojami tik svetainėje.
+
+Pranešimų tekstas lieka norvegų kalba ir nepakeistas, kaip reikalauja Statens vegvesen sąlygos. vegmcp nėra susijęs su Statens vegvesen.
+
+Kuo sukurta
+
+Serveris veikia Vercel ir sukurtas su Vercel eve. MCP adresas naudoja oficialų MCP SDK, nes jis leidžia įrankiams perduoti žemėlapį. Žemėlapis sukurtas su MCP Apps, Leaflet ir Kartverket žemėlapiais. Svetainė sukurta su Astro.
+
+Ką matuojame
+
+MCP adresas naudoja Sentry, kad paslauga veiktų: kurie įrankiai iškviečiami, kiek laiko jie užtrunka, kurie sugenda ir kokia klaida, kai kažkas sugenda mūsų pusėje. Taip pat matome, kuri programėlė kreipiasi, pagal pavadinimą ir versiją, kuriuos ji siunčia. Sentry negauna to, ko klausia jūsų asistentas, ką atsako serveris, IP adresų, slapukų ar ko nors kito iš užklausos.
+
+Sentry taip pat praneša, kai nustoja veikti nuskaitymas iš vegvesen.no arba nepavyksta įrašyti istorijos. Jei įrankis sugenda mūsų pusėje, asistentas gali tai pranešti įrankiu report_problem: trumpa pastaba, ką bandė padaryti ir kas nepavyko. Svetainė naudoja Vercel Web Analytics, be slapukų. Viskas, ką gauname, ir kiek laiko tai saugome, aprašyta privatumo puslapyje.
+
+Atviras kodas
+
+Kodas atviras pagal MIT licenciją, adresu github.com/kmelve/vegmcp. Pranešimai apie klaidas ir patobulinimai laukiami.
+
+Prieš važiuodami
+
+Pranešimai rodo tai, ką paskelbė Statens vegvesen. Tai ne prognozės, o uždarymai ir važiavimas kolona gali prasidėti netikėtai. Prieš važiuodami per kalnų perėją patikrinkite vegvesen.no/trafikk arba skambinkite 175.
+
+Grįžti į pradžios puslapį

@@ -1,0 +1,126 @@
+HTTP 200
+I dag
+
+Åpne nå: E16 Filefjell og Rv7 Hardangervidda. Rv52 Hemsedalsfjellet (periodevis stengt) og E134 Haukelifjell (stengt) har problemer.
+
+Sist sjekket kl. 02:16.
+
+E16
+Filefjell
+
+Via Valdres og Lærdalstunnelen
+
+Åpen
+
+Lærdalstunnelen: åpen.
+
+Beste tid på toppen: tor. 31. des. 04:00–07:00 Bra
+
+Høyeste punkt 759 moh.
+
+Siden 17. desember: 0 stenginger og 3 perioder med kolonnekjøring.
+
+Alt om Filefjell
+
+Rv52
+Hemsedalsfjellet
+
+Via Gol og Hemsedal, inn på E16 ved Borlaug og gjennom Lærdalstunnelen
+
+Periodevis stengt
+
+Lærdalstunnelen: åpen.
+
+Beste tid på toppen: tor. 31. des. 04:00–07:00 Bra
+
+Høyeste punkt 759 moh.
+
+Siden 17. desember: 2 stenginger og 0 perioder med kolonnekjøring, lengste stenging 3,5 timer.
+
+Alt om Hemsedalsfjellet
+
+Rv7
+Hardangervidda
+
+Via Geilo, over vidda og ned til Eidfjord
+
+Åpen
+
+Beste tid på toppen: tor. 31. des. 04:00–07:00 Bra
+
+Høyeste punkt 759 moh.
+
+Siden 17. desember: 4 stenginger og 5 perioder med kolonnekjøring, lengste stenging 7 timer.
+
+Alt om Hardangervidda
+
+E134
+Haukelifjell
+
+Via Kongsberg og Røldal, den sørligste vegen
+
+Stengt
+
+Beste tid på toppen: tor. 31. des. 04:00–07:00 Bra
+
+Høyeste punkt 759 moh.
+
+Siden 17. desember: 6 stenginger og 6 perioder med kolonnekjøring, lengste stenging 10,5 timer.
+
+Alt om Haukelifjell
+
+Tellingen starter da vi begynte å logge, 11. desember 2026. Hull i loggen kan få en stenging til å se lengre ut.
+
+Siden sier ikke at det er trygt å kjøre. Stenginger kan komme på kort varsel. Sjekk vegvesen.no/trafikk eller ring 175 før du drar, og ha med vinterutstyr.
+
+Hurtigladere nær fjellet
+
+Offentlige ladestasjoner med minst 50 kW innen 40 km fra hver ende av fjellovergangen, eller fra midten der vi ikke vet hvor den starter og slutter, nærmest først. Avstanden er i luftlinje, ikke langs vegen. På en veg uten fjellovergang leter vi rundt tunnelene.
+
+E16
+Filefjell
+Testladestasjon ved fjellstua med et veldig langt navn for layoutsjekken
+Testkommune, opptil 300 kW, 8 hurtigpunkter, 6,4 km unna, døgnåpen
+Testlader sentrum
+Lang-Testkommunenavnforlayoutsjekken, opptil 50 kW, 2 hurtigpunkter, 31,2 km unna
+Rv52
+Hemsedalsfjellet
+Testladestasjon ved fjellstua med et veldig langt navn for layoutsjekken
+Testkommune, opptil 300 kW, 8 hurtigpunkter, 6,4 km unna, døgnåpen
+Testlader sentrum
+Lang-Testkommunenavnforlayoutsjekken, opptil 50 kW, 2 hurtigpunkter, 31,2 km unna
+Rv7
+Hardangervidda
+Testladestasjon ved fjellstua med et veldig langt navn for layoutsjekken
+Testkommune, opptil 300 kW, 8 hurtigpunkter, 6,4 km unna, døgnåpen
+Testlader sentrum
+Lang-Testkommunenavnforlayoutsjekken, opptil 50 kW, 2 hurtigpunkter, 31,2 km unna
+E134
+Haukelifjell
+Testladestasjon ved fjellstua med et veldig langt navn for layoutsjekken
+Testkommune, opptil 300 kW, 8 hurtigpunkter, 6,4 km unna, døgnåpen
+Testlader sentrum
+Lang-Testkommunenavnforlayoutsjekken, opptil 50 kW, 2 hurtigpunkter, 31,2 km unna
+
+Trykk på en lader for å se den i Google Maps. Kilde: NOBIL fra Enova, CC BY 4.0. Sjekk at laderen virker før du regner med den.
+
+Slik velger du veg
+
+Mellom Oslo og Bergen går det fire veger over fjellet. Når én er stengt eller har kolonnekjøring, er ofte en av de andre åpen, så sjekk alle fire før du velger.
+
+E16 over Filefjell og Rv52 over Hemsedalsfjellet går begge gjennom Lærdalstunnelen. Er tunnelen stengt, hjelper det ikke at fjellet er åpent.
+
+Rv7 over Hardangervidda og E134 over Haukelifjell går lenger sør og har ingen felles tunnel med de to andre.
+
+Spør assistenten din
+
+Med vegmcp i ChatGPT eller Claude får du svaret i samtalen, med de samme dataene som på denne siden.
+
+Hvilken veg over fjellet er best mellom Oslo og Bergen i morgen tidlig?
+Kopier
+Jeg kjører elbil fra Oslo i ettermiddag. Hvilken fjellovergang bør jeg velge, og hvor lader jeg før fjellet?
+Kopier
+
+Legg til vegmcp i ChatGPT eller Claude
+
+Til forsiden

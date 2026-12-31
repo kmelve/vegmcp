@@ -1,0 +1,173 @@
+HTTP 200
+Fjelloverganger nå
+
+Status fra kl. 02:16
+
+Dette er det assistenten din ser: status fra Statens vegvesens datatjeneste DATEX, og fra vegvesen.no/trafikk for fjelloverganger DATEX ikke dekker.
+
+Vis nærmest først
+Ikke sorter etter sted
+Der jeg er nå
+Oslo
+Bergen
+Trondheim
+Stavanger
+Kristiansand
+Lillehammer
+Ålesund
+Bodø
+Tromsø
+Alta
+
+Nærmest Bergen først, i luftlinje. Trykk ☆ for å holde en fjellovergang øverst. Stedet og stjernene lagres bare i denne nettleseren.
+
+★
+Kvalsund bru - HammerfestRv941 410 km
+Åpen, varsel
+Testdata for layoutsjekken.
+Vinterdriftsberedskapsoppfølgingsrapporteringssystemetsoversikt gjelder hele strekningen.
+☆
+VikafjelletRv1390 km
+Åpen
+☆
+HaukelifjellE134120 km
+Stengt
+Testdata for layoutsjekken.
+Mer informasjon: example.com/testdata/en/veldig/…
+☆
+HardangerviddaRv7130 km
+Åpen
+☆
+HemsedalsfjelletRv52180 km
+Periodevis stengt
+Testdata for layoutsjekken. Åpningstider
+Mandag – fredag: 06:00-09:00, 11:00-14:30, 16:00-20:00
+Mer info:
+vegvesen.no/vegprosjekter/riksv…
+☆
+FilefjellE16180 km
+Åpen
+☆
+SognefjelletFv55190 km
+Vinterstengt
+Testdata for layoutsjekken. En lang melding som må brytes over flere linjer på en smal skjerm uten å skyve siden til siden.
+☆
+ValdresflyeFv51220 km
+Kolonnekjøring
+Testdata for layoutsjekken. En lang melding som må brytes over flere linjer på en smal skjerm uten å skyve siden til siden.
+☆
+DovrefjellE6310 km
+Åpen
+☆
+KvikneRv3360 km
+Kolonnekjøring
+Testdata for layoutsjekken. En lang melding som må brytes over flere linjer på en smal skjerm uten å skyve siden til siden.
+☆
+Skibotndalen - Finskegrensa1 210 km
+Åpen, varsel
+Testdata for layoutsjekken. En lang melding som må brytes over flere linjer på en smal skjerm uten å skyve siden til siden.
+☆
+Vintervollen - Grense JakobselvFv88601 550 km
+Åpen
+☆
+ØseE6
+Ukjent
+Testdata for layoutsjekken. En lang melding som må brytes over flere linjer på en smal skjerm uten å skyve siden til siden.
+Historikk for alle fjelloverganger
+Status og historikk for alle tunneler
+Laget for deg som skal over fjellet
+Hyttetur og ferie
+
+Påske, vinterferie og fredag ettermiddag. Spør før dere pakker bilen, og få beskjed hvis noe endrer seg.
+
+Yrkessjåfører
+
+Varebil, buss og lastebil. Sjekk kolonnetider og stenginger på ruta for hele skiftet, ikke bare akkurat nå.
+
+Turister i leiebil
+
+Assistenten forklarer status og tidspunkt på turistens språk, og viser meldingen fra Statens vegvesen slik den er skrevet.
+
+Lange turer
+
+Ruter med flere fjelloverganger samme dag. Assistenten sjekker hver av dem for tidsrommet dere kjører.
+
+Spør som du ville spurt en venn
+
+Assistenten finner ut hvilke veger turen bruker, sjekker dem for tidspunktet du kjører, og sier fra hvis noe er stengt.
+
+Vi kjører Oslo–Bergen over Hardangervidda fredag kl. 8. Er det kolonnekjøring?
+Kopier
+Hvilke fjelloverganger er stengt akkurat nå?
+Kopier
+Er Oslofjordtunnelen åpen i kveld?
+Kopier
+Er det noe på E16 over Filefjell i ettermiddag?
+Kopier
+Sjekk Haukelifjell igjen om en time og si fra hvis noe har endret seg.
+Kopier
+
+Eksempel
+
+Vi skal til Geilo fredag ettermiddag via Hemsedal. Er fjellet åpent?
+
+Rv52 over Hemsedalsfjellet er stengt akkurat nå. Statens vegvesen skriver:
+
+Rv52 Hemsedalsfjellet
+Stengt på grunn av uvær. Ny vurdering kl. 14:00.
+Kilde: Statens vegvesen
+
+Rv7 over Hardangervidda er åpen, så den kan være et alternativ. Vil du at jeg sjekker igjen før dere drar?
+
+Legg den til
+
+Du trenger ingen app og ingen konto. Kopier adressen, og følg stegene for assistenten du bruker:
+
+Adresse
+https://vegmcp.no/mcp
+Kopier
+Claude
+claude.ai, Claude Desktop og mobilappen
+Åpne Customize og velg Connectors.
+Velg Add custom connector og lim inn adressen.
+Velg No sign-in og lagre. På Team og Enterprise legger en Owner den til under Organization settings.
+ChatGPT
+Business, Enterprise og Edu
+Le Chat
+Mistral
+Grok
+grok.com
+Meta Muse
+Settes opp i chatten
+For utviklere og kodeverktøy
+Hva assistenten får vite
+Fjelloverganger og tunneler
+
+Åpen, kolonnekjøring, periodevis stengt, stengt eller vinterstengt, for rundt 90 fjelloverganger og 40 tunneler, som Oslofjordtunnelen. For mange fjelloverganger også Statens vegvesens varsel for de neste seks timene.
+
+Turen din, time for time
+
+Alle vegene på ruta i tidsrommet du kjører, med en kort vurdering.
+
+Trafikkmeldinger
+
+Stenginger, vegarbeid og hendelser på et vegnummer, i et område eller på et tidspunkt.
+
+Hva som har endret seg
+
+Assistenten kan sjekke igjen senere og si fra bare om det som er nytt: stengt, åpnet igjen eller kolonne.
+
+Spørsmål og svar
+Koster det noe?
+Er dette fra Statens vegvesen?
+Hvor ferske er opplysningene?
+Kan assistenten si om fjellovergangen kommer til å stenge?
+Kan jeg se hvordan en fjellovergang har vært før?
+Kan jeg få beskjed når en fjellovergang stenger?
+Hvorfor snør det på siden til fjellovergangen?
+Hvorfor står meldingene alltid på norsk?
+Hva lagres om meg?
+Hva måler dere?
+Hva gjør assistenten hvis noe ikke virker?
+
+Meldingene viser det Statens vegvesen har publisert. De er ikke prognoser, og stenginger og kolonner kan komme på kort varsel. Sjekk vegvesen.no/trafikk eller ring 175 før du kjører over fjellet.

@@ -1,0 +1,175 @@
+HTTP 200
+Ta strona została przetłumaczona z norweskiego przy pomocy AI. Kieruj się własnym osądem, a jeśli coś wydaje się niejasne, sprawdź norweski oryginał.
+
+Przełęcze teraz
+
+Stan z 02:16
+
+To widzi twój asystent: stan z usługi danych DATEX Statens vegvesen oraz z vegvesen.no/trafikk dla przełęczy, których DATEX nie obejmuje. Komunikaty pozostają po norwesku.
+
+Pokaż najbliższe najpierw
+Nie sortuj według miejsca
+Tam, gdzie jestem teraz
+Oslo
+Bergen
+Trondheim
+Stavanger
+Kristiansand
+Lillehammer
+Ålesund
+Bodø
+Tromsø
+Alta
+
+Najpierw najbliższe: Bergen, w linii prostej. Dotknij ☆, żeby trzymać przełęcz na górze. Miejsce i gwiazdki są zapisywane tylko w tej przeglądarce.
+
+★
+Kvalsund bru - HammerfestRv941410 km
+Otwarta, ostrzeżenie
+Testdata for layoutsjekken.
+Vinterdriftsberedskapsoppfølgingsrapporteringssystemetsoversikt gjelder hele strekningen.
+☆
+VikafjelletRv1390 km
+Otwarta
+☆
+HaukelifjellE134120 km
+Zamknięta
+Testdata for layoutsjekken.
+Mer informasjon: example.com/testdata/en/veldig/…
+☆
+HardangerviddaRv7130 km
+Otwarta
+☆
+HemsedalsfjelletRv52180 km
+Okresowo zamknięta
+Testdata for layoutsjekken. Åpningstider
+Mandag – fredag: 06:00-09:00, 11:00-14:30, 16:00-20:00
+Mer info:
+vegvesen.no/vegprosjekter/riksv…
+☆
+FilefjellE16180 km
+Otwarta
+☆
+SognefjelletFv55190 km
+Zamknięta na zimę
+Testdata for layoutsjekken. En lang melding som må brytes over flere linjer på en smal skjerm uten å skyve siden til siden.
+☆
+ValdresflyeFv51220 km
+Jazda w konwoju
+Testdata for layoutsjekken. En lang melding som må brytes over flere linjer på en smal skjerm uten å skyve siden til siden.
+☆
+DovrefjellE6310 km
+Otwarta
+☆
+KvikneRv3360 km
+Jazda w konwoju
+Testdata for layoutsjekken. En lang melding som må brytes over flere linjer på en smal skjerm uten å skyve siden til siden.
+☆
+Skibotndalen - Finskegrensa1210 km
+Otwarta, ostrzeżenie
+Testdata for layoutsjekken. En lang melding som må brytes over flere linjer på en smal skjerm uten å skyve siden til siden.
+☆
+Vintervollen - Grense JakobselvFv88601550 km
+Otwarta
+☆
+ØseE6
+Nieznany
+Testdata for layoutsjekken. En lang melding som må brytes over flere linjer på en smal skjerm uten å skyve siden til siden.
+Historia każdej przełęczy
+Stan i historia każdego tunelu
+Dla każdego, kto jedzie przez góry
+Podróż do Norwegii
+
+Jedziesz zimą wypożyczonym samochodem? Asystent wyjaśni stan i godziny po polsku i pokaże oficjalny komunikat tak, jak napisał go Statens vegvesen.
+
+Domki i urlopy
+
+Wielkanoc, ferie zimowe i piątkowe popołudnia. Zapytaj, zanim spakujesz samochód, i dowiedz się, jeśli coś się zmieni.
+
+Kierowcy zawodowi
+
+Busy, autobusy i ciężarówki. Sprawdź godziny konwojów i zamknięcia na trasie na całą zmianę, nie tylko na teraz.
+
+Długie trasy
+
+Trasy z kilkoma przełęczami jednego dnia. Asystent sprawdzi każdą z nich na godziny, w których jedziesz.
+
+Pytaj tak, jak zapytałbyś znajomego
+
+Asystent ustala, których dróg używa trasa, sprawdza je na czas przejazdu i mówi, czy coś jest zamknięte.
+
+W piątek o 8 jedziemy z Oslo do Bergen przez Hardangervidda. Czy jest jazda w konwoju?
+Kopiuj
+Które przełęcze są teraz zamknięte?
+Kopiuj
+Czy Oslofjordtunnelen jest dziś wieczorem otwarty?
+Kopiuj
+Czy coś się dzieje na E16 przez Filefjell dziś po południu?
+Kopiuj
+Sprawdź Haukelifjell za godzinę i powiedz mi, jeśli coś się zmieniło.
+Kopiuj
+
+Przykład
+
+W piątek po południu jedziemy do Geilo przez Hemsedal. Czy przełęcz jest otwarta?
+
+Rv52 przez Hemsedalsfjellet jest teraz zamknięta, a Statens vegvesen oceni sytuację ponownie o 14:00. Ich komunikat, opublikowany po norwesku:
+
+Rv52 Hemsedalsfjellet
+Stengt på grunn av uvær. Ny vurdering kl. 14:00.
+Źródło: Statens vegvesen
+
+Rv7 przez Hardangervidda jest otwarta, więc może być alternatywą. Mam sprawdzić jeszcze raz przed wyjazdem?
+
+Dodaj
+
+Nie potrzebujesz aplikacji ani konta. Skopiuj adres, a potem wykonaj kroki dla asystenta, z którego korzystasz. Nazwy menu podajemy tak, jak wyglądają w angielskiej wersji aplikacji:
+
+Adres
+https://vegmcp.no/mcp
+Kopiuj
+Claude
+claude.ai, Claude Desktop i aplikacja mobilna
+Otwórz Customize i wybierz Connectors.
+Wybierz Add custom connector i wklej adres.
+Wybierz No sign-in i zapisz. W planach Team i Enterprise dodaje go Owner w Organization settings.
+ChatGPT
+Business, Enterprise i Edu
+Le Chat
+Mistral
+Grok
+grok.com
+Meta Muse
+Konfiguracja w rozmowie
+Dla programistów i narzędzi do kodowania
+Czego dowiaduje się asystent
+Przełęcze i tunele
+
+Otwarta, jazda w konwoju, krótko zamknięta, zamknięta lub zamknięta na zimę, dla około 90 przełęczy i 40 tuneli, takich jak Oslofjordtunnelen. Dla wielu przełęczy także prognoza Statens vegvesen na najbliższe sześć godzin.
+
+Twoja trasa, godzina po godzinie
+
+Każda droga na trasie na godziny, w których jedziesz, z krótką oceną.
+
+Komunikaty drogowe
+
+Zamknięcia, roboty drogowe i zdarzenia na drodze o danym numerze, w danym obszarze lub o danej porze.
+
+Co się zmieniło
+
+Asystent może sprawdzić później jeszcze raz i powiedzieć tylko o tym, co nowe: zamknięcie, ponowne otwarcie lub jazda w konwoju.
+
+Pytania i odpowiedzi
+Czy to coś kosztuje?
+Czy to od Statens vegvesen?
+Jak świeże są informacje?
+Czy asystent powie mi, że przełęcz zaraz zostanie zamknięta?
+Czy mogę zobaczyć, jak było na przełęczy wcześniej?
+Czy mogę dostać powiadomienie, gdy przełęcz zostanie zamknięta?
+Dlaczego na stronie przełęczy pada śnieg?
+Dlaczego komunikaty są zawsze po norwesku?
+Co jest o mnie przechowywane?
+Co mierzycie?
+Co zrobi asystent, jeśli coś się zepsuje?
+
+Komunikaty pokazują to, co opublikował Statens vegvesen. Nie są prognozami, a zamknięcia i konwoje mogą zacząć się z krótkim wyprzedzeniem. Przed przejazdem przez przełęcz sprawdź vegvesen.no/trafikk lub zadzwoń pod 175.

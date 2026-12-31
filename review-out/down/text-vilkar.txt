@@ -1,0 +1,36 @@
+HTTP 200
+Hva vegmcp er
+
+vegmcp er et privat, åpent prosjekt drevet av Knut Melvær. Det gir assistenter som Claude og ChatGPT og nettsiden vegmcp.no status for fjelloverganger, tunneler og trafikkmeldinger i Norge. vegmcp er ikke laget av, tilknyttet eller godkjent av Statens vegvesen.
+
+Vegdataene
+
+Dataene kommer fra Statens vegvesen og andre åpne kilder og kan være forsinket, ufullstendige eller feil. Noe kommer fra en pilot og er merket slik. Bruk vegmcp til å planlegge, ikke som eneste kilde når du skal kjøre.
+
+Sjekk alltid vegvesen.no/trafikk, skilt og bommer langs vegen, eller ring 175, før du kjører over en fjellovergang eller gjennom en tunnel. Det som står på stedet, gjelder.
+
+Bruk
+
+Du kan bruke vegmcp gratis, også i egne apper og assistenter. Bruk det med måte: Vi kan begrense eller stenge trafikk som belaster tjenesten eller kildene den henter fra.
+
+Tjenesten kan endres, ligge nede eller legges ned uten varsel.
+
+Lisenser
+
+Vegdataene tilhører Statens vegvesen og brukes under Norsk lisens for offentlige data (NLOD). Værvarselet kommer fra Meteorologisk institutt og kartet fra Kartverket, begge under CC BY 4.0. Bruker du dataene videre, gjelder lisensene deres.
+
+Koden er åpen under MIT-lisensen og ligger på GitHub.
+
+Ingen garanti
+
+vegmcp leveres som det er, uten garanti for at det er riktig, oppdatert eller tilgjengelig. Så langt loven tillater, er vi ikke ansvarlige for tap eller skade som følge av at du bruker eller stoler på tjenesten.
+
+Personvern
+
+Hva vi får når du bruker vegmcp, og hvor lenge det lagres, står på personvernsiden.
+
+Endringer og kontakt
+
+Vi kan endre disse vilkårene. Datoen øverst viser når de sist ble endret. Spørsmål kan du stille i saker på GitHub.
+
+Til forsiden

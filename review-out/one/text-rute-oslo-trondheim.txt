@@ -1,0 +1,70 @@
+HTTP 200
+I dag
+
+Vi vet ikke status for E6 Dovrefjell og Rv3 Kvikne akkurat nå.
+
+Sist sjekket kl. 02:20.
+
+E6
+Dovrefjell
+
+Via Gudbrandsdalen og over Dovrefjell
+
+Ukjent
+
+Beste tid på toppen: tor. 31. des. 04:00–07:00 Bra
+
+Høyeste punkt 759 moh.
+
+Rv3
+Kvikne
+
+Via Østerdalen og over Kvikne, inn på E6 ved Ulsberg
+
+Ukjent
+
+Beste tid på toppen: tor. 31. des. 04:00–07:00 Bra
+
+Høyeste punkt 759 moh.
+
+Tellingen starter da vi begynte å logge, 11. desember 2026. Hull i loggen kan få en stenging til å se lengre ut.
+
+Siden sier ikke at det er trygt å kjøre. Stenginger kan komme på kort varsel. Sjekk vegvesen.no/trafikk eller ring 175 før du drar, og ha med vinterutstyr.
+
+Hurtigladere nær fjellet
+
+Offentlige ladestasjoner med minst 50 kW innen 40 km fra hver ende av fjellovergangen, eller fra midten der vi ikke vet hvor den starter og slutter, nærmest først. Avstanden er i luftlinje, ikke langs vegen. På en veg uten fjellovergang leter vi rundt tunnelene.
+
+E6
+Dovrefjell
+Testladestasjon ved fjellstua med et veldig langt navn for layoutsjekken
+Testkommune, opptil 300 kW, 8 hurtigpunkter, 6,4 km unna, døgnåpen
+Testlader sentrum
+Lang-Testkommunenavnforlayoutsjekken, opptil 50 kW, 2 hurtigpunkter, 31,2 km unna
+Rv3
+Kvikne
+Testladestasjon ved fjellstua med et veldig langt navn for layoutsjekken
+Testkommune, opptil 300 kW, 8 hurtigpunkter, 6,4 km unna, døgnåpen
+Testlader sentrum
+Lang-Testkommunenavnforlayoutsjekken, opptil 50 kW, 2 hurtigpunkter, 31,2 km unna
+
+Trykk på en lader for å se den i Google Maps. Kilde: NOBIL fra Enova, CC BY 4.0. Sjekk at laderen virker før du regner med den.
+
+Slik velger du veg
+
+Mellom Oslo og Trondheim går det to veger over fjellet: E6 gjennom Gudbrandsdalen over Dovrefjell, og Rv3 gjennom Østerdalen over Kvikne. De møtes ved Ulsberg, så resten av turen til Trondheim er felles.
+
+Er Dovrefjell stengt eller har kolonnekjøring, kan Rv3 være et alternativ, og omvendt. Sjekk begge før du velger, og husk at en omkjøring kan bety en annen ladeplan.
+
+Spør assistenten din
+
+Med vegmcp i ChatGPT eller Claude får du svaret i samtalen, med de samme dataene som på denne siden.
+
+Hvilken veg over fjellet er best mellom Oslo og Trondheim i morgen tidlig?
+Kopier
+Jeg kjører elbil fra Oslo i ettermiddag. Hvilken fjellovergang bør jeg velge, og hvor lader jeg før fjellet?
+Kopier
+
+Legg til vegmcp i ChatGPT eller Claude
+
+Til forsiden

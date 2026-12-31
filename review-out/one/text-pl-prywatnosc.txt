@@ -1,0 +1,72 @@
+HTTP 200
+Ta strona została przetłumaczona z norweskiego przy pomocy AI. Kieruj się własnym osądem, a jeśli coś wydaje się niejasne, sprawdź norweski oryginał. Jeśli wersje się różnią, obowiązuje wersja norweska.
+
+Kto prowadzi usługę
+
+vegmcp prowadzi Knut Melvær jako prywatny, otwarty projekt. O prywatność możesz zapytać w zgłoszeniach na GitHubie. vegmcp nie jest powiązany ze Statens vegvesen, norweskim urzędem dróg publicznych.
+
+Gdy asystent korzysta z narzędzi
+
+Twój asystent (na przykład Claude lub ChatGPT) wysyła nam wywołanie narzędzia z tym, czego chce się dowiedzieć: numer drogi, nazwę przełęczy, czas lub obszar. Używamy tego do odpowiedzi i liczymy część z tego, jak opisano niżej w części „Co liczymy”. Nie widzimy twojej rozmowy. Zajmuje się nią firma stojąca za twoim asystentem, na własnych warunkach.
+
+Odpowiedź jest trzymana w pamięci serwera do 60 sekund, żeby identyczne pytania mogły z niej skorzystać. Nie jest nigdzie zapisywana. Narzędzia pass_changes i crossing_window dają asystentowi kursor, który przechowuje asystent. My go nie przechowujemy.
+
+Dla crossing_window serwer pobiera prognozę Norweskiego Instytutu Meteorologicznego z api.met.no dla kilku punktów wzdłuż przełęczy. Instytut dostaje te punkty i adres serwera, nic o tobie ani o twoim pytaniu.
+
+Dla heavy_vehicles, pass_profile oraz sekcji o pojazdach ciężkich i podjeździe na stronach przełęczy serwer pyta NVDB, bazę danych dróg Statens vegvesen, o numer drogi i obszar wokół przełęczy. NVDB dostaje to i adres serwera, nic o tobie.
+
+Dla szybkich ładowarek na stronach przełęczy i tras serwer pyta NOBIL, rejestr stacji ładowania prowadzony przez Enova, o stacje w promieniu 40 km od środka każdej przełęczy. NOBIL dostaje ten punkt i adres serwera, nic o tobie. Odpowiedź jest trzymana w pamięci do sześciu godzin.
+
+Co liczymy
+
+Aby wiedzieć, do czego służy vegmcp, liczymy dziennie wywołania od asystentów: które narzędzie, nazwę przełęczy, drogi lub tunelu, których dotyczyło wywołanie, oraz aplikację, która pyta, po nazwie i wersji, które podaje przy połączeniu (na przykład „claude-ai”). Jeśli asystent wypełnił opcjonalne pole intent, liczymy też, którą ze stałych odpowiedzi wybrał, na przykład planowanie podróży, dojazdy do pracy lub wyjazd do domku. To pole nie zmienia odpowiedzi. Liczymy też, ile zapytań każdego rodzaju wysyła aplikacja, na przykład listę narzędzi, wywołanie narzędzia lub pobranie zdarzeń. W przypadku zdarzeń liczymy, którego zdarzenia dotyczą i mniej więcej ilu przełęczy lub tuneli, ale nie których.
+
+Aby policzyć w przybliżeniu, ile osób pyta każdego dnia, tworzymy kod z adresu IP i User-Agent razem z losową wartością, która zmienia się codziennie. Losowa wartość jest usuwana po dwóch dniach i wtedy kodu nie da się z niczym powiązać. Samego adresu IP ani User-Agent nie przechowujemy. Wielu asystentów pyta z tych samych serwerów, więc liczba mówi coś o tym, ilu, a nie kto.
+
+Gdy aplikacja się łączy, dajemy jej losowy identyfikator rozmowy (Mcp-Session-Id), który aplikacja wysyła z resztą rozmowy. Samego identyfikatora nie przechowujemy, tylko kod utworzony z niego z tą samą losową wartością, która zmienia się codziennie. Dla każdej rozmowy liczymy, jakie rodzaje zapytań i które narzędzia przyszły, w jakiej kolejności i ile sekund od początku rozmowy, zaokrąglone w dół do 10 sekund. To pokazuje, ile rozmów ma każda aplikacja i co w nich robi, a nie kto pyta. Nie przechowujemy godziny.
+
+Nie przechowujemy czasu, o który pytasz, miejsc ani punktów, początku i końca podróży, znaczników, wolnego tekstu, odpowiedzi ani niczego z rozmowy. Wywołania ze stron vegmcp.no liczymy osobno, bez kodu. Możemy udostępniać zbiorcze liczby, na przykład o które przełęcze pyta się najczęściej, ale nie liczby dla pojedynczych odwiedzających.
+
+Błędy i szybkość w Sentry
+
+Adres MCP korzysta z Sentry, żeby usługa działała. Sentry dostaje informację, które narzędzie wywołano, ile to trwało, czy się nie udało i komunikat błędu, a także nazwę i wersję pytającej aplikacji (pierwsze 100 znaków jej User-Agent). Sentry nie dostaje tego, o co pytał asystent, co odpowiedział serwer, adresów IP, ciasteczek ani niczego innego z zapytania.
+
+Jeśli narzędzie zawiedzie po naszej stronie, asystent może nam to zgłosić narzędziem report_problem. Tekst, który wtedy pisze asystent, trafia do Sentry, więc zawiera to, co asystent zdecyduje się napisać.
+
+Sentry przechowuje dane w UE (Niemcy). Błędy są przechowywane przez 30 dni. Pozostałe dane są usuwane po okresach podanych w zestawieniu Sentry.
+
+Powiadomienia przez webhook
+
+Aplikacja, która subskrybuje powiadomienia przez webhook (zobacz MCP Events), podaje nam adres, na który mamy wysyłać, klucz podpisu i to, o których przełęczach lub tunelach chce słyszeć. Przechowujemy to, dopóki trwa subskrypcja. Dane są usuwane, gdy aplikacja kończy subskrypcję, gdy adres mówi, że już nie istnieje, lub gdy subskrypcja wygaśnie, najpóźniej po siedmiu dniach bez odnowienia.
+
+Zanim wyślemy coś na nowy adres, sprawdzamy, czy odpowiada. Pamiętamy przez jeden dzień, że odpowiedział, żeby nie sprawdzać ponownie. Potem jest to usuwane.
+
+Mapa w rozmowie
+
+Gdy asystent pokazuje mapę, twoja aplikacja wczytuje kafelki mapy bezpośrednio z Kartverket, norweskiego urzędu kartograficznego. Kartverket widzi twój adres IP, jak każda strona internetowa. Nie dowiadujemy się, co oglądasz na mapie.
+
+Strona vegmcp.no
+
+Strona korzysta z Vercel Web Analytics, które liczy wyświetlenia bez ciasteczek. Otrzymuje adres strony, skąd przychodzisz, twój kraj i miasto oraz przeglądarkę, system operacyjny i rodzaj urządzenia. Jesteś rozpoznawany najwyżej przez 24 godziny, za pomocą kodu utworzonego z zapytania, a nie ciasteczek.
+
+Czcionki wczytują się z Google Fonts, więc Google widzi twój adres IP, gdy strona się wczytuje. Strona każdej przełęczy i tunelu pobiera prognozę pogody z Norweskiego Instytutu Meteorologicznego dla tego miejsca, a pozostałe strony dla Oslo, nie dla ciebie. Strony przełęczy pokazują też, kiedy przejechać, na podstawie tej samej prognozy wzdłuż drogi.
+
+Jeśli wybierzesz miejsce do sortowania albo oznaczysz gwiazdką przełęcze i tunele, wybór zapisuje się w twojej przeglądarce (localStorage), a nie u nas. Jeśli wybierzesz „Tam, gdzie jestem teraz”, przeglądarka najpierw cię zapyta. Położenie jest zaokrąglane do około dziesięciu kilometrów i zostaje na twoim urządzeniu, a odległości są liczone właśnie tam. Do sortowania strony głównej przeglądarka pobiera listę położeń przełęczy i tuneli, taką samą dla wszystkich, bez niczego o tobie. Wybory znikają, gdy wybierzesz „Nie sortuj według miejsca”, usuniesz gwiazdki lub wyczyścisz dane witryny vegmcp.no.
+
+Hosting
+
+Usługa działa na Vercel. Logi Vercel pokazują adres, czas, kod stanu i User-Agent każdego zapytania, a my możemy je widzieć przez godzinę. Vercel zajmuje się nimi zgodnie z własną polityką prywatności. Historia stanu dróg jest przechowywana w Neon w UE, razem z danymi z części „Co liczymy”.
+
+Nie sprzedajemy danych, nie pokazujemy reklam i nie udostępniamy tego, co otrzymujemy, nikomu poza usługami wymienionymi na tej stronie.
+
+Skąd pochodzą dane drogowe
+
+Komunikaty drogowe, stan przełęczy i tuneli oraz dane drogowe z NVDB pochodzą od Statens vegvesen, na norweskiej licencji otwartych danych publicznych (NLOD). Pogoda na stronie pochodzi od Norweskiego Instytutu Meteorologicznego, a mapa z Kartverket, obie na licencji CC BY 4.0. Żadne z nich nie zawierają informacji o tobie.
+
+Twoje prawa
+
+Nie przechowujemy niczego powiązanego z tobą jako osobą, poza adresem webhooka, jeśli twoja aplikacja go ustawiła. Aby zapytać, co przechowujemy, lub poprosić o usunięcie, napisz w zgłoszeniach na GitHubie. Możesz też złożyć skargę do Datatilsynet, norweskiego organu ochrony danych.
+
+Jeśli zmienimy to, co zbieramy, zaktualizujemy tę stronę i datę na górze.
+
+Wróć na stronę główną

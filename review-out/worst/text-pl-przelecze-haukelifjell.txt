@@ -1,0 +1,197 @@
+HTTP 200
+Ta strona została przetłumaczona z norweskiego przy pomocy AI. Kieruj się własnym osądem, a jeśli coś wydaje się niejasne, sprawdź norweski oryginał.
+
+Teraz
+Od 30.12.2026, 23:16
+Zamknięta
+Ostatni komunikat Statens vegvesen, opublikowany po norwesku
+
+Po raz pierwszy zapisany przez nas 31.12.2026, 01:16
+
+Testdata for layoutsjekken.
+Mer informasjon: example.com/testdata/en/veldig/…
+
+Ostatnio sprawdzono 30.12.2026, 23:16
+
+Nie dostaliśmy nowych danych od Statens vegvesen od 30.12.2026, 23:16, więc to ostatni stan, jaki widzieliśmy. Najnowsze informacje znajdziesz na vegvesen.no/trafikk lub pod numerem 175.
+
+Kiedy przejechać
+
+Najlepsze pory na najwyższym odcinku w ciągu najbliższych 48 godzin, przy 45 minutach przez przełęcz. Oceniamy według najgorszej pogody na odcinku z prognozy MET wzdłuż drogi i według ryzyka zamknięcia podanego przez Statens vegvesen. Godziny są czasu norweskiego.
+
+czw., 31 gru 04:00–07:00
+Dobrze
+
+Za dnia, wiatr 5 m/s (porywy 8), bez śniegu, −9 °C.
+
+Pokaż na obrazku
+
+pt., 1 sty 04:00–06:00
+Dobrze
+
+Za dnia, wiatr 5 m/s (porywy 8), bez śniegu, −9 °C. Ponad dobę naprzód, więc mniej pewne.
+
+Pokaż na obrazku
+
+pt., 1 sty 02:00–03:00
+Niepewnie
+
+O zmierzchu, wiatr 11 m/s (porywy 18), śnieg 0,8 mm/h, −9 °C. Uwaga na: silny wiatr, silne porywy, śnieg, zamieć śnieżna, ryzyko zamknięcia lub konwoju, teraz okresowo zamknięta. Ponad dobę naprzód, więc mniej pewne.
+
+Pokaż na obrazku
+Unikaj
+czw., 31 gru 16:00 – pt., 1 sty 02:00: silny wiatr, silne porywy, śnieg, zamieć śnieżna, ciemno, ryzyko zamknięcia lub konwoju, teraz jazda w konwoju.
+Godzina po godzinie
+czw., 31 gru
+03
+06
+09
+12
+15
+18
+21
+pt., 1 sty
+00
+03
+06
+09
+12
+15
+18
+21
+sob., 2 sty
+00
+
+Dobrze
+Niepewnie
+Źle
+
+Najbliższy tydzień
+
+Pogoda w górach zmienia się szybko, więc dalsze dni są tylko orientacyjne.
+
+czw., 31 gru
+Dobrze przez jakiś czas
+Wiatr do 7 m/s za dnia, 2 mm śniegu w ciągu doby, −14 do −3 °C. Dość pewne.
+pt., 1 sty
+Źle
+Wiatr do 19 m/s za dnia, 31 mm śniegu w ciągu doby, −14 do −3 °C. Mniej pewne.
+sob., 2 sty
+Niepewnie
+Wiatr do 7 m/s za dnia, 2 mm śniegu w ciągu doby, −14 do −3 °C. Tylko orientacyjnie.
+niedz., 3 sty
+Dobrze przez jakiś czas
+Wiatr do 7 m/s za dnia, 2 mm śniegu w ciągu doby, −14 do −3 °C. Tylko orientacyjnie.
+pon., 4 sty
+Niepewnie
+Wiatr do 7 m/s za dnia, 2 mm śniegu w ciągu doby, −14 do −3 °C. Tylko orientacyjnie.
+wt., 5 sty
+Niepewnie
+Wiatr do 7 m/s za dnia, 2 mm śniegu w ciągu doby, −14 do −3 °C. Tylko orientacyjnie.
+śr., 6 sty
+Dobrze przez jakiś czas
+Wiatr do 7 m/s za dnia, 2 mm śniegu w ciągu doby, −14 do −3 °C. Tylko orientacyjnie.
+
+To jest ranking pór. Nie mówi, że przejazd jest bezpieczny. Przed wyjazdem sprawdź vegvesen.no/trafikk lub zadzwoń pod 175 i zabierz wyposażenie zimowe.
+
+Podjazd i zakręty
+
+Zmierzone na linii samej drogi z wysokościami z NVDB, między końcami odcinka, który Statens vegvesen wyznacza dla przełęczy.
+
+Zachód
+Wschód
+302 m n.p.m.
+10,7 km
+372 m n.p.m.
+Wysokości są rozciągnięte, żeby było je widać. Pomarańczowy fragment to najbardziej stromy pół kilometra z każdej strony.
+Najwyższy punkt
+759 m n.p.m.
+Najniższy punkt
+302 m n.p.m.
+Od zachodu: 457 m w górę na 4,8 km, średnio 9,5 %, najbardziej stromo 10,7 % na 500 m, 2,9 km od początku.
+Od wschodu: 387 m w górę na 5,9 km, średnio 6,5 %, najbardziej stromo 9,7 % na 500 m, 2,3 km od początku.
+↑ N
+
+Droga ma 10,7 km. W linii prostej końce dzieli 9,1 km, więc droga jest 1,18 razy dłuższa.
+
+Linia prosta: 9,1 km
+Droga: 10,7 km
+
+Zakręty o 180 stopni: 3. Łącznie droga skręca o 2 × 360°.
+
+Łagodniej na tę samą trasę: Hemsedalsfjellet (Rv52), najbardziej stromo 6,5 % na 500 m, zakręty o 180 stopni: 0.
+
+Źródło: sieć dróg w NVDB, bazie danych dróg Statens vegvesen (NLOD). Zobacz drogę w Vegkart. Nachylenie to średnia na 500 m, więc krótkie podjazdy mogą być bardziej strome. Zakręt o 180 stopni (serpentyna) to zakręt o 150 stopni lub więcej na odcinku 160 m.
+
+Szansa, że będzie otwarta, gdy dojedziesz
+
+Przybliżone liczby: nasz zapis zaczął się 11 grudnia 2026. Mówią, co się działo, a nie co się stanie.
+
+Następne godziny: 6
+
+Statens vegvesen szacuje szansę zamknięcia na 35%, a jazdy w konwoju na 60%. Szansa, że nie zostanie zamknięta: 65%.
+
+Gdy Statens vegvesen podawał 30–59% szansy na zamknięcie, przełęcz zamykano w ciągu 6 godzin w 26% zapisanych godzin (łącznie: 120), licząc wszystkie śledzone przełęcze.
+
+Dalej w przyszłość
+
+Od 17 grudnia (dni: 14) Haukelifjell: otwarta przez 81% czasu, konwój 14%, zamknięta 5%.
+
+Źródło: Statens vegvesen (DATEX II), NLOD, oraz własny zapis stanu vegmcp. Przed wyjazdem sprawdź vegvesen.no/trafikk lub zadzwoń pod 175.
+
+Szybkie ładowarki w pobliżu przełęczy
+
+Publiczne stacje ładowania o mocy co najmniej 50 kW w promieniu 40 km od każdego z końców przełęczy, od najbliższej. Odległość w linii prostej, nie wzdłuż drogi.
+
+Testladestasjon ved fjellstua med et veldig langt navn for layoutsjekken
+Testkommune, do 300 kW, szybkie punkty: 8, 6,4 km stąd, czynna całą dobę
+Testlader sentrum
+Lang-Testkommunenavnforlayoutsjekken, do 50 kW, szybkie punkty: 2, 31,2 km stąd
+
+Dotknij ładowarki, aby zobaczyć ją w Mapach Google. Źródło: NOBIL od Enova, CC BY 4.0. Sprawdź, czy ładowarka działa, zanim na nią liczysz.
+
+Pojazdy ciężkie
+
+Stan dla pojazdów ciężkich: Kolonnekjøring
+
+Największa masa całkowita
+50 t
+Najdłuższy zespół pojazdów
+19,5 m
+Najniższa wysokość
+4,2 m
+Svandalsflona vegoverbygg
+
+Klasa zimowa BkT8 - 40 tonn od 2026-11-01 do 2027-04-30.
+
+Pojazdy o masie powyżej 3500 kg muszą wozić łańcuchy śniegowe zawsze, gdy można spodziewać się śniegu lub lodu, a także przez cały okres, w którym wymagany jest bieżnik 5 mm. Statens vegvesen: Snow chains on heavy vehicles
+
+Dane drogowe z NVDB, bazy danych dróg Statens vegvesen. Wykazy dróg są przepisem i zawsze mają pierwszeństwo.
+
+Wszystkie zasady dla pojazdów ciężkich, po polsku
+
+Zapytaj asystenta
+
+Dodaj vegmcp do ChatGPT lub Claude i zapytaj na przykład:
+
+Kiedy jutro najlepiej przejechać przez przełęcz Haukelifjell, żeby uniknąć wiatru i śniegu?
+Kopiuj
+Czy przełęcz Haukelifjell jest teraz otwarta i czy w najbliższych godzinach może być jazda w konwoju lub zamknięcie?
+Kopiuj
+
+Dodaj vegmcp do ChatGPT lub Claude
+
+Historia
+
+Każda zmiana, jaką widzieliśmy. Godziny to chwila, w której zobaczyliśmy zmianę, do 15 minut po tym, jak nastąpiła.
+
+31.12.2026, 01:16
+Otwarta → Zamknięta
+Testdata for layoutsjekken.
+Mer informasjon: example.com/testdata/en/veldig/…
+30.12.2026, 23:16
+Pierwszy zapis: Otwarta
+
+Wszystkie przełęcze
+
+Strona główna

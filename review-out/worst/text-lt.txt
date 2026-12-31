@@ -1,0 +1,175 @@
+HTTP 200
+Šis puslapis išverstas iš norvegų kalbos naudojant DI. Vadovaukitės savo nuovoka, o jei kas nors atrodo neaišku, pasitikrinkite originalą norvegų kalba.
+
+Kalnų perėjos dabar
+
+Būklė 02:16
+
+Tai mato jūsų asistentas: būklė iš Statens vegvesen DATEX duomenų paslaugos ir iš vegvesen.no/trafikk perėjoms, kurių DATEX neapima. Pranešimai lieka norvegų kalba.
+
+Rodyti arčiausiai esančias pirmiausia
+Nerūšiuoti pagal vietą
+Ten, kur esu dabar
+Oslo
+Bergen
+Trondheim
+Stavanger
+Kristiansand
+Lillehammer
+Ålesund
+Bodø
+Tromsø
+Alta
+
+Pirmiausia arčiausiai: Bergen, tiesia linija. Bakstelėkite ☆, kad perėja liktų viršuje. Vieta ir žvaigždutės išsaugomos tik šioje naršyklėje.
+
+★
+Kvalsund bru - HammerfestRv941 410 km
+Atvira, įspėjimas
+Testdata for layoutsjekken.
+Vinterdriftsberedskapsoppfølgingsrapporteringssystemetsoversikt gjelder hele strekningen.
+☆
+VikafjelletRv1390 km
+Atvira
+☆
+HaukelifjellE134120 km
+Uždaryta
+Testdata for layoutsjekken.
+Mer informasjon: example.com/testdata/en/veldig/…
+☆
+HardangerviddaRv7130 km
+Atvira
+☆
+HemsedalsfjelletRv52180 km
+Kartais uždaryta
+Testdata for layoutsjekken. Åpningstider
+Mandag – fredag: 06:00-09:00, 11:00-14:30, 16:00-20:00
+Mer info:
+vegvesen.no/vegprosjekter/riksv…
+☆
+FilefjellE16180 km
+Atvira
+☆
+SognefjelletFv55190 km
+Uždaryta žiemai
+Testdata for layoutsjekken. En lang melding som må brytes over flere linjer på en smal skjerm uten å skyve siden til siden.
+☆
+ValdresflyeFv51220 km
+Važiavimas kolona
+Testdata for layoutsjekken. En lang melding som må brytes over flere linjer på en smal skjerm uten å skyve siden til siden.
+☆
+DovrefjellE6310 km
+Atvira
+☆
+KvikneRv3360 km
+Važiavimas kolona
+Testdata for layoutsjekken. En lang melding som må brytes over flere linjer på en smal skjerm uten å skyve siden til siden.
+☆
+Skibotndalen - Finskegrensa1 210 km
+Atvira, įspėjimas
+Testdata for layoutsjekken. En lang melding som må brytes over flere linjer på en smal skjerm uten å skyve siden til siden.
+☆
+Vintervollen - Grense JakobselvFv88601 550 km
+Atvira
+☆
+ØseE6
+Nežinoma
+Testdata for layoutsjekken. En lang melding som må brytes over flere linjer på en smal skjerm uten å skyve siden til siden.
+Kiekvienos kalnų perėjos istorija
+Kiekvieno tunelio būklė ir istorija
+Visiems, kas važiuoja per kalnus
+Kelionė į Norvegiją
+
+Žiemą vairuojate nuomotą automobilį? Asistentas lietuviškai paaiškins būklę ir laikus bei parodys oficialų pranešimą taip, kaip jį parašė Statens vegvesen.
+
+Nameliai ir atostogos
+
+Velykos, žiemos atostogos ir penktadienio popietės. Paklauskite prieš krausdami automobilį ir sužinokite, jei kas nors pasikeis.
+
+Profesionalūs vairuotojai
+
+Furgonai, autobusai ir sunkvežimiai. Patikrinkite kolonų laikus ir uždarymus maršrute visai pamainai, ne tik dabar.
+
+Ilgos kelionės
+
+Maršrutai su keliomis perėjomis per dieną. Asistentas patikrins kiekvieną iš jų tomis valandomis, kai važiuojate.
+
+Klauskite taip, kaip klaustumėte draugo
+
+Asistentas išsiaiškina, kuriais keliais eina kelionė, patikrina juos važiavimo laikui ir pasako, ar kas nors uždaryta.
+
+Penktadienį 8 val. važiuojame iš Oslo į Bergeną per Hardangervidda. Ar važiuojama kolona?
+Kopijuoti
+Kurios kalnų perėjos dabar uždarytos?
+Kopijuoti
+Ar Oslofjordtunnelen šįvakar atviras?
+Kopijuoti
+Ar šią popietę kas nors vyksta E16 per Filefjell?
+Kopijuoti
+Po valandos dar kartą patikrink Haukelifjell ir pasakyk, jei kas nors pasikeitė.
+Kopijuoti
+
+Pavyzdys
+
+Penktadienio popietę važiuojame į Geilo per Hemsedalį. Ar perėja atvira?
+
+Rv52 per Hemsedalsfjellet dabar uždaryta, o Statens vegvesen iš naujo įvertins 14:00. Jų pranešimas, paskelbtas norvegiškai:
+
+Rv52 Hemsedalsfjellet
+Stengt på grunn av uvær. Ny vurdering kl. 14:00.
+Šaltinis: Statens vegvesen
+
+Rv7 per Hardangervidda atvira, tad ji gali būti alternatyva. Ar patikrinti dar kartą prieš jums išvykstant?
+
+Pridėkite
+
+Jums nereikia programėlės ar paskyros. Nukopijuokite adresą ir atlikite veiksmus savo asistentui. Meniu pavadinimus pateikiame taip, kaip jie atrodo angliškoje programėlės versijoje:
+
+Adresas
+https://vegmcp.no/mcp
+Kopijuoti
+Claude
+claude.ai, Claude Desktop ir mobilioji programėlė
+Atidarykite Customize ir pasirinkite Connectors.
+Pasirinkite Add custom connector ir įklijuokite adresą.
+Pasirinkite No sign-in ir išsaugokite. Team ir Enterprise planuose jį prideda Owner per Organization settings.
+ChatGPT
+Business, Enterprise ir Edu
+Le Chat
+Mistral
+Grok
+grok.com
+Meta Muse
+Nustatoma pokalbyje
+Programuotojams ir kodavimo įrankiams
+Ką sužino jūsų asistentas
+Kalnų perėjos ir tuneliai
+
+Atvira, važiavimas kolona, trumpam uždaryta, uždaryta arba uždaryta žiemai, maždaug 90 perėjų ir 40 tunelių, pavyzdžiui, Oslofjordtunnelen. Daugeliui perėjų taip pat Statens vegvesen prognozė kitoms šešioms valandoms.
+
+Jūsų kelionė valanda po valandos
+
+Kiekvienas maršruto kelias tomis valandomis, kai važiuojate, su trumpu įvertinimu.
+
+Eismo pranešimai
+
+Uždarymai, kelio darbai ir įvykiai kelyje pagal numerį, vietovėje ar tam tikru laiku.
+
+Kas pasikeitė
+
+Asistentas gali vėliau patikrinti dar kartą ir pasakyti tik tai, kas nauja: uždaryta, vėl atidaryta ar važiuojama kolona.
+
+Klausimai ir atsakymai
+Ar tai kainuoja?
+Ar tai iš Statens vegvesen?
+Kokia šviežia informacija?
+Ar asistentas gali pasakyti, kad perėja tuoj bus uždaryta?
+Ar galiu pamatyti, kaip perėjoje buvo anksčiau?
+Ar galiu gauti pranešimą, kai perėja uždaroma?
+Kodėl perėjos puslapyje sninga?
+Kodėl pranešimai visada norvegiškai?
+Kas apie mane saugoma?
+Ką matuojate?
+Ką daro asistentas, jei kas nors sugenda?
+
+Pranešimai rodo tai, ką paskelbė Statens vegvesen. Tai ne prognozės, o uždarymai ir kolonos gali prasidėti netikėtai. Prieš važiuodami per kalnų perėją patikrinkite vegvesen.no/trafikk arba skambinkite 175.

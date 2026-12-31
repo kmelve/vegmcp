@@ -1,0 +1,38 @@
+HTTP 200
+Ta strona została przetłumaczona z norweskiego przy pomocy AI. Kieruj się własnym osądem, a jeśli coś wydaje się niejasne, sprawdź norweski oryginał. Jeśli wersje się różnią, obowiązuje wersja norweska.
+
+Czym jest vegmcp
+
+vegmcp to prywatny, otwarty projekt prowadzony przez Knuta Melværa. Daje asystentom takim jak Claude i ChatGPT oraz stronie vegmcp.no stan przełęczy górskich, tuneli i komunikatów drogowych w Norwegii. vegmcp nie jest tworzony, wspierany ani powiązany ze Statens vegvesen.
+
+Dane drogowe
+
+Dane pochodzą od Statens vegvesen i z innych otwartych źródeł i mogą być spóźnione, niepełne lub błędne. Część pochodzi z pilotażu i jest tak oznaczona. Używaj vegmcp do planowania, a nie jako jedynego źródła w czasie jazdy.
+
+Zawsze sprawdź vegvesen.no/trafikk, znaki i szlabany przy drodze lub zadzwoń pod 175, zanim pojedziesz przez przełęcz górską lub tunel. Liczy się to, co jest na drodze.
+
+Korzystanie
+
+Możesz korzystać z vegmcp bezpłatnie, także we własnych aplikacjach i asystentach. Korzystaj z umiarem: możemy ograniczyć lub zablokować ruch, który obciąża usługę lub źródła, z których czyta.
+
+Usługa może się zmienić, przestać działać lub zostać wyłączona bez uprzedzenia.
+
+Licencje
+
+Dane drogowe należą do Statens vegvesen i są używane na norweskiej licencji otwartych danych publicznych (NLOD). Pogoda pochodzi od Norweskiego Instytutu Meteorologicznego, a mapa z Kartverket, obie na licencji CC BY 4.0. Jeśli przekazujesz dane dalej, obowiązują ich licencje.
+
+Kod jest otwarty na licencji MIT i jest na GitHubie.
+
+Brak gwarancji
+
+vegmcp jest udostępniany w obecnej postaci, bez gwarancji, że jest poprawny, aktualny lub dostępny. W zakresie, na jaki pozwala prawo, nie odpowiadamy za straty ani szkody wynikające z korzystania z usługi lub polegania na niej.
+
+Prywatność
+
+Co otrzymujemy, gdy korzystasz z vegmcp, i jak długo to przechowujemy, opisuje strona o prywatności.
+
+Zmiany i kontakt
+
+Możemy zmienić te warunki. Data na górze pokazuje, kiedy zmieniły się ostatnio. Pytania kieruj do zgłoszeń na GitHubie.
+
+Wróć na stronę główną

@@ -1,0 +1,46 @@
+HTTP 200
+Šis puslapis išverstas iš norvegų kalbos naudojant DI. Vadovaukitės savo nuovoka, o jei kas nors atrodo neaišku, pasitikrinkite originalą norvegų kalba.
+
+Dabar
+Nuo 2026-12-30 23:24
+Uždaryta
+Paskutinis Statens vegvesen pranešimas, paskelbtas norvegiškai
+
+Pirmą kartą užfiksuota mūsų 2026-12-29 00:24
+
+Testdata for layoutsjekken. Stengt i dag fra kl. 20:00.
+Tunnelventilasjonsvedlikeholdsarbeidsplanleggingsmøtet er flyttet.
+vegvesen.no/trafikkinformasjon/…
+
+Šį pranešimą pirmą kartą matėme gruodžio 29 d., antradienis, todėl jame esantys žodžiai „i dag“ (šiandien) ir „i morgen“ (rytoj) nereiškia šiandienos.
+
+Paskutinį kartą tikrinta 2026-12-30 23:24
+
+Naujų duomenų iš Statens vegvesen negavome nuo 2026-12-30 23:24, tad tai paskutinė mūsų matyta būklė. Naujausią informaciją rasite vegvesen.no/trafikk arba paskambinę 175.
+
+Paklauskite asistento
+
+Pridėkite vegmcp prie ChatGPT ar Claude ir paklauskite, pavyzdžiui:
+
+Ar tunelis Oslofjordtunnelen šįvakar atviras?
+Kopijuoti
+Ar kelyje Rv23 prie tunelio Oslofjordtunnelen yra kas nors, ką verta žinoti prieš važiuojant?
+Kopijuoti
+
+Pridėkite vegmcp prie ChatGPT ar Claude
+
+Istorija
+
+Kiekvienas mūsų matytas pokytis. Laikas rodo, kada pokytį pamatėme, iki 15 minučių po to, kai jis įvyko.
+
+2026-12-29 00:24
+Atvira → Uždaryta
+Testdata for layoutsjekken. Stengt i dag fra kl. 20:00.
+Tunnelventilasjonsvedlikeholdsarbeidsplanleggingsmøtet er flyttet.
+vegvesen.no/trafikkinformasjon/…
+2026-12-28 02:24
+Pirmą kartą užfiksuota: Atvira
+
+Visi tuneliai
+
+Pradžios puslapis

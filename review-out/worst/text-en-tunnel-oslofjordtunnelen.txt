@@ -1,0 +1,46 @@
+HTTP 200
+This page is translated from Norwegian with AI. Use your own judgement, and check the Norwegian original if something seems unclear.
+
+Now
+Since 30 Dec 2026, 23:17
+Closed
+Latest message from Statens vegvesen, as published in Norwegian
+
+First logged by us 29 Dec 2026, 00:17
+
+Testdata for layoutsjekken. Stengt i dag fra kl. 20:00.
+Tunnelventilasjonsvedlikeholdsarbeidsplanleggingsmøtet er flyttet.
+vegvesen.no/trafikkinformasjon/…
+
+We first saw this message on Tuesday 29 December, so words in it like “i dag” (today) and “i morgen” (tomorrow) don't mean today.
+
+Last checked 30 Dec 2026, 23:17
+
+We haven't had new data from Statens vegvesen since 30 Dec 2026, 23:17, so this is the last status we saw. Check vegvesen.no/trafikk or call 175 for the newest.
+
+Ask your assistant
+
+Add vegmcp to ChatGPT or Claude, and ask, for example:
+
+Is Oslofjordtunnelen open tonight?
+Copy
+Is there anything on Rv23 near Oslofjordtunnelen I should know before I drive?
+Copy
+
+Add vegmcp to ChatGPT or Claude
+
+History
+
+Every change we've seen. Times are when we saw the change, up to 15 minutes after it happened.
+
+29 Dec 2026, 00:17
+Open → Closed
+Testdata for layoutsjekken. Stengt i dag fra kl. 20:00.
+Tunnelventilasjonsvedlikeholdsarbeidsplanleggingsmøtet er flyttet.
+vegvesen.no/trafikkinformasjon/…
+28 Dec 2026, 02:17
+First seen: Open
+
+All tunnels
+
+Front page

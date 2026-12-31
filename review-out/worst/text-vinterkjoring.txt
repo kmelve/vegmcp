@@ -1,0 +1,167 @@
+HTTP 200
+Reglene står på sidene vi lenker til, og de gjelder foran det som står her. Statens vegvesen har ikke lest denne siden.
+
+Sjekk fjellet før du drar
+Dekk
+Kjetting
+Kolonnekjøring
+Denne vinteren på fjellet
+Elbil i kulda
+Fra lader til lader over fjellet
+Leiebil om vinteren
+Bompenger og ferjer
+Slik kjører du på vinterføre
+Dagslys i dag
+Sjekk fjellet før du drar
+
+Fjelloverganger kan stenge eller få kolonnekjøring på kort varsel når det blåser og snør, og noen er stengt hele vinteren. Sjekk statusen rett før du kjører, og igjen underveis hvis turen er lang.
+
+Våre sider viser status nå, Statens vegvesens risiko for stenging de neste timene og hvordan det har gått siden vi begynte å logge. Den offisielle kilden er vegvesen.no/trafikk, og trafikkinformasjonen svarer på 175, eller +47 22 175 175 fra utlandet.
+
+Kilde: Statens vegvesen: trafikksentraler (175), Statens vegvesen: trafikkappen
+
+Dekk
+
+Om vinteren må dekkene ha minst 3 mm mønsterdybde. Sommerdekk kan ikke brukes på vinterføre.
+
+3 mm mønster fra 1. november til første søndag etter 2. påskedag. I Nordland, Troms og Finnmark fra 16. oktober til 30. april.
+Piggdekk er lov i de samme periodene, og da på alle hjulene.
+Piggfrie vinterdekk kan brukes hele året.
+Leier du bil, be utleieren bekrefte at bilen har vinterdekk.
+
+Kilde: Statens vegvesen: krav til dekk
+
+Kjetting
+
+Regelen er at bilen må ha vinterdekk, kjetting eller noe tilsvarende når føret krever det for å få nok veggrep. Ha med kjetting som passer dekkene om du skal over fjellet, og prøv å legge den på hjemme før du trenger den.
+
+For lastebiler og busser over 3500 kg gjelder egne krav til kjetting og dekk. Se siden for tunge kjøretøy.
+
+Kilde: Statens vegvesen: krav til dekk
+
+Kolonnekjøring
+
+Ved kolonnekjøring kjører du over fjellet bak en brøytebil eller ledebil, til faste tider. Det kan bli lang ventetid på travle dager, så sjekk om det finnes en annen veg.
+
+Kjør med fullt batteri eller full tank: det finnes ingen ladere eller bensinstasjoner på kolonnestrekningen.
+Ha lommelykt, slepetau og spade lett tilgjengelig, og ta med mat, varm drikke, varme klær og vintersko.
+Bruk nødblink, og tåkelys om du har det. Mist aldri bilen foran av syne, og hold jevn fart.
+Ikke forlat kolonnen eller snu. Stopper kolonnen, blir du i bilen.
+Mannskapet kan nekte biler med dårlige dekk, tekniske feil eller folk uten varme nok klær.
+
+Kilde: Statens vegvesen: slik kjører du i kolonne
+
+Denne vinteren på fjellet
+
+Siden vi begynte å logge 11. desember 2026, har fjelloverganger stengt 24 ganger. Dette er de som oftest har stengt eller hatt kolonnekjøring, og hvor lenge det vanligvis varte.
+
+Testfjellet med et veldig langt navn for layoutsjekken
+Stengt: 12 (varte vanligvis 2,5 t)
+Kolonne: 30 (varte vanligvis 4 t)
+Dovrefjell
+Stengt: 3 (varte vanligvis 1 t)
+Kolonne: 9 (varte vanligvis 2,5 t)
+Saltfjellet
+Stengt: 0
+Kolonne: 4 (varte vanligvis 11 t)
+
+Flest stenginger begynte om natten, mellom kl. 0 og 6. Varigheten er medianen for stenginger og kolonner som er over. Loggen er ung, så tallene er grove. Hver fjellovergang har mer på sin egen side.
+
+Disse har stengt om kvelden og åpnet igjen morgenen etter minst tre ganger, så regn med at de kan være stengt om natten: Valdresflye og Gardli - Bygdin. Slike nattestenginger er ikke talt med over.
+
+Kilde: vår logg av Statens vegvesens status (NLOD)
+
+Elbil i kulda
+
+Kulde gir kortere rekkevidde. I NAFs vintertest 2026, mellom minus 7 og minus 32 grader, kom bilene i snitt 38 prosent kortere enn WLTP-tallet, og den verste tapte 46 prosent. Regn med nær halvert rekkevidde for mange familiebiler når det er kaldt.
+
+Lad før du kjører opp mot fjellet, ikke på toppen, og la batteriet forvarme før hurtiglading. Våre sider for hver fjellovergang og hver rute viser hurtigladerne nær hver ende.
+
+Kilde: NAF: Elprix vinter 2026, rekkeviddetest, NAF: Elprix vinter 2026, ladetest
+
+Fra lader til lader over fjellet
+
+Med elbil teller ikke lengden på fjellovergangen, men avstanden fra den siste hurtigladeren før fjellet til den første etter. Slik er den over fjellovergangene flest kjører, og hvor lang rekkevidde bilen bør ha på papiret for å klare det i kulda.
+
+Testfjellet med et veldig langt navn for layoutsjekken
+Lader til lader: 125 km
+WLTP-rekkevidde å planlegge for: minst 260 km
+
+Avstanden er vegen over fjellet pluss luftlinjen til nærmeste hurtiglader på 50 kW eller mer ved hver ende, så den virkelige kjøreavstanden er litt lengre. Rekkevidden er regnet med NAFs snitt på 38 prosent kortere rekkevidde om vinteren, og med en femdel av batteriet igjen når du kommer fram, siden en lader kan være opptatt eller ute av drift. Bakken opp til fjellet bruker mer strøm i tillegg.
+
+Kilde: NAF: Elprix vinter 2026, NOBIL (CC BY 4.0), NVDB (NLOD)
+
+Leiebil om vinteren
+
+Leiebiler i Norge har vinterdekk om vinteren, fordi loven krever det. De fleste utleiestedene har også kjetting, men den følger ikke alltid med bilen. Spør når du henter bilen, ikke når du står ved foten av fjellet.
+
+Be om kjetting som passer dekkene hvis du skal over fjellet, og få vist hvordan den legges på.
+Sjekk at spylervæsken tåler frost, og at isskrape og snøkost ligger i bilen.
+Refleksvest ligger i alle leiebiler. Ta den på hver gang du går ut av bilen langs vegen.
+Sjekk om bilen skal ha bensin eller diesel før du fyller.
+Spør utleieren hvordan bompenger og ferjer blir betalt for bilen.
+
+Kilde: Visit Norway: vinterkjøring, Enterprise: vinterdekk på leiebiler
+
+Bompenger og ferjer
+
+Alle kjøretøy må betale bompenger i Norge. Med en utenlandsk bil kan du skaffe en AutoPASS-brikke med 20 prosent rabatt, men den må bestilles i god tid, for personbiler kan ikke få den på grensen. Du kan også registrere bilen hos Epass24 og kjøre uten brikke, uten rabatt.
+
+Gjør du ingen av delene, kommer regningen likevel, og det kan komme et gebyr for å finne eieren i bilens hjemland: for eksempel 5,10 euro for en tysk bil og 47,40 zloty for en polsk bil, etter satsene fra 1. mai 2025.
+
+Mange bilferjer leser registreringsnummeret når du kjører om bord. Med FerryPay legger du inn et bankkort og betaler fullpris uten faktura. Avtalen må være registrert senest to dager før ferjeturen, og du kan legge til biler du ikke eier. Uten avtale kommer det en faktura med gebyr.
+
+Kilde: AutoPASS: utenlandske kjøretøy, AutoPASS for ferje: FerryPay
+
+Slik kjører du på vinterføre
+
+Mye av det som gjør vinterkjøring tryggere, handler om god tid og myke bevegelser.
+
+Ha lysene på hele tiden, også om dagen. I tett snøvær bruker du lysene, ikke bare nødblinken.
+Fjern snø og is fra vinduer, lykter og tak før du kjører. Det er ulovlig å kjøre med mye snø på taket.
+Hold lengre avstand, og unngå brå bevegelser med ratt, gass og brems. Prøv bremsene på en rett strekning uten biler bak deg, så du kjenner hvor glatt det er.
+Hold jevn fart i motbakke, og bruk lavt gir nedover.
+Kjører du sakte, slipp lokale biler forbi der det er trygt.
+Kjør aldri forbi en bom eller et rødt lys som stenger vegen.
+Ha med varme klær, pledd, mat og drikke på fjellturer, i tilfelle bilen stopper.
+Senk farten der det er skilt for elg og hjort. Krysser ett dyr, kommer det ofte flere.
+
+Kilde: Visit Norway: vinterkjøring
+
+Dagslys i dag
+
+Mørket kommer tidlig, og over fjellet er det sjelden lys langs vegen. Slik er dagslyset 31. desember, i norsk tid, fra sør til nord.
+
+Haukelifjell
+Sola opp: 09:33 · Sola ned: 15:37
+Lyst nok til å se vegen: 7 t 57 min
+Dovrefjell
+Sola opp: 09:49 · Sola ned: 15:02
+Lyst nok til å se vegen: 7 t 24 min
+Saltfjellet
+Sola opp: 10:44 · Sola ned: 13:20
+Lyst nok til å se vegen: 6 t 7 min
+Kvænangsfjellet
+Ved Kvænangsfjellet står ikke sola opp i dag, men det er noen timer med skumring midt på dagen.
+Lyst nok til å se vegen: 4 t 26 min
+
+Kjør over fjellet i de lyse timene hvis du kan. Lyst nok betyr at sola står mindre enn 6 grader under horisonten. Tidene er regnet ut fra solas høyde og kan bomme med et par minutter.
+
+Planlegg med sidene våre
+Er fjellovergangene åpne nå?
+Oslo–Bergen over fjellet
+Oslo–Trondheim over fjellet
+Bergen–Sogndal
+Tunge kjøretøy om vinteren
+Spør assistenten din
+
+Med vegmcp i ChatGPT eller Claude får du svaret i samtalen, med de samme dataene som på disse sidene.
+
+Er Haukelifjell åpen nå, og når er det best å kjøre over i morgen?
+Kopier
+Jeg kjører elbil fra Oslo til Bergen i morgen. Hvilken fjellovergang bør jeg velge, og hvor lader jeg før fjellet?
+Kopier
+
+Legg til vegmcp i ChatGPT eller Claude
+
+Til forsiden

@@ -1,0 +1,193 @@
+HTTP 200
+Šis puslapis išverstas iš norvegų kalbos naudojant DI. Vadovaukitės savo nuovoka, o jei kas nors atrodo neaišku, pasitikrinkite originalą norvegų kalba.
+
+Taisyklės yra puslapiuose, į kuriuos vedame, ir jos galioja virš to, kas parašyta čia. Statens vegvesen šio puslapio neskaitė.
+
+Patikrinkite perėją prieš išvažiuodami
+Padangos
+Grandinės
+Važiavimas kolona
+Ši žiema perėjose
+Elektromobilis šaltyje
+Nuo įkroviklio iki įkroviklio per kalnus
+Nuomotas automobilis žiemą
+Kelių mokesčiai ir keltai
+Kaip vairuoti sniegu ir ledu
+Dienos šviesa šiandien
+Patikrinkite perėją prieš išvažiuodami
+
+Kalnų perėjos gali būti uždarytos arba pereiti prie važiavimo kolona be ilgo įspėjimo, kai pučia vėjas ir sninga, o kai kurios uždarytos visą žiemą. Patikrinkite būklę prieš pat kelionę, o ilgoje kelionėje ir pakeliui.
+
+Mūsų puslapiai rodo dabartinę būklę, Statens vegvesen uždarymo rizikos įvertinimą kitoms valandoms ir tai, kaip buvo nuo mūsų žurnalo pradžios. Oficialus šaltinis yra vegvesen.no/trafikk, o kelių eismo informacija atsako numeriu 175 Norvegijoje arba +47 22 175 175 iš užsienio.
+
+Šaltinis: Statens vegvesen: eismo centrai (175, angliškai), Statens vegvesen: eismo programėlė (angliškai)
+
+Padangos
+
+Žiemą padangų protektorius turi būti bent 3 mm. Vasarinių padangų žiemos kelyje naudoti negalima.
+
+3 mm protektorius nuo lapkričio 1 d. iki pirmojo sekmadienio po Velykų pirmadienio. Nordlande, Tromse ir Finnmarke nuo spalio 16 d. iki balandžio 30 d.
+Dygliuotos padangos leidžiamos tais pačiais laikotarpiais, ir tada ant visų ratų.
+Žiemines padangas be dyglių galima naudoti visus metus.
+Jei nuomojatės automobilį, paprašykite nuomotojo patvirtinti, kad jis turi žiemines padangas.
+
+Šaltinis: Statens vegvesen: reikalavimai padangoms (angliškai)
+
+Grandinės
+
+Taisyklė sako, kad automobilis turi turėti žiemines padangas, grandines ar ką nors panašaus, kai to reikia pakankamam sukibimui. Jei važiuojate per kalnus, turėkite padangoms tinkančias grandines ir pabandykite jas uždėti dar prieš prireikiant.
+
+Sunkvežimiams ir autobusams virš 3500 kg galioja atskiros grandinių ir padangų taisyklės. Žr. puslapį sunkiosioms transporto priemonėms.
+
+Šaltinis: Statens vegvesen: reikalavimai padangoms (angliškai)
+
+Važiavimas kolona
+
+Važiuojant kolona (kolonnekjøring) perėją kertate paskui sniego valytuvą ar vedantįjį automobilį, nustatytu laiku. Judriomis dienomis laukti gali tekti ilgai, tad patikrinkite, ar yra kitas kelias.
+
+Išvažiuokite su pilna baterija ar pilnu baku: kolonos maršrute nėra įkrovimo ar degalinių.
+Turėkite po ranka žibintuvėlį, vilkimo lyną ir kastuvą, pasiimkite maisto, karšto gėrimo, šiltų drabužių ir žieminius batus.
+Įjunkite avarinį signalą, o jei turite, ir rūko žibintus. Nepameskite iš akių priekyje važiuojančio automobilio ir laikykitės tolygaus greičio.
+Nepalikite kolonos ir neapsisukite. Jei kolona sustoja, likite automobilyje.
+Įgula gali neįleisti automobilių su netinkamomis padangomis ar gedimais ir žmonių be pakankamai šiltų drabužių.
+
+Šaltinis: Statens vegvesen: kaip važiuoti kolona (angliškai)
+
+Ši žiema perėjose
+
+Nuo tada, kai 2026 m. gruodžio 11 d. pradėjome registruoti, perėjos buvo uždarytos 24 kartus. Štai tos, kurios dažniausiai buvo uždarytos arba kuriose važiuota kolona, ir kiek tai paprastai truko.
+
+Testfjellet med et veldig langt navn for layoutsjekken
+Uždaryta: 12 (paprastai truko 2,5 val.)
+Kolona: 30 (paprastai truko 4 val.)
+Dovrefjell
+Uždaryta: 3 (paprastai truko 1 val.)
+Kolona: 9 (paprastai truko 2,5 val.)
+Saltfjellet
+Uždaryta: 0
+Kolona: 4 (paprastai truko 11 val.)
+
+Daugiausia uždarymų prasidėjo naktį, nuo vidurnakčio iki 6 val. Trukmė yra pasibaigusių uždarymų ir kolonų mediana. Mūsų registras jaunas, todėl skaičiai apytiksliai. Kiekviena perėja turi daugiau savo puslapyje.
+
+Šios perėjos bent tris kartus buvo uždarytos vakare ir vėl atidarytos kitą rytą, todėl tikėkitės, kad naktį jos gali būti uždarytos: Valdresflye ir Gardli - Bygdin. Šie naktiniai uždarymai aukščiau neskaičiuojami.
+
+Šaltinis: mūsų Statens vegvesen būsenos registras (NLOD)
+
+Elektromobilis šaltyje
+
+Šaltis mažina nuvažiuojamą atstumą. Norvegijos automobilininkų asociacijos NAF 2026 m. žiemos teste, esant nuo minus 7 iki minus 32 °C, automobiliai vidutiniškai nuvažiavo 38 % mažiau nei pagal WLTP, o blogiausias prarado 46 %. Daugeliui šeimos automobilių šaltyje planuokite beveik perpus mažesnį atstumą.
+
+Įkraukite prieš kildami į perėją, o ne viršuje, ir prieš greitąjį įkrovimą leiskite baterijai įšilti. Mūsų perėjų ir maršrutų puslapiai rodo greituosius įkroviklius prie abiejų galų.
+
+Šaltinis: NAF: Elprix žiema 2026, nuvažiuojamo atstumo testas (norvegiškai), NAF: Elprix žiema 2026, įkrovimo testas (norvegiškai)
+
+Nuo įkroviklio iki įkroviklio per kalnus
+
+Elektromobiliu svarbu ne perėjos ilgis, o atstumas nuo paskutinio greitojo įkroviklio prieš ją iki pirmojo už jos. Štai tas atstumas per dažniausiai važiuojamas perėjas ir nominali rida, kurios automobiliui reikia jį įveikti šaltyje.
+
+Testfjellet med et veldig langt navn for layoutsjekken
+Nuo įkroviklio iki įkroviklio: 125 km
+WLTP rida planavimui: bent 260 km
+
+Atstumas yra kelias per perėją ir tiesi linija iki artimiausio bent 50 kW greitojo įkroviklio kiekviename gale, todėl tikrasis kelias šiek tiek ilgesnis. Rida apskaičiuota pagal NAF vidurkį, 38 procentais trumpesnę žiemą, atvykus su penktadaliu baterijos, nes įkroviklis gali būti užimtas ar neveikti. Įkalnė į perėją dar papildomai naudoja daugiau energijos.
+
+Šaltinis: NAF: Elprix vinter 2026, NOBIL (CC BY 4.0), NVDB (NLOD)
+
+Nuomotas automobilis žiemą
+
+Nuomojami automobiliai Norvegijoje žiemą turi žiemines padangas, nes to reikalauja įstatymas. Dauguma nuomos punktų turi ir grandines, bet jos ne visada būna automobilyje. Paklauskite, kai atsiimate automobilį, o ne prie perėjos papėdės.
+
+Jei važiuosite per kalnus, paprašykite padangoms tinkančių grandinių ir kad parodytų, kaip jas uždėti.
+Patikrinkite, ar langų plovimo skystis atsparus šalčiui ir ar automobilyje yra ledo grandiklis ir sniego šepetys.
+Kiekviename nuomotame automobilyje yra atšvaitinė liemenė. Vilkėkite ją kaskart, kai išlipate prie kelio.
+Prieš pildami kurą patikrinkite, ar automobiliui reikia benzino, ar dyzelino.
+Paklauskite nuomos bendrovės, kaip už šį automobilį mokami kelių mokesčiai ir keltai.
+
+Šaltinis: Visit Norway: vairavimas žiemą, Enterprise: žieminės padangos nuomojamuose automobiliuose
+
+Kelių mokesčiai ir keltai
+
+Norvegijoje kiekviena transporto priemonė moka kelių mokesčius. Su užsienio automobiliu galite gauti AutoPASS žymą su 20 procentų nuolaida, bet užsisakykite ją gerokai iš anksto, nes lengvieji automobiliai jos pasienyje negauna. Taip pat galite užregistruoti automobilį Epass24 ir važiuoti be žymos, be nuolaidos.
+
+Jei nepadarysite nei vieno, nei kito, sąskaita vis tiek ateis, ir gali būti imamas mokestis už savininko paiešką automobilio šalyje: pavyzdžiui, 5,10 euro už vokišką automobilį, pagal tarifus nuo 2025 m. gegužės 1 d.
+
+Daugelis keltų nuskaito valstybinį numerį, kai įvažiuojate į denį. Su FerryPay pridedate banko kortelę ir mokate visą kainą be sąskaitos. Sutartį reikia užregistruoti likus bent dviem dienoms iki kelionės keltu, o pridėti galima ir ne jums priklausančius automobilius. Be sutarties ateina sąskaita su mokesčiu.
+
+Šaltinis: AutoPASS: užsienio transporto priemonės, AutoPASS keltams: FerryPay
+
+Kaip vairuoti sniegu ir ledu
+
+Dauguma to, kas daro važiavimą žiemą saugesnį, priklauso nuo laiko ir sklandžių judesių.
+
+Visada važiuokite įjungę šviesas, taip pat dieną. Per smarkų snygį naudokite šviesas, ne vien avarinį signalą.
+Prieš važiuodami nuvalykite sniegą ir ledą nuo langų, žibintų ir stogo. Važiuoti su daug sniego ant stogo draudžiama.
+Laikykitės didesnio atstumo ir venkite staigių judesių vairu, akseleratoriumi ir stabdžiais. Išbandykite stabdžius tiesiame ruože, kai už jūsų nieko nėra, kad pajustumėte, kaip slidu.
+Į kalną važiuokite tolygiu greičiu, nuo kalno naudokite žemą pavarą.
+Jei važiuojate lėtai, praleiskite vietinius, kai saugu.
+Niekada neapvažiuokite užtvaro ar raudono šviesoforo, uždarančio kelią.
+Į kalnus pasiimkite šiltų drabužių, antklodžių, maisto ir gėrimų, jei automobilis sustotų.
+Sulėtinkite ten, kur ženklai įspėja apie briedžius ir elnius. Jei kelią kerta vienas gyvūnas, dažnai paskui eina daugiau.
+
+Šaltinis: Visit Norway: vairavimas žiemą
+
+Dienos šviesa šiandien
+
+Sutemsta anksti, o keliai per kalnus retai apšviesti. Tokia dienos šviesa gruodžio 31 d. Norvegijos laiku, nuo pietų iki šiaurės.
+
+Haukelifjell
+Saulėtekis: 09:33 · Saulėlydis: 15:37
+Pakankamai šviesu matyti kelią: 7 val. 57 min.
+Dovrefjell
+Saulėtekis: 09:49 · Saulėlydis: 15:02
+Pakankamai šviesu matyti kelią: 7 val. 24 min.
+Saltfjellet
+Saulėtekis: 10:44 · Saulėlydis: 13:20
+Pakankamai šviesu matyti kelią: 6 val. 7 min.
+Kvænangsfjellet
+Prie Kvænangsfjellet saulė šiandien nepateka, bet vidurdienį būna kelios prieblandos valandos.
+Pakankamai šviesu matyti kelią: 4 val. 26 min.
+
+Jei galite, per kalnus važiuokite šviesiu paros metu. Pakankamai šviesu reiškia, kad saulė yra mažiau nei 6 laipsniais žemiau horizonto. Laikai apskaičiuoti pagal saulės padėtį ir gali skirtis keliomis minutėmis.
+
+Žodžiai, kuriuos matysite perėjų puslapiuose
+
+Statens vegvesen pranešimai yra norvegiškai, kaip jie parašyti, o jų sąlygos draudžia juos versti. Štai dažniausi žodžiai.
+
+Åpen
+atvira
+Stengt
+uždaryta
+Vinterstengt
+uždaryta visą žiemą
+Kolonnekjøring
+važiavimas kolona paskui sniego valytuvą
+Stengt i perioder
+kelis kartus uždaroma ir vėl atidaroma
+Nattestengt
+uždaryta naktį
+Kjetting
+grandinės
+Glatt
+slidu
+Snø
+sniegas
+Vegarbeid
+kelio darbai
+Planuokite su mūsų puslapiais
+Ar kalnų perėjos dabar atviros?
+Oslas–Bergenas per kalnus (angliškai)
+Oslas–Tronheimas per kalnus (angliškai)
+Bergenas–Sogndalis (angliškai)
+Sunkiosios transporto priemonės žiemą
+Paklauskite savo asistento
+
+Su vegmcp ChatGPT ar Claude atsakymą gaunate pokalbyje, iš tų pačių duomenų kaip šiuose puslapiuose.
+
+Ar Haukelifjell dabar atvira ir kada geriausia važiuoti rytoj?
+Kopijuoti
+Rytoj važiuoju išsinuomotu elektromobiliu iš Oslo į Bergeną. Kurią perėją rinktis ir kur įkrauti prieš ją?
+Kopijuoti
+
+Pridėkite vegmcp prie ChatGPT ar Claude
+
+Į pradžios puslapį

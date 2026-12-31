@@ -1,0 +1,81 @@
+HTTP 200
+This page is translated from Norwegian with AI. Use your own judgement, and check the Norwegian original if something seems unclear.
+
+Today
+
+Open now: E16 Filefjell and Rv7 Hardangervidda. Rv52 Hemsedalsfjellet (closed at times) and E134 Haukelifjell (closed) have problems.
+
+Last checked at 02:23.
+
+E16
+Filefjell
+
+Through Valdres and the Lærdal Tunnel
+
+Open
+
+Lærdalstunnelen: open.
+
+Since 17 December: 0 closures and 3 periods of convoy driving.
+
+All about Filefjell
+
+Rv52
+Hemsedalsfjellet
+
+Through Gol and Hemsedal, joining the E16 at Borlaug and going through the Lærdal Tunnel
+
+Closed at times
+
+Lærdalstunnelen: open.
+
+Since 17 December: 2 closures and 0 periods of convoy driving, longest closure 3.5 hours.
+
+All about Hemsedalsfjellet
+
+Rv7
+Hardangervidda
+
+Through Geilo, across the plateau and down to Eidfjord
+
+Open
+
+Since 17 December: 4 closures and 5 periods of convoy driving, longest closure 7 hours.
+
+All about Hardangervidda
+
+E134
+Haukelifjell
+
+Through Kongsberg and Røldal, the southernmost road
+
+Closed
+
+Since 17 December: 6 closures and 6 periods of convoy driving, longest closure 10.5 hours.
+
+All about Haukelifjell
+
+The count starts when our log began, on 11 December 2026. Gaps in the log can make a closure look longer.
+
+This page doesn't say it's safe to drive. Closures can come at short notice. Check vegvesen.no/trafikk or call 175 before you leave, and bring winter gear.
+
+How to choose a road
+
+Four roads cross the mountains between Oslo and Bergen. When one is closed or has convoy driving, another is often open, so check all four before you choose.
+
+The E16 over Filefjell and the Rv52 over Hemsedalsfjellet both go through the Lærdal Tunnel. If the tunnel is closed, an open pass doesn't help.
+
+The Rv7 over Hardangervidda and the E134 over Haukelifjell run further south and share no tunnel with the other two.
+
+Ask your assistant
+
+With vegmcp in ChatGPT or Claude you get the answer in the chat, from the same data as this page.
+
+Which road over the mountains is best from Oslo to Bergen tomorrow morning?
+Copy
+I'm driving an EV from Oslo this afternoon. Which mountain pass should I take, and where do I charge before it?
+Copy
+
+Add vegmcp to ChatGPT or Claude
+
+To the front page

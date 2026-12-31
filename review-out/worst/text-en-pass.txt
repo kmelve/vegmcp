@@ -1,0 +1,106 @@
+HTTP 200
+This page is translated from Norwegian with AI. Use your own judgement, and check the Norwegian original if something seems unclear.
+
+At 02:16 Norway time, 7 of the 13 mountain passes we follow are open. 2 of them have a warning from Statens vegvesen. 3 have convoy driving or close at times. 2 are closed or closed for winter. for 1 we don't know the status right now.
+
+Show nearest first
+Don't sort by place
+Where I am now
+Oslo
+Bergen
+Trondheim
+Stavanger
+Kristiansand
+Lillehammer
+Ålesund
+Bodø
+Tromsø
+Alta
+
+Nearest to Bergen first, as the crow flies. Tap ☆ to keep a pass at the top. The place and the stars are saved in this browser only.
+
+★
+Kvalsund bru - HammerfestRv941,410 km
+Open, warning
+35% risk of closure and 60% risk of convoy driving in the next 6 hours
+☆
+VikafjelletRv1390 km
+Open
+60% risk of convoy driving in the next 6 hours
+☆
+HaukelifjellE134120 km
+Closed
+☆
+HardangerviddaRv7130 km
+Open
+☆
+HemsedalsfjelletRv52180 km
+Closed at times
+60% risk of convoy driving in the next 6 hours
+☆
+FilefjellE16180 km
+Open
+60% risk of convoy driving in the next 6 hours
+☆
+SognefjelletFv55190 km
+Closed for winter
+35% risk of closure in the next 6 hours
+☆
+ValdresflyeFv51220 km
+Convoy driving
+35% risk of closure in the next 6 hours
+☆
+DovrefjellE6310 km
+Open
+35% risk of closure and 60% risk of convoy driving in the next 6 hours
+☆
+KvikneRv3360 km
+Convoy driving
+☆
+Skibotndalen - Finskegrensa1,210 km
+Open, warning
+35% risk of closure and 60% risk of convoy driving in the next 6 hours
+☆
+Vintervollen - Grense JakobselvFv88601,550 km
+Open
+60% risk of convoy driving in the next 6 hours
+☆
+ØseE6
+Unknown
+Are the mountain passes open now?
+
+Short answers for the passes people ask about most. Each answer is built from Statens vegvesen's latest status when this page was made.
+
+Is Hardangervidda open now?
+
+Yes, Rv7 Hardangervidda is open. The nearest fast charger we find is Testladestasjon ved fjellstua med et veldig langt navn for layoutsjekken in Testkommune, up to 300 kW and 6.4 km away in a straight line. Checked at 02:16 Norway time. More about Hardangervidda
+
+Is Haukelifjell open now?
+
+No, E134 Haukelifjell is closed. The nearest fast charger we find is Testladestasjon ved fjellstua med et veldig langt navn for layoutsjekken in Testkommune, up to 300 kW and 6.4 km away in a straight line. Checked at 02:16 Norway time. More about Haukelifjell
+
+Is Dovrefjell open now?
+
+Yes, E6 Dovrefjell is open. Statens vegvesen puts the chance of a closure at 35% and of convoy driving at 60% over the next 6 hours. The nearest fast charger we find is Testladestasjon ved fjellstua med et veldig langt navn for layoutsjekken in Testkommune, up to 300 kW and 6.4 km away in a straight line. Checked at 02:16 Norway time. More about Dovrefjell
+
+Is Filefjell open now?
+
+Yes, E16 Filefjell is open. Statens vegvesen puts the chance of a closure at 0% and of convoy driving at 60% over the next 6 hours. The nearest fast charger we find is Testladestasjon ved fjellstua med et veldig langt navn for layoutsjekken in Testkommune, up to 300 kW and 6.4 km away in a straight line. Checked at 02:16 Norway time. More about Filefjell
+
+Is Hemsedalsfjellet open now?
+
+Partly. Rv52 Hemsedalsfjellet closes at times. Statens vegvesen puts the chance of a closure at 0% and of convoy driving at 60% over the next 6 hours. The nearest fast charger we find is Testladestasjon ved fjellstua med et veldig langt navn for layoutsjekken in Testkommune, up to 300 kW and 6.4 km away in a straight line. Checked at 02:16 Norway time. More about Hemsedalsfjellet
+
+Is Sognefjellet open now?
+
+No, Fv55 Sognefjellet is closed for winter. Statens vegvesen puts the chance of a closure at 35% and of convoy driving at 5% over the next 6 hours. The nearest fast charger we find is Testladestasjon ved fjellstua med et veldig langt navn for layoutsjekken in Testkommune, up to 300 kW and 6.4 km away in a straight line. Checked at 02:16 Norway time. More about Sognefjellet
+
+Is Valdresflye open now?
+
+Yes, but only in convoy: on Fv51 Valdresflye you drive in a line behind the snowplough. Statens vegvesen puts the chance of a closure at 35% and of convoy driving at 5% over the next 6 hours. The nearest fast charger we find is Testladestasjon ved fjellstua med et veldig langt navn for layoutsjekken in Testkommune, up to 300 kW and 6.4 km away in a straight line. Checked at 02:16 Norway time. More about Valdresflye
+
+Crossing the mountains in winter for the first time? Read the winter driving guide.
+
+Status and risk: Statens vegvesen (DATEX II), NLOD. Chargers: NOBIL by Enova, CC BY 4.0. Check vegvesen.no/trafikk or call 175 before you drive.
+
+Front page

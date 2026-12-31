@@ -1,0 +1,67 @@
+HTTP 200
+This page is translated from Norwegian with AI. Use your own judgement, and check the Norwegian original if something seems unclear.
+
+The rules
+
+Vehicles over 3,500 kg must carry snow chains whenever snow or ice can be expected, and always in the period when 5 mm tread is required.
+
+Source: Statens vegvesen: Snow chains on heavy vehicles
+
+A motor vehicle needs at least 3 chains (1 front, 2 on the drive axle). A combination where both units are over 3.5 t, with twin drive wheels: 7 (1 front, 4 drive axle, 2 trailer). With single drive wheels or double chains: 5 (1 + 2 + 2). Automatic chains replace two chains on a twin drive axle.
+
+Source: Statens vegvesen: Snow chains on heavy vehicles
+
+At least 5 mm tread from 1 November to the first Sunday after Easter Monday; in Nordland, Troms and Finnmark from 16 October to 30 April. At least 1.6 mm the rest of the year.
+
+Source: Statens vegvesen: Tyres on heavy vehicles
+
+From 15 November to 31 March: winter tyres marked 3PMSF on the drive axles and the front steering axle, M+S or 3PMSF on the other axles. Trailers over 3.5 t: M+S or 3PMSF.
+
+Source: Statens vegvesen: Tyres on heavy vehicles
+
+The fine per missing chain is NOK 750 (up to 7.5 t), NOK 1,200 (over 7.5 t) and NOK 1,500 (over 7.5 t with a trailer over 3.5 t).
+
+Source: Statens vegvesen: Tyres on heavy vehicles
+
+In a convoy, follow the lead vehicle with hazard lights on, keep the vehicle ahead in sight, and don't leave the convoy or turn around. The crew can turn away vehicles with poor tyres or faults. Fill up first: there is no fuel or charging on the way.
+
+Source: Statens vegvesen: How to drive in a convoy
+
+The legal limits for weight and length are in the road lists (veglister), which are regulations and only in Norwegian. The road data shown here helps you plan but is not the regulation.
+
+Source: Statens vegvesen: Weights, dimensions and lists of roads
+
+Traffic information, also in English: 175 in Norway, +47 22 175 175 from abroad.
+
+Source: Statens vegvesen: Traffic control centres
+
+Short versions written by vegmcp. Statens vegvesen's pages and its Trucker's guide are the official text.
+
+The full text is in Statens vegvesen's Trucker's guide: Trucker's guide (English, PDF)
+
+Weight, length and height over the passes
+
+Each mountain pass page shows the weight class, the longest vehicle allowed and the lowest tunnel or bridge, from NVDB, Statens vegvesen's road database. The road lists are the regulation and always come first.
+
+See the mountain passes
+
+Ask your assistant
+
+With vegmcp in your assistant you can ask about this in your own language. The answer always links its sources.
+
+How many chains does my truck and trailer need over Haukelifjell?
+Copy
+Is there convoy driving for heavy vehicles over Strynefjellet right now?
+Copy
+
+Add vegmcp to ChatGPT or Claude
+
+Traffic messages are in Norwegian
+
+Statens vegvesen's messages are shown in Norwegian, as published. Their terms say not to translate them. Call 175 for traffic information in English.
+
+Why these languages
+
+Polish and Lithuanian trucks carry the most goods inside Norway of all foreign trucks, according to SSB. Statens vegvesen's Trucker's guide comes in 12 languages.
+
+Back to the front page

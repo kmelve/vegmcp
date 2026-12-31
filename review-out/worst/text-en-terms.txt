@@ -1,0 +1,38 @@
+HTTP 200
+This page is translated from Norwegian with AI. Use your own judgement, and check the Norwegian original if something seems unclear. If the two versions differ, the Norwegian one applies.
+
+What vegmcp is
+
+vegmcp is a private, open project run by Knut Melvær. It gives assistants such as Claude and ChatGPT, and the website vegmcp.no, the status of mountain passes, tunnels and traffic messages in Norway. vegmcp is not made by, affiliated with or endorsed by Statens vegvesen.
+
+The road data
+
+The data comes from Statens vegvesen and other open sources and can be late, incomplete or wrong. Some of it comes from a pilot and is labelled as such. Use vegmcp to plan, not as your only source when you drive.
+
+Always check vegvesen.no/trafikk, the signs and barriers along the road, or call 175 before you drive over a mountain pass or through a tunnel. What's on the road is what counts.
+
+Use
+
+You can use vegmcp for free, also in your own apps and assistants. Use it in moderation: we may limit or block traffic that strains the service or the sources it reads from.
+
+The service can change, go down or be shut down without notice.
+
+Licences
+
+The road data belongs to Statens vegvesen and is used under the Norwegian Licence for Open Government Data (NLOD). The weather comes from MET Norway and the map from Kartverket, both under CC BY 4.0. If you pass the data on, their licences apply.
+
+The code is open under the MIT licence and is on GitHub.
+
+No warranty
+
+vegmcp is provided as is, with no warranty that it is correct, current or available. As far as the law allows, we are not liable for any loss or damage from using or relying on the service.
+
+Privacy
+
+What we receive when you use vegmcp, and how long it is kept, is on the privacy page.
+
+Changes and contact
+
+We may change these terms. The date at the top shows when they last changed. Questions go to GitHub issues.
+
+Back to the front page

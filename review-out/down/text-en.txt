@@ -1,0 +1,175 @@
+HTTP 200
+This page is translated from Norwegian with AI. Use your own judgement, and check the Norwegian original if something seems unclear.
+
+Mountain passes now
+
+Status as of 02:23
+
+This is what your assistant sees: status from Statens vegvesen's DATEX data service, and from vegvesen.no/trafikk for passes DATEX doesn't cover. Messages stay in Norwegian.
+
+Show nearest first
+Don't sort by place
+Where I am now
+Oslo
+Bergen
+Trondheim
+Stavanger
+Kristiansand
+Lillehammer
+Ålesund
+Bodø
+Tromsø
+Alta
+
+Nearest to Bergen first, as the crow flies. Tap ☆ to keep a pass at the top. The place and the stars are saved in this browser only.
+
+★
+Kvalsund bru - HammerfestRv941,410 km
+Open, warning
+Testdata for layoutsjekken.
+Vinterdriftsberedskapsoppfølgingsrapporteringssystemetsoversikt gjelder hele strekningen.
+☆
+VikafjelletRv1390 km
+Open
+☆
+HaukelifjellE134120 km
+Closed
+Testdata for layoutsjekken.
+Mer informasjon: example.com/testdata/en/veldig/…
+☆
+HardangerviddaRv7130 km
+Open
+☆
+HemsedalsfjelletRv52180 km
+Closed at times
+Testdata for layoutsjekken. Åpningstider
+Mandag – fredag: 06:00-09:00, 11:00-14:30, 16:00-20:00
+Mer info:
+vegvesen.no/vegprosjekter/riksv…
+☆
+FilefjellE16180 km
+Open
+☆
+SognefjelletFv55190 km
+Closed for winter
+Testdata for layoutsjekken. En lang melding som må brytes over flere linjer på en smal skjerm uten å skyve siden til siden.
+☆
+ValdresflyeFv51220 km
+Convoy driving
+Testdata for layoutsjekken. En lang melding som må brytes over flere linjer på en smal skjerm uten å skyve siden til siden.
+☆
+DovrefjellE6310 km
+Open
+☆
+KvikneRv3360 km
+Convoy driving
+Testdata for layoutsjekken. En lang melding som må brytes over flere linjer på en smal skjerm uten å skyve siden til siden.
+☆
+Skibotndalen - Finskegrensa1,210 km
+Open, warning
+Testdata for layoutsjekken. En lang melding som må brytes over flere linjer på en smal skjerm uten å skyve siden til siden.
+☆
+Vintervollen - Grense JakobselvFv88601,550 km
+Open
+☆
+ØseE6
+Unknown
+Testdata for layoutsjekken. En lang melding som må brytes over flere linjer på en smal skjerm uten å skyve siden til siden.
+History for every mountain pass
+Status and history for every tunnel
+Made for anyone crossing the mountains
+Visiting Norway
+
+Driving a rental car in winter? Your assistant explains the status and times in English, and shows the official message as Statens vegvesen wrote it.
+
+Cabin trips and holidays
+
+Easter, winter break and Friday afternoons. Ask before you pack the car, and hear about it if something changes.
+
+Professional drivers
+
+Vans, buses and trucks. Check convoy times and closures on your route for the whole shift, not just right now.
+
+Long drives
+
+Routes with several passes in one day. Your assistant checks each of them for the hours you drive.
+
+Ask the way you'd ask a friend
+
+Your assistant works out which roads the trip uses, checks them for the time you drive, and tells you if anything is closed.
+
+We're driving Oslo to Bergen over Hardangervidda on Friday at 8. Is there convoy driving?
+Copy
+Which mountain passes are closed right now?
+Copy
+Is Oslofjordtunnelen open tonight?
+Copy
+Anything on the E16 over Filefjell this afternoon?
+Copy
+Check Haukelifjell again in an hour and tell me if anything has changed.
+Copy
+
+Example
+
+We're driving to Geilo on Friday afternoon via Hemsedal. Is the pass open?
+
+Rv52 over Hemsedalsfjellet is closed right now, and Statens vegvesen will reassess at 14:00. Their message, as published in Norwegian:
+
+Rv52 Hemsedalsfjellet
+Stengt på grunn av uvær. Ny vurdering kl. 14:00.
+Source: Statens vegvesen
+
+Rv7 over Hardangervidda is open, so it could be an alternative. Want me to check again before you leave?
+
+Add it
+
+You need no app and no account. Copy the address, then follow the steps for the assistant you use:
+
+Address
+https://vegmcp.no/mcp
+Copy
+Claude
+claude.ai, Claude Desktop and the mobile app
+Open Customize and choose Connectors.
+Choose Add custom connector and paste the address.
+Choose No sign-in and save. On Team and Enterprise, an Owner adds it under Organization settings.
+ChatGPT
+Business, Enterprise and Edu
+Le Chat
+Mistral
+Grok
+grok.com
+Meta Muse
+Set up in the chat
+For developers and coding tools
+What your assistant learns
+Mountain passes and tunnels
+
+Open, convoy driving, closed for short periods, closed, or closed for the winter, for about 90 passes and 40 tunnels, such as Oslofjordtunnelen. For many passes, also Statens vegvesen's forecast for the next six hours.
+
+Your trip, hour by hour
+
+Every road on the route for the hours you drive, with a short verdict.
+
+Traffic messages
+
+Closures, roadworks and incidents on a road number, in an area or at a given time.
+
+What has changed
+
+Your assistant can check again later and tell you only what's new: closed, reopened or convoy driving.
+
+Questions and answers
+Does it cost anything?
+Is this from Statens vegvesen?
+How fresh is the information?
+Can my assistant tell me if a pass is about to close?
+Can I see how a pass has been before?
+Can I get told when a pass closes?
+Why is it snowing on the pass page?
+Why are the messages always in Norwegian?
+What is stored about me?
+What do you measure?
+What does my assistant do if something breaks?
+
+Messages show what Statens vegvesen has published. They are not forecasts, and closures and convoys can start at short notice. Check vegvesen.no/trafikk or call 175 before you cross a mountain pass.

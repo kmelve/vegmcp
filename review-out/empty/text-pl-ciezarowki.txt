@@ -1,0 +1,67 @@
+HTTP 200
+Ta strona została przetłumaczona z norweskiego przy pomocy AI. Kieruj się własnym osądem, a jeśli coś wydaje się niejasne, sprawdź norweski oryginał.
+
+Przepisy
+
+Pojazdy o masie powyżej 3500 kg muszą wozić łańcuchy śniegowe zawsze, gdy można spodziewać się śniegu lub lodu, a także przez cały okres, w którym wymagany jest bieżnik 5 mm.
+
+Źródło: Statens vegvesen: Snow chains on heavy vehicles
+
+Pojazd silnikowy: co najmniej 3 łańcuchy (1 z przodu, 2 na osi napędowej). Zespół pojazdów, w którym obie części ważą ponad 3,5 t, z bliźniaczymi kołami napędowymi: 7 (1 z przodu, 4 na osi napędowej, 2 na przyczepie). Z pojedynczymi kołami napędowymi lub łańcuchami podwójnymi: 5 (1 + 2 + 2). Łańcuchy automatyczne zastępują dwa łańcuchy na osi napędowej z kołami bliźniaczymi.
+
+Źródło: Statens vegvesen: Snow chains on heavy vehicles
+
+Bieżnik co najmniej 5 mm od 1 listopada do pierwszej niedzieli po Poniedziałku Wielkanocnym; w regionach Nordland, Troms i Finnmark od 16 października do 30 kwietnia. W pozostałym okresie co najmniej 1,6 mm.
+
+Źródło: Statens vegvesen: Tyres on heavy vehicles
+
+Od 15 listopada do 31 marca: opony zimowe z oznaczeniem 3PMSF na osiach napędowych i przedniej osi kierowanej, M+S lub 3PMSF na pozostałych osiach. Przyczepy powyżej 3,5 t: M+S lub 3PMSF.
+
+Źródło: Statens vegvesen: Tyres on heavy vehicles
+
+Mandat za każdy brakujący łańcuch wynosi 750 NOK (do 7,5 t), 1200 NOK (powyżej 7,5 t) i 1500 NOK (powyżej 7,5 t z przyczepą powyżej 3,5 t).
+
+Źródło: Statens vegvesen: Tyres on heavy vehicles
+
+W konwoju jedź za pojazdem prowadzącym z włączonymi światłami awaryjnymi, nie trać z oczu pojazdu przed sobą, nie opuszczaj konwoju i nie zawracaj. Załoga może nie wpuścić pojazdu z nieodpowiednimi oponami lub usterką. Zatankuj wcześniej: po drodze nie da się zatankować ani naładować pojazdu.
+
+Źródło: Statens vegvesen: How to drive in a convoy
+
+Dopuszczalna masa i długość są określone w wykazach dróg (veglister), które są przepisami prawa i istnieją tylko po norwesku. Pokazane tu dane o drodze pomagają zaplanować trasę, ale nie są przepisem.
+
+Źródło: Statens vegvesen: Weights, dimensions and lists of roads
+
+Informacja drogowa, także po angielsku: 175 w Norwegii, +47 22 175 175 z zagranicy.
+
+Źródło: Statens vegvesen: Traffic control centres
+
+Skrócone wersje napisane i przetłumaczone przez vegmcp. Oficjalnym tekstem są strony Statens vegvesen i jego Trucker's guide.
+
+Pełny tekst jest w Trucker's guide od Statens vegvesen: Trucker's guide (polski, PDF)
+
+Masa, długość i wysokość na przełęczach
+
+Strona każdej przełęczy pokazuje klasę drogi, największą dopuszczalną długość pojazdu i najniższy tunel lub most, z NVDB, bazy danych drogowych Statens vegvesen. Wykazy dróg są przepisem i zawsze mają pierwszeństwo.
+
+Zobacz przełęcze
+
+Zapytaj asystenta
+
+Z vegmcp w swoim asystencie możesz zapytać o to po polsku. Odpowiedź zawsze podaje źródła.
+
+Ile łańcuchów potrzebuje mój zestaw na Haukelifjell?
+Kopiuj
+Czy na Strynefjellet jest teraz jazda w konwoju dla pojazdów ciężkich?
+Kopiuj
+
+Dodaj vegmcp do ChatGPT lub Claude
+
+Komunikaty drogowe są po norwesku
+
+Komunikaty Statens vegvesen są pokazane po norwesku, tak jak je opublikowano. Ich warunki mówią, że nie wolno ich tłumaczyć. Informacja drogowa po angielsku: zadzwoń pod 175.
+
+Dlaczego te języki
+
+Według SSB polskie i litewskie ciężarówki przewożą w Norwegii najwięcej towarów spośród ciężarówek zagranicznych. Trucker's guide od Statens vegvesen jest dostępny w 12 językach.
+
+Strona główna
