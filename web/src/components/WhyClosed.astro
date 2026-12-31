@@ -1,13 +1,13 @@
 ---
 // Why a pass is closed or in convoy now, in Statens vegvesen's words, and what our log holds of
 // earlier closures: how many, why, how long. Counts and lengths of what has happened, never when it
-// opens. Loads its own log (lib/closures.ts) and keeps its heading when that fails.
+// opens. The page loads the log (lib/road-page.ts), and the section keeps its heading when that fails.
 import Message from "./Message.astro";
 import type { Lang } from "../content/langs";
 import { capital, causeList, closuresCopy, dayText, whenText } from "../content/closures";
-import { closureLog } from "../lib/closures";
+import type { ClosureLog } from "../lib/closures";
 import { linkify } from "../lib/links";
-import type { RoadEvent, RoadItem } from "../lib/roads";
+import type { RoadItem } from "../lib/roads";
 import { closureRecord, closuresFrom, LOG_GAP, nowFrom } from "../../../agent/lib/closures";
 
 interface Props {
@@ -15,13 +15,13 @@ interface Props {
   item: RoadItem;
   /** The status the page shows: the live one, else the log's last. */
   state: string;
-  events: RoadEvent[];
+  /** The pass's log, or null when it couldn't be read. */
+  log: ClosureLog | null;
 }
-const { lang, item, state, events } = Astro.props;
+const { lang, item, state, log } = Astro.props;
 const k = closuresCopy[lang];
 // Closed for the winter is a season, not an event: the status above says it all.
 const show = state !== "winter_closed";
-const log = show ? await closureLog(item, events) : null;
 const active = state === "closed" || state === "intermittent_closures" || state === "convoy";
 const now = log && active ? nowFrom(log.events, state) : null;
 const all = log ? closuresFrom(log.events) : [];
