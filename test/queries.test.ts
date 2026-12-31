@@ -34,6 +34,16 @@ test("single pass lookup by loose name", async () => {
   const r = await q.passStatus({ pass: "Hardangervidda", at: AT });
   assert.equal(r.passes.length, 1);
   assert.match(r.passes[0].messages[0].text, /Kolonnekjøring/);
+  assert.equal((r.passes[0] as { cause?: string }).cause, "weather");
+});
+
+test("a lookup of one closed pass gives the cause and their line about reopening; the full list doesn't", async () => {
+  const one = (await q.passStatus({ pass: "Haukelifjell", at: AT })).passes[0] as { cause?: string; reopening?: string };
+  assert.equal(one.cause, "weather");
+  assert.equal(one.reopening, "Ny vurdering kl. 12:00.");
+  const all = await q.passStatus({ at: AT });
+  assert.ok(all.passes.every((p) => !("cause" in p) && !("reopening" in p)));
+  assert.ok(!("cause" in (await q.passStatus({ pass: "Saltfjellet", at: AT })).passes[0]));
 });
 
 test("convoy message ends at 18:00, so the pass is open after that", async () => {
