@@ -3,7 +3,7 @@
 // The hero can show any hour of it: ?ved= (nb) or ?at= (en) with an ISO time picks the hour.
 
 import { keepPart, lastPart } from "../../../agent/lib/last-good";
-import { callTool } from "./live";
+import { callTool, callToolPatiently } from "./live";
 import { slugify } from "./slug";
 import { skyOf, type Weather } from "./weather";
 
@@ -99,14 +99,20 @@ export const stillHolds = (c: Crossing | null, state: string | undefined): Cross
  * for a page that says so and checks them against the status now (stillHolds).
  */
 export async function loadCrossing(name: string, useKept = false, timeoutMs = TIMEOUT_MS): Promise<Crossing | null> {
-  const live = crossingFrom(await callTool("crossing_window", { pass: name }, timeoutMs));
   const id = slugify(name);
+  let read: ReturnType<typeof lastPart<Crossing>> | undefined;
+  const last = () => (read ??= lastPart<Crossing>("crossing", id));
+  const live = crossingFrom(
+    useKept
+      ? await callToolPatiently("crossing_window", { pass: name }, timeoutMs, async () => !!(await last()))
+      : await callTool("crossing_window", { pass: name }, timeoutMs),
+  );
   if (live) {
     keepPart("crossing", id, live);
     return live;
   }
   if (!useKept) return null;
-  const kept = await lastPart<Crossing>("crossing", id);
+  const kept = await last();
   if (!kept || !Array.isArray(kept.data.hours) || !Array.isArray(kept.data.best) || !Array.isArray(kept.data.avoid) || !Array.isArray(kept.data.outlook)) return null;
   return ageCrossing(kept.data, kept.fetchedAt);
 }

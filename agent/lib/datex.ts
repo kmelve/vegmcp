@@ -608,6 +608,8 @@ async function reloaded(load: (signal?: AbortSignal) => Promise<Snapshot>, mode?
   const copy = await savedSnapshot(mode, { passesMs: PILOT_MAX_AGE_MS, tunnelsMs: TUNNEL_FALLBACK_MAX_MS });
   // The live read may have finished first.
   if (cache && Date.now() - pilotLoadedAt < PILOT_RELOAD_MS) return cache;
+  // An instance that sat idle can hold a newer read than the copy: never answer with the older one.
+  if (cache && copy && cache.fetchedAt >= copy.fetchedAt) return cache;
   return copy ?? read;
 }
 

@@ -1,7 +1,9 @@
 // The climb and bends section on a pass page: the same pass_profile tool an assistant calls
 // (lib/live.ts), plus the drawing maths for its two pictures.
 import type { PassProfile } from "../../../agent/lib/profile";
-import { callTool } from "./live";
+import { keepPart, lastPart } from "../../../agent/lib/last-good";
+import { callToolPatiently } from "./live";
+import { slugify } from "./slug";
 import fixture from "./profile-fixture.json";
 
 export interface Gentler {
@@ -37,8 +39,22 @@ export function climbFrom(data: unknown): ClimbResult {
   return { gap: d?.profileGap && GAPS.has(d.profileGap) ? d.profileGap : "unavailable" };
 }
 
+/**
+ * The climb, or the one we fetched last when the call is slow or fails. The road doesn't move, and
+ * the tool itself answers from a measurement up to 30 days old, so the section reads the same.
+ */
 export async function loadClimb(name: string, timeoutMs = TIMEOUT_MS): Promise<ClimbResult> {
-  return climbFrom(await callTool("pass_profile", { pass: name }, timeoutMs));
+  const id = slugify(name);
+  let read: ReturnType<typeof lastPart<PassClimb>> | undefined;
+  const last = () => (read ??= lastPart<PassClimb>("climb", id));
+  const live = climbFrom(await callToolPatiently("pass_profile", { pass: name }, timeoutMs, async () => !!(await last())));
+  if (hasClimb(live)) {
+    keepPart("climb", id, live);
+    return live;
+  }
+  if (live.gap !== "unavailable") return live;
+  const kept = (await last())?.data;
+  return kept?.profile?.elevation?.length && kept.profile.shape?.length ? kept : live;
 }
 
 // A made-up pass for the layout check (VEGMCP_WEB_FIXTURES=1 and no DATABASE_URL): three hairpins

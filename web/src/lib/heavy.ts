@@ -3,7 +3,7 @@
 import type { Lang } from "../content/langs";
 import { keepPart, lastPart } from "../../../agent/lib/last-good";
 import { slugify } from "./slug";
-import { callTool } from "./live";
+import { callToolPatiently } from "./live";
 import type { HeavyFacts } from "../../../agent/lib/nvdb";
 
 export interface PassHeavy {
@@ -25,14 +25,16 @@ export function heavyFrom(data: unknown): PassHeavy | null {
 }
 
 export async function loadHeavy(name: string, lang: Lang, timeoutMs = TIMEOUT_MS): Promise<PassHeavy | null> {
-  const live = heavyFrom(await callTool("heavy_vehicles", { pass: name, language: lang }, timeoutMs));
   const id = slugify(name);
+  let read: ReturnType<typeof lastPart<Pick<PassHeavy, "road" | "northern">>> | undefined;
+  const last = () => (read ??= lastPart<Pick<PassHeavy, "road" | "northern">>("heavy", id));
+  const live = heavyFrom(await callToolPatiently("heavy_vehicles", { pass: name, language: lang }, timeoutMs, async () => !!(await last())));
   if (live?.road) {
     // The road's limits only: the status for heavy vehicles is for now, so an old one is never shown.
     keepPart("heavy", id, { road: live.road, northern: live.northern });
     return live;
   }
-  const kept = await lastPart<Pick<PassHeavy, "road" | "northern">>("heavy", id);
+  const kept = await last();
   if (!kept?.data.road || !Array.isArray(kept.data.road.classes) || !Array.isArray(kept.data.road.heights)) return live;
   return { ...(live?.status ? { status: live.status } : {}), road: kept.data.road, northern: !!kept.data.northern, keptFrom: new Date(kept.fetchedAt).toISOString() };
 }

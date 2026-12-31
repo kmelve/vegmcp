@@ -2,7 +2,7 @@
 // It runs the same mountain_pass_status tool an assistant calls (lib/live.ts), so the page and
 // the assistants always show the same answer.
 import { LOCALE, type Lang } from "../content/langs";
-import { callTool } from "./live";
+import { callTool, callToolPatiently } from "./live";
 
 export interface BoardPass {
   name: string;
@@ -86,6 +86,15 @@ export function itemFrom(data: unknown, kind: "pass" | "tunnel", name: string, r
 /** A pass or tunnel, from the same tool call an assistant makes. Null when it doesn't answer in time. */
 export async function loadItem(kind: "pass" | "tunnel", name: string, road: string, timeoutMs = 3000): Promise<LiveItem | null> {
   const data = await callTool(kind === "pass" ? "mountain_pass_status" : "tunnel_status", kind === "pass" ? { pass: name } : { tunnel: name }, timeoutMs);
+  return itemFrom(data, kind, name, road);
+}
+
+/**
+ * loadItem for the item's own page. Its earlier copy is the saved snapshot, which the tool answers
+ * from itself, so a call that is still running after the short wait has none.
+ */
+export async function loadItemPatiently(kind: "pass" | "tunnel", name: string, road: string, timeoutMs = 3000): Promise<LiveItem | null> {
+  const data = await callToolPatiently(kind === "pass" ? "mountain_pass_status" : "tunnel_status", kind === "pass" ? { pass: name } : { tunnel: name }, timeoutMs, async () => false);
   return itemFrom(data, kind, name, road);
 }
 

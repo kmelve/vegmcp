@@ -1,9 +1,9 @@
 // The last good answer for one part of a pass page (the crossing windows, the road's limits for
-// heavy vehicles), kept in Blob for when the live call fails or takes too long. Only for
+// heavy vehicles, the climb), kept in Blob for when the live call fails or takes too long. Only for
 // parts that stay true for a while, and always shown with when it was fetched.
 import { blobJson, envFolder, readBlobJson } from "./blob-json";
 
-export type Part = "crossing" | "heavy";
+export type Part = "crossing" | "heavy" | "climb";
 export interface Kept<T> {
   v: 1;
   /** When the part itself was fetched. */
@@ -12,7 +12,7 @@ export interface Kept<T> {
 }
 
 /** How old a kept part may be when we show it. */
-export const PART_MAX_MS: Record<Part, number> = { crossing: 6 * 3_600_000, heavy: 30 * 86_400_000 };
+export const PART_MAX_MS: Record<Part, number> = { crossing: 6 * 3_600_000, heavy: 30 * 86_400_000, climb: 30 * 86_400_000 };
 /** An instance writes each pass's part at most this often. */
 export const KEEP_EVERY_MS = 30 * 60_000;
 const READ_MS = 1_500;

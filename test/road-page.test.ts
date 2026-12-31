@@ -1,5 +1,5 @@
 // What a pass page does when a part fails: shows the last good one with its time, or says so, and
-// is never cached for long (web/src/lib/road-page.ts, crossing.ts, heavy.ts, agent/lib/last-good.ts).
+// is never cached (web/src/lib/road-page.ts, crossing.ts, heavy.ts, agent/lib/last-good.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
@@ -8,7 +8,8 @@ import { KEEP_EVERY_MS, keepPart, lastPart, PART_MAX_MS, resetLastGood } from ".
 
 const { ageCrossing, fixtureCrossing, stillHolds } = await import("../web/src/lib/crossing");
 const { itemFrom } = await import("../web/src/lib/board");
-const { CACHE_HOLLOW, CACHE_WHOLE, cacheFor, failedParts } = await import("../web/src/lib/road-page");
+const { callToolPatiently, resetPatience } = await import("../web/src/lib/live");
+const { CACHE_NONE, CACHE_SHORT, CACHE_WHOLE, cacheFor, failedParts } = await import("../web/src/lib/road-page");
 const H = 3_600_000;
 
 test("windows from an earlier fetch lose every hour and window that is over", () => {
@@ -49,19 +50,41 @@ test("a part is written at most every 30 minutes, and read back until it is too 
   assert.equal(await lastPart("crossing", "haukelifjell", now), null, "no store, no copy");
 });
 
-test("a page with a failed part is cached for 20 seconds, a whole one as before", () => {
-  const whole: any = { live: { state: "open" }, weather: {}, crossing: fixtureCrossing(), heavy: { road: {}, northern: false }, climb: { profile: {} }, chargerSearch: { chargers: [], from: "ends" }, share: null, track: [] };
-  const wants = { weather: true, chargers: true };
+test("a page with a missing part is never stored, one with older parts only briefly", () => {
+  const noon = Date.parse("2026-12-31T11:00:00Z");
+  const whole: any = { live: { state: "open", readAt: "2026-12-31T10:50:00Z" }, weather: {}, crossing: fixtureCrossing(), heavy: { road: {}, northern: false }, climb: { profile: {} }, chargerSearch: { chargers: [], from: "ends" }, share: null, track: [] };
+  const wants = { place: true, chargers: true };
   assert.deepEqual(failedParts("pass", whole, wants), []);
-  assert.equal(cacheFor([]), CACHE_WHOLE);
-  assert.equal(CACHE_HOLLOW, "public, s-maxage=20");
+  assert.equal(cacheFor([], whole, noon), CACHE_WHOLE);
+  assert.equal(CACHE_NONE, "private, no-store");
   const failed = (over: object, w = wants) => failedParts("pass", { ...whole, ...over }, w);
-  assert.deepEqual(failed({ live: null, crossing: null, heavy: null, climb: { gap: "unavailable" }, weather: null, chargerSearch: null }), ["status", "weather", "crossing", "heavy", "climb", "chargers"]);
-  assert.deepEqual(failed({ crossing: { ...whole.crossing, keptFrom: "x" } }), ["crossing"], "an earlier forecast gets a new try soon");
+  const hollow = failed({ live: null, crossing: null, heavy: null, climb: { gap: "unavailable" }, weather: null, chargerSearch: null });
+  assert.deepEqual(hollow, ["status", "weather", "crossing", "heavy", "climb", "chargers"]);
   assert.deepEqual(failed({ heavy: { road: null, northern: false } }), ["heavy"]);
+  for (const part of hollow) assert.equal(cacheFor([part], whole, noon), CACHE_NONE, part);
+  // Everything shows, but not for long.
+  const kept = { ...whole, crossing: { ...whole.crossing, keptFrom: "2026-12-31T09:00:00Z" } };
+  assert.deepEqual(failedParts("pass", kept, wants), []);
+  assert.equal(cacheFor([], kept, noon), CACHE_SHORT);
+  assert.equal(cacheFor([], { ...whole, live: { state: "open", readAt: "2026-12-31T10:39:00Z" } }, noon), CACHE_SHORT, "read 21 minutes ago");
+  assert.equal(cacheFor([], { ...whole, live: { state: "open", readAt: "2026-12-31T22:49:00Z" } }, Date.parse("2026-12-31T22:50:00Z")), CACHE_SHORT, "23:50 in Oslo: today ends first");
   // Nothing to show is not a failure.
-  assert.deepEqual(failed({ climb: { gap: "no-road-line" }, chargerSearch: null, weather: null }, { weather: false, chargers: false }), []);
+  assert.deepEqual(failed({ climb: { gap: "no-road-line" }, chargerSearch: null, weather: null, crossing: null, heavy: { road: null, northern: false } }, { place: false, chargers: false }), []);
   assert.deepEqual(failedParts("tunnel", { ...whole, crossing: null, heavy: null, climb: null }, wants), []);
+});
+
+test("the first reader waits for a slow answer when there is no earlier copy, and gets the copy when there is", async () => {
+  resetPatience();
+  const slow = (ms: number) => () => new Promise((r) => setTimeout(() => r({ ok: true }), ms));
+  const none = async () => false;
+  assert.deepEqual(await callToolPatiently("pass_profile", {}, 10, none, slow(60), 400), { ok: true }, "slower than the short wait, but no copy to show");
+  assert.equal(await callToolPatiently("pass_profile", {}, 10, async () => true, slow(60), 400), null, "the caller shows its copy");
+  assert.equal(await callToolPatiently("pass_profile", {}, 200, none, async () => { throw new Error("down"); }, 400), null, "a failure isn't waited for");
+  const t = Date.now();
+  assert.equal(await callToolPatiently("pass_profile", {}, 10, none, slow(500), 80), null);
+  assert.ok(Date.now() - t < 400);
+  assert.equal(await callToolPatiently("pass_profile", {}, 10, none, slow(60), 400), null, "after giving up, the next page doesn't wait long again");
+  resetPatience();
 });
 
 test("every pass and tunnel page sets the header from what loaded", async () => {
