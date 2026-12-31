@@ -97,7 +97,7 @@ export const hourKey = (iso: string) => new Date(Math.floor(Date.parse(iso) / 3_
 
 // Made-up windows for the layout check (VEGMCP_WEB_FIXTURES=1 and no DATABASE_URL), with every
 // factor and a long avoid line, so the section is checked at its widest.
-const FIXTURES = process.env.VEGMCP_WEB_FIXTURES === "1" && !process.env.DATABASE_URL;
+const FIXTURES = process.env.VEGMCP_WEB_FIXTURES === "1" && !process.env.DATABASE_URL && process.env.VEGMCP_REVIEW_LIVE !== "1"; // REVIEW BRANCH ONLY
 
 export function fixtureCrossing(now = Date.now()): Crossing {
   const start = Math.floor(now / 3_600_000) * 3_600_000;

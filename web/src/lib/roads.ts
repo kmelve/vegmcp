@@ -60,9 +60,23 @@ const FIXTURE_TEXTS: Record<string, string> = {
   "fx-5": "Testdata for layoutsjekken. Stengt i dag fra kl. 20:00.|Tunnelventilasjonsvedlikeholdsarbeidsplanleggingsmøtet er flyttet.|https://www.vegvesen.no/trafikkinformasjon/reiseinformasjon/trafikkmeldinger/testdata-for-layoutsjekken-med-lang-adresse",
 };
 const fixtureText = (itemId: string) => FIXTURE_TEXTS[itemId] ?? FIXTURE_TEXT;
+// REVIEW BRANCH ONLY: worst-case, one-item and empty lists for the design review.
+const REVIEW = process.env.VEGMCP_REVIEW ?? "";
+const worstItems: Omit<RoadItem, "slug" | "since" | "seenAt">[] = [
+  { kind: "pass", itemId: "rv-1", name: "Vintervollen - Grense Jakobselv", road: "Fv8860", state: "open", lat: 69.7, lon: 30.6 },
+  { kind: "pass", itemId: "rv-2", name: "Øse", road: "E6", state: "unknown", lat: null as any, lon: null as any },
+  { kind: "pass", itemId: "rv-3", name: "Skibotndalen - Finskegrensa", road: "", state: "caution", lat: 69.3, lon: 20.4 },
+  { kind: "tunnel", itemId: "rv-4", name: "Nipetunnelen - Masfjordtunnelen", road: "E39", state: "unknown", lat: 60.8, lon: 5.5 },
+];
+FIXTURE_TEXTS["rv-1"] = "Åpen. Vegarbeid, gyldig mellom 07:00 og 15:00 mandag, tirsdag, onsdag og torsdag fra 02.12.2026 til 03.05.2027.|Fartsgrense 50 km/t, lysregulering, manuell dirigering.|Kolonnetider: https://www.vegvesen.no/trafikkinformasjon/reiseinformasjon/kolonnetider/faste-kolonnetider-finnmark/";
+const reviewItems = () =>
+  REVIEW === "empty" ? [] :
+  REVIEW === "one" ? fixtureItems.filter((i) => i.itemId === "fx-9" || i.itemId === "fx-6") :
+  REVIEW === "worst" ? [...fixtureItems, ...worstItems] : fixtureItems;
 function fixtureList(kind: Kind): RoadItem[] {
   const at = new Date(Date.now() - 3 * 3600_000).toISOString();
-  return withSlugs(fixtureItems.filter((i) => i.kind === kind)).map((i) => ({ ...i, since: at, seenAt: at }));
+  const stale = new Date(Date.now() - 50 * 3600_000).toISOString();
+  return withSlugs(reviewItems().filter((i) => i.kind === kind)).map((i) => ({ ...i, since: at, seenAt: i.itemId.startsWith("rv-") ? stale : at }));
 }
 
 let sql: ReturnType<typeof postgres> | null | undefined;
@@ -144,6 +158,7 @@ export async function getItem(kind: Kind, slug: string): Promise<{ item: RoadIte
     // fx-5's message says "i dag" and was logged two days ago, so the page shows its note on the day.
     const old = item.itemId === "fx-5";
     const at = new Date(Date.now() - (old ? 50 : 1) * 3600_000).toISOString();
+    if (REVIEW === "one") return { item, events: [{ at: item.since, event: "first_seen", fromState: null, toState: item.state, text: null }] };
     return { item, events: [
       { at, event: "status_changed", fromState: "open", toState: item.state, text: fixtureText(item.itemId) },
       { at: old ? new Date(Date.now() - 72 * 3600_000).toISOString() : item.since, event: "first_seen", fromState: null, toState: "open", text: null },

@@ -15,7 +15,7 @@ import { fastChargersNear } from "../../../agent/lib/nobil";
 import { CHARGER_RADIUS_KM } from "./chargers";
 import { FOOTER_PASSES } from "../content/footer";
 
-const FIXTURES = process.env.VEGMCP_WEB_FIXTURES === "1" && !process.env.DATABASE_URL;
+const FIXTURES = process.env.VEGMCP_WEB_FIXTURES === "1" && !process.env.DATABASE_URL && process.env.VEGMCP_REVIEW_LIVE !== "1"; // REVIEW BRANCH ONLY
 const TTL_MS = 60 * 60_000;
 const TIMEOUT_MS = 2500;
 const TZ = "Europe/Oslo";

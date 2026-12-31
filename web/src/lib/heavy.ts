@@ -26,7 +26,7 @@ export async function loadHeavy(name: string, lang: Lang, timeoutMs = TIMEOUT_MS
 
 // Made-up road data for the layout check (VEGMCP_WEB_FIXTURES=1 and no DATABASE_URL), with a long
 // tunnel name and a winter class, so the section is checked at its widest.
-const FIXTURES = process.env.VEGMCP_WEB_FIXTURES === "1" && !process.env.DATABASE_URL;
+const FIXTURES = process.env.VEGMCP_WEB_FIXTURES === "1" && !process.env.DATABASE_URL && process.env.VEGMCP_REVIEW_LIVE !== "1"; // REVIEW BRANCH ONLY
 
 export function fixtureHeavy(): PassHeavy {
   return {

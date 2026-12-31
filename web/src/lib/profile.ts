@@ -43,7 +43,7 @@ export async function loadClimb(name: string, timeoutMs = TIMEOUT_MS): Promise<C
 
 // A made-up pass for the layout check (VEGMCP_WEB_FIXTURES=1 and no DATABASE_URL): three hairpins
 // and a gentler pass with a long name, so the section is checked at its widest.
-const FIXTURES = process.env.VEGMCP_WEB_FIXTURES === "1" && !process.env.DATABASE_URL;
+const FIXTURES = process.env.VEGMCP_WEB_FIXTURES === "1" && !process.env.DATABASE_URL && process.env.VEGMCP_REVIEW_LIVE !== "1"; // REVIEW BRANCH ONLY
 
 export function fixtureClimb(): PassClimb {
   return {

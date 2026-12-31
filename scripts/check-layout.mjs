@@ -19,7 +19,7 @@
 import { chromium, firefox } from "playwright";
 
 const BASE = (process.env.BASE_URL ?? "http://localhost:4321").replace(/\/$/, "");
-const WIDTHS = [360, 390, 768];
+const WIDTHS = process.env.REVIEW_WIDTHS ? process.env.REVIEW_WIDTHS.split(",").map(Number) : [360, 390, 768]; // REVIEW BRANCH ONLY: env override
 const PAGES = [
   "/", "/en/",
   "/om/", "/en/about/",
@@ -51,7 +51,7 @@ const TAP = 44;
 // Desktop widths: every page still fits, and every heading starts on the header's left edge, so no
 // section sits centred or indented on its own while the rest of the page lines up (it used to:
 // the questions on the front page and the text on the about pages were centred at 1920 px).
-const DESK = [1280, 1920, 2560];
+const DESK = process.env.REVIEW_DESK ? process.env.REVIEW_DESK.split(",").map(Number) : [1280, 1920, 2560];
 // With SCENE_SHOTS set, a picture of each of these whole pages is saved at every DESK width too.
 const DESK_SHOTS = ["/", "/om/", "/fjell/", "/fjell/haukelifjell", "/tunnel/oslofjordtunnelen", "/lastebil/", "/pl/"];
 // Wide screens: the hero scene must show the whole far range, peaks included, and the landscape
@@ -313,10 +313,29 @@ try {
       localStorage.setItem("vegmcp.area", JSON.stringify({ id: "bergen" }));
       localStorage.setItem("vegmcp.stars", JSON.stringify(["pass:kvalsund-bru-hammerfest", "tunnel:oslofjordtunnelen"]));
     });
-    for (const path of PAGES) {
+    // REVIEW BRANCH ONLY: add every pass and tunnel page the lists link to, in all four languages.
+    let pages = PAGES;
+    if (process.env.REVIEW_ONLY) {
+      const extra = new Set();
+      for (const list of ["/fjell/", "/tunnel/", "/en/pass/", "/pl/przelecze/", "/lt/perejos/", "/pl/tunele/", "/lt/tuneliai/", "/en/tunnel/"]) {
+        await page.goto(BASE + list, { waitUntil: "load", timeout: 60_000 });
+        for (const h of await page.$$eval("main a[href]", (as) => as.map((a) => a.getAttribute("href")))) if (/^\/(fjell|tunnel|en\/pass|en\/tunnel|pl\/przelecze|pl\/tunele|lt\/perejos|lt\/tuneliai)\/[a-z0-9-]+$/.test(h)) extra.add(h);
+      }
+      pages = [...new Set([...PAGES, ...extra])];
+    }
+    for (const path of pages) {
       const res = await page.goto(BASE + path, { waitUntil: "load", timeout: 60_000 });
       const status = res?.status() ?? 0;
-      if (status !== expected(path)) {
+      if (process.env.REVIEW_ONLY && SHOTS) {
+        const { mkdirSync, writeFileSync } = await import("node:fs");
+        mkdirSync(SHOTS, { recursive: true });
+        const slug = path.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || "home";
+        await page.waitForTimeout(300);
+        if (width === WIDTHS[0]) writeFileSync(`${SHOTS}/text-${slug}.txt`, `HTTP ${status}\n` + (await page.evaluate(() => document.querySelector("main")?.innerText ?? document.body.innerText)));
+        if (width !== 360) await page.screenshot({ path: `${SHOTS}/w${width}-${slug}.jpg`, type: "jpeg", quality: 55, fullPage: true });
+        if (status !== expected(path)) console.log(`· ${width}px ${path}: HTTP ${status}`);
+      }
+      if (status !== expected(path) && !process.env.REVIEW_ONLY) {
         failures++;
         console.log(`✗ ${width}px ${path}: HTTP ${status}`);
         continue;
@@ -369,6 +388,7 @@ try {
 } finally {
   await desk.close();
 }
+if (process.env.REVIEW_ONLY) { console.log(`REVIEW: ${failures} layout problems`); process.exit(0); }
 const wide = await chromium.launch();
 try {
   for (const width of WIDE) {

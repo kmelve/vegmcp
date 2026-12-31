@@ -12,7 +12,7 @@ import { climbFor, hasClimb } from "./profile";
 import { FOOTER_PASSES } from "../content/footer";
 import type { RoadItem } from "./roads";
 
-const FIXTURES = process.env.VEGMCP_WEB_FIXTURES === "1" && !process.env.DATABASE_URL;
+const FIXTURES = process.env.VEGMCP_WEB_FIXTURES === "1" && !process.env.DATABASE_URL && process.env.VEGMCP_REVIEW_LIVE !== "1"; // REVIEW BRANCH ONLY
 
 export interface Risk { hours: number; closure?: number; convoy?: number }
 export interface HubRow { item: RoadItem; state: string; risk: Risk | null; live: boolean }

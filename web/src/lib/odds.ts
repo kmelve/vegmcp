@@ -60,7 +60,7 @@ export function trackFor(rows: TrackRow[], closure: number | undefined): TrackRo
   return row && row.hours >= MIN_TRACK_HOURS ? row : null;
 }
 
-const FIXTURES = process.env.VEGMCP_WEB_FIXTURES === "1" && !process.env.DATABASE_URL;
+const FIXTURES = process.env.VEGMCP_WEB_FIXTURES === "1" && !process.env.DATABASE_URL && process.env.VEGMCP_REVIEW_LIVE !== "1"; // REVIEW BRANCH ONLY
 const TRACK_TTL_MS = 60 * 60_000;
 const TRACK_TIMEOUT_MS = 2500;
 let trackCache: { at: number; rows: TrackRow[] } | null = null;

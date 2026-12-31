@@ -15,7 +15,7 @@ const LIMIT = 6;
 /** The chargers found, and whether distances are from the pass's ends or its middle. */
 export interface ChargerSearch { chargers: Charger[]; from: "ends" | "middle" }
 type Point = { lat: number; lon: number };
-const FIXTURES = process.env.VEGMCP_WEB_FIXTURES === "1" && !process.env.DATABASE_URL;
+const FIXTURES = process.env.VEGMCP_WEB_FIXTURES === "1" && !process.env.DATABASE_URL && process.env.VEGMCP_REVIEW_LIVE !== "1"; // REVIEW BRANCH ONLY
 
 /** Where to look for chargers: where our log placed the pass, else the curated midpoint. */
 export function chargerPlace(name: string, road: string, at?: { lat: number | null; lon: number | null } | null): { lat: number; lon: number } | null {

@@ -1,0 +1,41 @@
+# REVIEW BRANCH ONLY (review/design-skill-audit): a one-off design review run. Never merge.
+name: Design review run
+on:
+  push:
+    branches: [review/design-skill-audit]
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm ci
+        working-directory: web
+      - run: npx playwright install --with-deps chromium firefox
+        working-directory: web
+      - name: Run each data variant
+        run: |
+          for v in worst one empty down; do
+            if [ "$v" = down ]; then export VEGMCP_REVIEW=worst VEGMCP_REVIEW_LIVE=1; else export VEGMCP_REVIEW=$v; unset VEGMCP_REVIEW_LIVE; fi
+            (cd web && VEGMCP_WEB_FIXTURES=1 nohup npx astro dev --port 4321 > ../astro-$v.log 2>&1 &)
+            for i in $(seq 1 60); do curl -sf http://localhost:4321/ > /dev/null && break; sleep 2; done
+            echo "=== variant $v"
+            REVIEW_ONLY=1 REVIEW_WIDTHS=320,360,640 REVIEW_DESK=1920 SHOTS_DIR=x SCENE_SHOTS=shots/$v BASE_URL=http://localhost:4321 node scripts/check-layout.mjs 2>&1 | grep -v "^✓" | tee shots-$v.log || true
+            pkill -f "astro dev" || true; sleep 3
+          done
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: review-shots
+          path: |
+            shots
+            shots-*.log
+            astro-*.log
+          retention-days: 3
