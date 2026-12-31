@@ -133,15 +133,15 @@ export const wayOver = (c: { pass?: string | null; road: string; label?: Record<
   c.pass ? `${c.road} over ${c.pass}` : wayName(c, lang);
 
 /** One way as the pick sentence needs it. The state word is left out for an open road. */
-export interface PickWay { name: string; stateWord: string | null; risk: { closure: number; convoy?: number } | null }
+export interface PickWay { name: string; stateWord: string | null; risk: { closure: number; convoy?: number } | null; possibly?: "closed" | "convoy" }
 /** What the first sentence on a route page is built from: the ranking and its ways' names and risks. */
-export interface PickParts { basis: Ranking["basis"]; about: PickWay[]; someUnknown: boolean; someWithoutRisk: boolean }
+export interface PickParts { basis: Ranking["basis"]; about: PickWay[]; someUnknown: boolean; someWithoutRisk: boolean; someClosing: boolean }
 export function pickParts(r: Ranking, nameOf: (index: number) => string, stateWord: (state: string) => string): PickParts {
   const about = r.about.map((i): PickWay => {
     const w = r.ways.find((x) => x.index === i)!;
-    return { name: nameOf(i), stateWord: w.state === "open" ? null : stateWord(w.state), risk: w.risk };
+    return { name: nameOf(i), stateWord: w.state === "open" ? null : stateWord(w.state), risk: w.risk, ...(w.possibly ? { possibly: w.possibly } : {}) };
   });
-  return { basis: r.basis, about, someUnknown: r.someUnknown, someWithoutRisk: r.someWithoutRisk };
+  return { basis: r.basis, about, someUnknown: r.someUnknown, someWithoutRisk: r.someWithoutRisk, someClosing: r.someClosing };
 }
 
 /** The worst of several states, for a way that only tunnels can close. */
@@ -181,6 +181,9 @@ const ALL: Record<RouteLang, Record<number, string>> = {
 const withState = (w: PickWay) => (w.stateWord ? `${w.name} (${w.stateWord})` : w.name);
 const riskNb = (r: NonNullable<PickWay["risk"]>) => `${r.closure} % for stenging${r.convoy != null ? ` og ${r.convoy} % for kolonnekjøring` : ""}`;
 const riskEn = (r: NonNullable<PickWay["risk"]>) => `${r.closure}% for a closure${r.convoy != null ? ` and ${r.convoy}% for convoy driving` : ""}`;
+/** Statens vegvesen's own warning, where it gives no number. */
+const mayNb = (w: PickWay) => (w.possibly ? ` Statens vegvesen varsler at ${w.name} kan ${w.possibly === "closed" ? "bli stengt" : "få kolonnekjøring"}.` : "");
+const mayEn = (w: PickWay) => (w.possibly ? ` Statens vegvesen warns that ${w.name} may ${w.possibly === "closed" ? "close" : "get convoy driving"}.` : "");
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export const routeCopy = {
@@ -191,17 +194,17 @@ export const routeCopy = {
     lead: (n: number) => `${cap(ALL.nb[n] ?? "alle vegene")} over fjellet på ett sted: hva som er åpent nå, når været er best for å kjøre over, hvor høyt det går og hvor du kan hurtiglade før du kjører opp.`,
     todayH: "Hvilken veg i dag?",
     // The first thing on the page: which way looks best right now, or why we don't point to one.
-    pick: ({ basis, about, someUnknown, someWithoutRisk }: PickParts) => {
+    pick: ({ basis, about, someUnknown, someWithoutRisk, someClosing }: PickParts) => {
       const [a, b] = about;
       const known = someUnknown ? " av vegene vi har status for" : "";
       const names = list(about.map(withState), "nb");
       switch (basis) {
         case "risk": return `Akkurat nå har ${withState(a)} lavest risiko${someWithoutRisk ? " av vegene Statens vegvesen gir en risiko for" : known}: ${riskNb(a.risk!)} de neste ${RISK_HOURS} timene.`;
-        case "status": return `Akkurat nå har ${a.name} best status${known}: ${a.stateWord ?? "åpen"}.${a.risk ? ` Risikoen er ${riskNb(a.risk)} de neste ${RISK_HOURS} timene.` : ""}`;
-        case "only": return `Akkurat nå er ${withState(a)} den eneste${known || " av vegene"} som ikke er stengt.${a.risk ? ` Risikoen er ${riskNb(a.risk)} de neste ${RISK_HOURS} timene.` : ""}`;
+        case "status": return `Akkurat nå har ${a.name} best status${someClosing ? " av vegene uten varslet stenging" : known}: ${a.stateWord ?? "åpen"}.${a.risk ? ` Risikoen er ${riskNb(a.risk)} de neste ${RISK_HOURS} timene.` : ""}${mayNb(a)}`;
+        case "only": return `Akkurat nå er ${withState(a)} den eneste${known || " av vegene"} som ikke er stengt.${a.risk ? ` Risikoen er ${riskNb(a.risk)} de neste ${RISK_HOURS} timene.` : ""}${mayNb(a)}`;
         case "equal": return `Akkurat nå ligger ${names} omtrent likt: mindre enn 5 prosentpoeng skiller dem på risiko.`;
         case "mixed": return `Akkurat nå er det ingen klar favoritt. ${withState(a)} har ${riskNb(a.risk!)}, og ${withState(b)} har ${riskNb(b.risk!)} de neste ${RISK_HOURS} timene.`;
-        case "no_risk": return `Akkurat nå kan vi ikke skille ${names} på risiko, fordi Statens vegvesen ikke gir en risiko for alle.`;
+        case "no_risk": return `Akkurat nå kan vi ikke skille ${names} på risiko, fordi Statens vegvesen ikke gir en risiko i prosent for alle.${about.map(mayNb).join("")}`;
         case "all_closed": return "Akkurat nå er alle vegene stengt.";
         default: return "Akkurat nå vet vi ikke nok om vegene til å si hvilken som ligger best an.";
       }
@@ -265,17 +268,17 @@ export const routeCopy = {
     h1: (name: string) => `${name} over the mountains`,
     lead: (n: number) => `${cap(ALL.en[n] ?? "every road")} over the mountains in one place: what's open now, when the weather is best for crossing, how high each goes and where to fast-charge before you climb.`,
     todayH: "Which way today?",
-    pick: ({ basis, about, someUnknown, someWithoutRisk }: PickParts) => {
+    pick: ({ basis, about, someUnknown, someWithoutRisk, someClosing }: PickParts) => {
       const [a, b] = about;
       const known = someUnknown ? " of the roads we have a status for" : "";
       const names = list(about.map(withState), "en");
       switch (basis) {
         case "risk": return `Right now, ${withState(a)} has the lowest risk${someWithoutRisk ? " of the roads Statens vegvesen gives a risk for" : known}: ${riskEn(a.risk!)} in the next ${RISK_HOURS} hours.`;
-        case "status": return `Right now, ${a.name} has the best status${known}: ${a.stateWord ?? "open"}.${a.risk ? ` The risk is ${riskEn(a.risk)} in the next ${RISK_HOURS} hours.` : ""}`;
-        case "only": return `Right now, ${withState(a)} is the only one${known || " of the roads"} that isn't closed.${a.risk ? ` The risk is ${riskEn(a.risk)} in the next ${RISK_HOURS} hours.` : ""}`;
+        case "status": return `Right now, ${a.name} has the best status${someClosing ? " of the roads without a planned closure" : known}: ${a.stateWord ?? "open"}.${a.risk ? ` The risk is ${riskEn(a.risk)} in the next ${RISK_HOURS} hours.` : ""}${mayEn(a)}`;
+        case "only": return `Right now, ${withState(a)} is the only one${known || " of the roads"} that isn't closed.${a.risk ? ` The risk is ${riskEn(a.risk)} in the next ${RISK_HOURS} hours.` : ""}${mayEn(a)}`;
         case "equal": return `Right now, ${names} are about equal: less than 5 percentage points between them on risk.`;
         case "mixed": return `Right now there is no clear favourite. ${withState(a)} has ${riskEn(a.risk!)}, and ${withState(b)} has ${riskEn(b.risk!)} in the next ${RISK_HOURS} hours.`;
-        case "no_risk": return `Right now we can't tell ${names} apart on risk, because Statens vegvesen doesn't give a risk for all of them.`;
+        case "no_risk": return `Right now we can't tell ${names} apart on risk, because Statens vegvesen doesn't give a risk in percent for all of them.${about.map(mayEn).join("")}`;
         case "all_closed": return "Right now, every road is closed.";
         default: return "Right now we don't know enough about the roads to say which one looks best.";
       }

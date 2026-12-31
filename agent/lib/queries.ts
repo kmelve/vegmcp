@@ -487,19 +487,24 @@ function pickLine(r: Ranking, names: string[]): string {
   const [a, b] = r.about;
   const both = r.about.map((i) => names[i]).join(", ");
   const known = r.someUnknown ? " of the ways with a known status" : "";
+  const warning = (i: number) => (row(i).possibly ? ` Statens vegvesen says it may ${row(i).possibly === "closed" ? "close" : "get convoy driving"}.` : "");
+  const closing = (i: number) => {
+    const c = row(i).reasons.find((x) => x.code === "planned_closure");
+    return c && "name" in c ? ` But ${c.name} has a planned closure during the trip.` : "";
+  };
   switch (r.basis) {
     case "risk":
       return `${names[a]} (${state(a)}) has the lowest risk${r.someWithoutRisk ? " of the ways Statens vegvesen gives a risk for" : known} right now: ${risk(a)} in the next ${RISK_HOURS} hours.`;
     case "status":
-      return `${names[a]} has the best road status${known} right now: ${state(a)}.${risk(a) ? ` Its risk is ${risk(a)} in the next ${RISK_HOURS} hours.` : ""}`;
+      return `${names[a]} has the best road status${r.someClosing ? " of the ways without a planned closure during the trip" : known} right now: ${state(a)}.${risk(a) ? ` Its risk is ${risk(a)} in the next ${RISK_HOURS} hours.` : ""}${warning(a)}${closing(a)}`;
     case "only":
-      return `${names[a]} (${state(a)}) is the only one${known || " of the ways"} that isn't closed right now.${risk(a) ? ` Its risk is ${risk(a)} in the next ${RISK_HOURS} hours.` : ""}`;
+      return `${names[a]} (${state(a)}) is the only one${known || " of the ways"} that isn't closed right now.${risk(a) ? ` Its risk is ${risk(a)} in the next ${RISK_HOURS} hours.` : ""}${warning(a)}${closing(a)}`;
     case "equal":
       return `No pick: ${both} are about equal right now, with less than ${EQUAL_POINTS} percentage points between them on risk.`;
     case "mixed":
       return `No clear pick: ${names[a]} (${state(a)}) has ${risk(a)}, and ${names[b]} (${state(b)}) has ${risk(b)} in the next ${RISK_HOURS} hours.`;
     case "no_risk":
-      return `No pick: ${both} have the same status, and Statens vegvesen doesn't give a risk for all of them.`;
+      return `No pick: Statens vegvesen doesn't give a risk in percent for all of ${both}, so they can't be compared.${r.about.map((i) => (row(i).possibly ? ` It says ${names[i]} may ${row(i).possibly === "closed" ? "close" : "get convoy driving"}.` : "")).join("")}`;
     case "all_closed":
       return "No pick: every way is closed right now.";
     case "later":
@@ -623,6 +628,7 @@ export async function tripCheck(input: { roads?: string[]; from?: string; to?: s
           const rank: RankWay = {
             state: w.pass ? pass?.state ?? "unknown" : null,
             risk: forecast ? { closure: forecast.closureRiskPercent, convoy: forecast.convoyRiskPercent } : null,
+            ...(forecast?.possibly ? { possibly: forecast.possibly } : {}),
             tunnels: own.map((t) => ({ name: t.name, state: t.row?.state ?? "unknown" })),
             ...(closing ? { closesSoon: closing.name } : {}),
           };

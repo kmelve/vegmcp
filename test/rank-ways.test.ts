@@ -85,6 +85,32 @@ test("a published closure during the trip puts a way behind the open ones", () =
   assert.ok(r.ways[1].reasons.some((x) => x.code === "planned_closure" && x.name === "Lærdalstunnelen"));
 });
 
+test("a road with no risk known isn't picked over an open one that has a number", () => {
+  // The same road with a known, high risk gets no pick either: not knowing must not look better.
+  const missing = rankWays([way("open"), way("caution", 0, 0)]);
+  assert.deepEqual([missing.pick, missing.basis, missing.about], [null, "no_risk", [0, 1]]);
+  assert.equal(rankWays([way("open", 60, 60), way("caution", 0, 0)]).pick, null);
+  assert.equal(rankWays([way("open", undefined, 80), way("caution", 0, 0)]).pick, null, "a convoy number alone isn't a closure risk");
+  // Next to convoy driving that is there now, an open road is still the better status.
+  assert.equal(rankWays([way("open"), way("convoy", 0, 0)]).pick, 0);
+});
+
+test("a warning without a number blocks a pick over another open road, and is said", () => {
+  const warned = { ...way("open"), possibly: "closed" as const };
+  const r = rankWays([warned, way("caution")]);
+  assert.deepEqual([r.pick, r.basis], [null, "no_risk"]);
+  assert.ok(r.ways[0].reasons.some((x) => x.code === "possibly" && x.state === "closed"));
+  const only = pickParts(rankWays([warned, way("closed")]), (i) => ["E16", "Rv7"][i], (s) => s);
+  assert.match(routeCopy.en.pick(only), /E16 is the only one.*warns that E16 may close\.$/);
+  assert.match(routeCopy.nb.pick(only), /varsler at E16 kan bli stengt\.$/);
+});
+
+test("a road in convoy isn't called the best status when a better one only has a planned closure", () => {
+  const r = rankWays([{ ...way("open", 1, 1), closesSoon: "Filefjell" }, way("convoy", 50, 100)]);
+  assert.deepEqual([r.pick, r.basis, r.someClosing], [1, "status", true]);
+  assert.match(routeCopy.en.pick(pickParts(r, (i) => ["E16", "Rv7"][i], (s) => s)), /Rv7 has the best status of the roads without a planned closure/);
+});
+
 test("the route page's first sentence, in Norwegian and English", () => {
   const cross = ROUTES[0].crossings;
   const say = (lang: "nb" | "en", ways: RankWay[]) => {

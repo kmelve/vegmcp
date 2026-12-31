@@ -25,6 +25,8 @@ export interface RouteCrossing {
   /** The pass's state; on a way with no pass, the worst of its tunnels. */
   state: string;
   risk: { hours: number; closure?: number; convoy?: number } | null;
+  /** Statens vegvesen's warning that the pass may close or get convoy driving, which can come without a number. */
+  possibly?: "closed" | "convoy";
   best: CrossPick | null;
   highestM: number | null;
   chargers: Charger[] | null;
@@ -48,11 +50,12 @@ const plannedFrom = (name: string, live: LiveItem | null | undefined, now: numbe
   live?.next && ["closed", "winter_closed"].includes(live.next.effect) && Date.parse(live.next.from) - now <= TRIP_HOURS * 3600_000 ? [{ name, from: live.next.from }] : [];
 
 /** The ways in order, best first. A status that only our log has counts as unknown, so an old read never picks a way. */
-export function rankCrossings(crossings: Pick<RouteCrossing, "pass" | "state" | "risk" | "tunnels" | "tunnelsMissing" | "planned" | "fromLog">[]): Ranking {
+export function rankCrossings(crossings: Pick<RouteCrossing, "pass" | "state" | "risk" | "possibly" | "tunnels" | "tunnelsMissing" | "planned" | "fromLog">[]): Ranking {
   return rankWays(
     crossings.map((x) => ({
       state: x.pass ? (x.fromLog ? "unknown" : x.state) : null,
       risk: x.risk,
+      ...(x.possibly ? { possibly: x.possibly } : {}),
       tunnels: [...x.tunnels.map((t) => ({ name: t.name, state: t.fromLog ? "unknown" : t.state })), ...x.tunnelsMissing.map((name) => ({ name, state: "unknown" }))],
       ...(x.planned.length ? { closesSoon: x.planned[0].name } : {}),
     })),
@@ -76,12 +79,17 @@ function fixtureStatus(i: RoadItem | undefined): unknown {
   };
 }
 
+type Forecast = { hours?: number; closureRiskPercent?: number; convoyRiskPercent?: number; possibly?: "closed" | "convoy" };
+function forecastFrom(data: unknown, name: string, road: string): Forecast | undefined {
+  const rows = (data as { passes?: { name?: string; road?: string; forecast?: Forecast }[] } | null)?.passes;
+  if (!Array.isArray(rows)) return undefined;
+  const plain = (n: unknown) => String(n ?? "").replace(/ \(.*\)$/, "").toLowerCase();
+  return (rows.find((r) => plain(r.name) === name.toLowerCase() && r.road === road) ?? rows.find((r) => plain(r.name) === name.toLowerCase()))?.forecast;
+}
+
 /** Statens vegvesen's risk for one pass out of a mountain_pass_status answer. */
 export function riskFrom(data: unknown, name: string, road: string): RouteCrossing["risk"] {
-  const rows = (data as { passes?: { name?: string; road?: string; forecast?: { hours?: number; closureRiskPercent?: number; convoyRiskPercent?: number } }[] } | null)?.passes;
-  if (!Array.isArray(rows)) return null;
-  const plain = (n: unknown) => String(n ?? "").replace(/ \(.*\)$/, "").toLowerCase();
-  const f = (rows.find((r) => plain(r.name) === name.toLowerCase() && r.road === road) ?? rows.find((r) => plain(r.name) === name.toLowerCase()))?.forecast;
+  const f = forecastFrom(data, name, road);
   if (!f || (f.closureRiskPercent == null && f.convoyRiskPercent == null)) return null;
   return { hours: f.hours ?? 6, ...(f.closureRiskPercent != null ? { closure: f.closureRiskPercent } : {}), ...(f.convoyRiskPercent != null ? { convoy: f.convoyRiskPercent } : {}) };
 }
@@ -142,6 +150,7 @@ export async function loadRoute(route: Route): Promise<{ crossings: RouteCrossin
       slug: item?.slug ?? null,
       state: c.pass ? live?.state ?? item?.state ?? "unknown" : !tunnelsMissing.length ? worstState(ways.map((t) => t.state)) : worstState([...ways.map((t) => t.state), "unknown"]),
       risk: c.pass ? riskFrom(status, c.pass, c.road) : null,
+      possibly: c.pass ? forecastFrom(status, c.pass, c.road)?.possibly : undefined,
       best: crossing?.best[0] ?? null,
       highestM: hasClimb(climb) ? climb.profile.highestM : null,
       chargers,

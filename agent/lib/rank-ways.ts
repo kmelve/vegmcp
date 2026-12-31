@@ -13,6 +13,8 @@ export interface RankWay {
   state: string | null;
   /** Statens vegvesen's risk in percent over the next hours, where it gives one. */
   risk: { closure?: number; convoy?: number } | null;
+  /** Statens vegvesen says the pass may close or get convoy driving. It can say so without a number. */
+  possibly?: "closed" | "convoy";
   /** Every tunnel on the way, with state "unknown" where we have none. */
   tunnels: { name: string; state: string }[];
   /** A pass or tunnel on the way with a published closure that starts before or during the trip. */
@@ -23,6 +25,7 @@ export type WayReason =
   /** The way's status, tunnels included. */
   | { code: "status"; state: string }
   | { code: "tunnel_closed" | "tunnel_unknown" | "planned_closure"; name: string }
+  | { code: "possibly"; state: "closed" | "convoy" }
   | { code: "no_risk" };
 
 export interface RankedWay {
@@ -32,6 +35,8 @@ export interface RankedWay {
   state: string;
   usable: boolean;
   risk: { closure: number; convoy?: number } | null;
+  /** Statens vegvesen's warning that it may close or get convoy driving, where there is no number for it. */
+  possibly?: "closed" | "convoy";
   reasons: WayReason[];
 }
 
@@ -39,8 +44,8 @@ export interface RankedWay {
  * Why there is a pick, or why there isn't.
  * Pick: `only` (the one way that isn't closed), `status` (a better status than the rest), `risk`
  * (the lowest risk among ways with the same status).
- * No pick: `equal`, `mixed` (better on one count, worse on another), `no_risk` (same status and
- * no risk to compare), `all_closed`, `unknown`, `later` (leaving after the risk's hours).
+ * No pick: `equal`, `mixed` (better on one count, worse on another), `no_risk` (the way with the
+ * best status, or the ways that share it, have no risk to compare), `all_closed`, `unknown`, `later` (leaving after the risk's hours).
  */
 export type PickBasis = "only" | "status" | "risk";
 export type NoPickBasis = "equal" | "mixed" | "no_risk" | "all_closed" | "unknown" | "later";
@@ -57,6 +62,8 @@ export interface Ranking {
   someUnknown: boolean;
   /** Does a way with the same status as the pick lack a risk? Then "lowest" is only among those with one. */
   someWithoutRisk: boolean;
+  /** Is a way behind the pick only because of a published closure during the trip? Then the pick's status isn't the best one right now. */
+  someClosing: boolean;
 }
 
 const CLOSED = new Set(["closed", "winter_closed"]);
@@ -79,15 +86,17 @@ export function rankWays(ways: RankWay[], opts: { now?: number; departure?: numb
     const state = wayState(w);
     const usable = !CLOSED.has(state) && state !== "unknown";
     const risk = !later && w.risk?.closure != null ? { closure: w.risk.closure, ...(w.risk.convoy != null ? { convoy: w.risk.convoy } : {}) } : null;
+    const possibly = !later && usable && !risk ? w.possibly : undefined;
     const reasons: WayReason[] = [
       { code: "status", state },
       ...w.tunnels.filter((t) => CLOSED.has(t.state)).map((t) => ({ code: "tunnel_closed" as const, name: t.name })),
       ...w.tunnels.filter((t) => known(t.state) === "unknown").map((t) => ({ code: "tunnel_unknown" as const, name: t.name })),
       ...(w.closesSoon && usable ? [{ code: "planned_closure" as const, name: w.closesSoon }] : []),
+      ...(possibly ? [{ code: "possibly" as const, state: possibly }] : []),
       ...(!risk && usable && !later ? [{ code: "no_risk" as const }] : []),
     ];
     const group = usable && w.closesSoon ? Math.max(SOON, GROUP[state]) : GROUP[state];
-    return { index, state, usable, risk, reasons, group };
+    return { index, state, usable, risk, ...(possibly ? { possibly } : {}), reasons, group };
   });
   // Missing numbers sort after known ones; the order given breaks a tie, so the list never jumps about.
   rows.sort((a, b) => a.group - b.group || (a.risk?.closure ?? 101) - (b.risk?.closure ?? 101) || (a.risk?.convoy ?? 101) - (b.risk?.convoy ?? 101) || a.index - b.index);
@@ -104,6 +113,7 @@ export function rankWays(ways: RankWay[], opts: { now?: number; departure?: numb
     about,
     someUnknown,
     someWithoutRisk: peers.some((r) => !r.risk),
+    someClosing: !!top && usable.some((r) => GROUP[r.state] < r.group && GROUP[r.state] < GROUP[top.state]),
   });
 
   if (!top) return done(null, someUnknown ? "unknown" : "all_closed", rows.filter((r) => r.state === "unknown").map((r) => r.index));
@@ -120,6 +130,9 @@ export function rankWays(ways: RankWay[], opts: { now?: number; departure?: numb
   // forecast doesn't make up for convoy driving or closures that are there now.
   const rival = usable.find((r) => r !== top && (r.group === top.group || r.group <= 1) && beats(r));
   if (rival) return done(null, "mixed", [top.index, rival.index]);
+  // A better status with no risk known isn't a pick over another open road: the risk could be high.
+  const others = usable.filter((r) => r !== top && r.group <= 1);
+  if (!a && (others.some((r) => r.risk) || (top.possibly && others.length))) return done(null, "no_risk", [top, ...others].map((r) => r.index));
   if (peers.length === 1) return done(top.index, "status", [top.index]);
   if (peers.filter((r) => r.risk).length < 2) return done(null, "no_risk", peers.map((r) => r.index));
   const equal = peers.filter((r) => r === top || near(r));
