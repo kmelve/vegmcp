@@ -23,6 +23,15 @@ export default defineSchedule({
         } catch (err) {
           await report(err, "road-history");
         }
+        // One email to each visitor who asked to hear when a pass opens, on the status just logged.
+        // Off until the owner turns it on; errors arrive without addresses (agent/lib/alerts.ts).
+        try {
+          const { runAlerts } = await import("../lib/alerts");
+          const a = await runAlerts();
+          if (a) console.log(`opening alerts: ${a.opened} opened, ${a.ended} ended, ${a.failed} failed, ${a.dropped} dropped`);
+        } catch (err) {
+          await report(err, "opening-alerts");
+        }
         // Keep the DATEX messages we just read as the last good copy, for when DATEX doesn't answer (agent/lib/datex.ts).
         try {
           const { getMessages, saveLastGoodMessages, saveLiveSnapshot } = await import("../lib/datex");

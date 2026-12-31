@@ -1,0 +1,46 @@
+---
+// "One message when it opens": the form on the page of a closed or convoy pass. Draws nothing for
+// other states, and nothing at all until the owner turns the feature on (lib/alerts.ts,
+// docs/opening-alerts.md). A plain form that posts to /varsel/, so it works without JavaScript.
+import { alertsCopy } from "../content/alerts";
+import type { Lang } from "../content/langs";
+import { PRIVACY_PATH } from "../content/privacy";
+import { ALERT_PATH, showAlertForm, TRAP } from "../lib/alerts";
+import { WATCH_HOURS } from "../../../agent/lib/alerts";
+interface Props { lang: Lang; item: { name: string; slug: string }; state: string }
+const { lang, item, state } = Astro.props;
+const show = showAlertForm(state);
+const a = alertsCopy[lang];
+---
+{show && (
+  <section class="opens-alert">
+    <h2>{a.h}</h2>
+    <p>{a.lead(item.name, state)}</p>
+    <form method="post" action={ALERT_PATH}>
+      <input type="hidden" name="do" value="request" />
+      <input type="hidden" name="pass" value={item.slug} />
+      <input type="hidden" name="lang" value={lang} />
+      <div hidden><label>{TRAP}<input type="text" name={TRAP} tabindex="-1" autocomplete="off" /></label></div>
+      <div class="field-col">
+        <label for="alert-email">{a.email}</label>
+        <input id="alert-email" name="email" type="email" autocomplete="email" inputmode="email" maxlength="254" required aria-describedby="alert-how" />
+      </div>
+      <div class="field-col">
+        <label for="alert-hours">{a.hours}</label>
+        <select id="alert-hours" name="hours">{WATCH_HOURS.map((h) => <option value={h}>{a.hour(h)}</option>)}</select>
+      </div>
+      <button type="submit" class="btn primary back">{a.button}</button>
+    </form>
+    <p class="sub how" id="alert-how">{a.how}</p>
+    <p class="sub">{a.source} <a class="tap" href={PRIVACY_PATH[lang]}>{a.privacy}</a></p>
+  </section>
+)}
+<style>
+  form { display: grid; gap: var(--space-3); max-width: 420px; margin: 0 0 var(--space-4); }
+  .field-col { display: grid; gap: var(--space-1); }
+  .field-col label { font-weight: 600; }
+  .field-col input, .field-col select { width: 100%; min-height: var(--tap); padding: 0 var(--space-3); border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); font: inherit; font-size: max(16px, 1em); }
+  .btn { justify-self: start; }
+  .how { text-wrap: pretty; overflow-wrap: break-word; }
+  .tap { display: inline-flex; align-items: center; min-height: var(--tap); font-weight: 600; }
+</style>

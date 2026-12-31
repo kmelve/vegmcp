@@ -1,6 +1,7 @@
 // The hosts the site answers on, and the check on form posts that uses them.
 //
-// The stats sign-in (src/pages/stats.astro) is the site's only form post. The stats page
+// Two pages take form posts: the stats sign-in (src/pages/stats.astro) and, once it is turned on, the
+// opening-alert form (src/pages/varsel.astro, src/lib/alerts.ts). The stats page
 // sends Referrer-Policy: no-referrer, and with that policy the browser sends "Origin: null"
 // on the sign-in post. Astro's own check compares the Origin with the page's own origin, so
 // it refused every sign-in with "Cross-site POST form submissions are forbidden". (#79 added

@@ -1,0 +1,40 @@
+---
+// The shell of /varsel/ (pages/varsel.astro). Its addresses can hold a watch's token, so it loads
+// nothing from other sites (no web fonts) and has no analytics script, and it is never indexed.
+import SiteFooter from "../components/SiteFooter.astro";
+import { alertsCopy } from "../content/alerts";
+import { PAGE_PATH, type Lang } from "../content/langs";
+import { linkify } from "../lib/links";
+import "../styles/site.css";
+interface Props { lang: Lang; title: string }
+const { lang, title } = Astro.props;
+---
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="theme-color" content="#0057a8" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>{title} · vegmcp</title>
+  </head>
+  <body>
+    <header class="hero">
+      <div class="wrap">
+        <div class="top"><a class="brand" href={PAGE_PATH[lang].home}><img src="/favicon.svg" width="30" height="30" alt="" /> vegmcp</a></div>
+        <div class="intro about-intro road-intro"><h1>{title}</h1></div>
+      </div>
+    </header>
+    <main class="wrap prose">
+      <slot />
+    </main>
+    <footer>
+      <div class="wrap">
+        <SiteFooter lang={lang} />
+        <p set:html={linkify(alertsCopy[lang].check)} />
+      </div>
+    </footer>
+  </body>
+</html>
