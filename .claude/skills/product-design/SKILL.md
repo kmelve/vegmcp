@@ -14,10 +14,10 @@ Say which mode you are in before you start, then load only the files listed for 
 | Mode | When | Load |
 | --- | --- | --- |
 | shape | Deciding what a new page, section or answer should show and how | `references/decisions.md`, `references/data-states.md` |
-| implement | Building or changing UI, CSS, a scene or a tool's answer | `references/decisions.md`, `references/checks.md`, plus `references/data-states.md` if the change shows data that can be late, missing or wrong |
-| review | Reading someone else's UI change, or your own before the PR | `references/decisions.md`, `references/checks.md` |
+| implement | Building or changing UI, CSS, a scene or a tool's answer | `references/decisions.md`, `references/checks.md`, plus `references/mobile.md` for CSS or anything pressed, and `references/data-states.md` if the change shows data that can be late, missing or wrong |
+| review | Reading someone else's UI change, or your own before the PR | `references/decisions.md`, `references/checks.md`, `references/mobile.md` |
 | copy | Visitor-facing text only | `AGENTS.md` (Rules) and the copy entries in `references/decisions.md` |
-| harden | Making a page or answer hold up when data is stale, failed, empty or loading | `references/data-states.md`, `references/checks.md` |
+| harden | Making a page or answer hold up when data is stale, failed, empty, loading or simply long | `references/data-states.md`, `references/worst-case.md`, `references/checks.md` |
 
 When Knut gives design feedback, also read `references/feedback-to-rules.md` and record it before you finish.
 
@@ -26,6 +26,7 @@ When Knut gives design feedback, also read `references/feedback-to-rules.md` and
 - A decision in `references/decisions.md` wins over what the code happens to do. Shipped code is evidence of what was built, not proof that it is right.
 - Each entry says where its reason came from. Where no reason was recorded, the entry says so. Don't invent one.
 - If a change has to break a decision, say so in the PR and ask Knut. Don't quietly add an exception.
+- `mobile.md`, `worst-case.md` and parts of `feedback-to-rules.md` adapt Emil Kowalski's skills (MIT, `NOTICE.md`). They are his rules, not Knut's; Knut's decisions win where they differ.
 
 ## 3. Be honest about what you checked
 
