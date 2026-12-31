@@ -49,6 +49,8 @@ export interface LiveItem {
   next?: { effect: string; from: string; until?: string };
   /** Statens vegvesen's highest chance of closure and convoy driving over the next hours, in percent. */
   risk?: { hours: number; closure?: number; convoy?: number };
+  /** Statens vegvesen's messages behind a warning on an open road. */
+  notices?: string[];
 }
 
 /**
@@ -64,7 +66,7 @@ function statusReadAt(data: unknown, kind: "pass" | "tunnel", closedByMessage: b
 /** One pass or tunnel out of a mountain_pass_status or tunnel_status answer, matched on name and road. Null if it isn't there. */
 export function itemFrom(data: unknown, kind: "pass" | "tunnel", name: string, road: string): LiveItem | null {
   const d = data as { passes?: unknown; tunnels?: unknown } | null;
-  const rows: { name?: string; road?: string; state?: string; readAt?: unknown; closedBy?: unknown; lat?: number; lon?: number; nextClosure?: { effect?: unknown; from?: unknown; until?: unknown }; forecast?: { hours?: unknown; closureRiskPercent?: unknown; convoyRiskPercent?: unknown } }[] =
+  const rows: { name?: string; road?: string; state?: string; readAt?: unknown; closedBy?: unknown; messages?: { text?: unknown }[]; lat?: number; lon?: number; nextClosure?: { effect?: unknown; from?: unknown; until?: unknown }; forecast?: { hours?: unknown; closureRiskPercent?: unknown; convoyRiskPercent?: unknown } }[] =
     ((kind === "pass" ? d?.passes : d?.tunnels) as never) ?? [];
   if (!Array.isArray(rows)) return null;
   const plain = (n: unknown) => String(n ?? "").replace(/ \(.*\)$/, "").toLowerCase();
@@ -79,8 +81,9 @@ export function itemFrom(data: unknown, kind: "pass" | "tunnel", name: string, r
   const closure = num(f?.closureRiskPercent);
   const convoy = num(f?.convoyRiskPercent);
   const risk = closure != null || convoy != null ? { hours: num(f?.hours) ?? 6, ...(closure != null ? { closure } : {}), ...(convoy != null ? { convoy } : {}) } : undefined;
+  const notices = hit.state === "caution" && Array.isArray(hit.messages) ? hit.messages.flatMap((m) => (typeof m?.text === "string" ? [m.text] : [])) : [];
   const readAt = iso(hit.readAt) ?? statusReadAt(data, kind, hit.closedBy === "datex");
-  return { state: hit.state, ...(readAt ? { readAt } : {}), lat: num(hit.lat), lon: num(hit.lon), ...(next ? { next } : {}), ...(risk ? { risk } : {}) };
+  return { state: hit.state, ...(readAt ? { readAt } : {}), lat: num(hit.lat), lon: num(hit.lon), ...(next ? { next } : {}), ...(risk ? { risk } : {}), ...(notices.length ? { notices } : {}) };
 }
 
 /** A pass or tunnel, from the same tool call an assistant makes. Null when it doesn't answer in time. */

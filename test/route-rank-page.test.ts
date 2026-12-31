@@ -32,7 +32,7 @@ test("a way whose live read failed counts as unknown, however good the log's sta
 
 test("a way that is only tunnels ranks by them, and says there is no risk to compare", async () => {
   const { crossings, line } = await sentence("bergen-sogndal", "en");
-  assert.equal(line, "Right now, Rv13 over Vikafjellet has the best status: open. The risk is 2% for a closure and 15% for convoy driving in the next 6 hours.");
+  assert.equal(line, "Right now we can't tell Rv13 over Vikafjellet and E16 through the tunnels (caution) apart on risk, because Statens vegvesen doesn't give a risk in percent for all of them.");
   const same = rankCrossings(crossings.map((x) => ({ ...x, state: "open", tunnels: x.tunnels.map((t) => ({ ...t, state: "open" })) })));
   assert.deepEqual([same.pick, same.basis], [null, "no_risk"]);
 });

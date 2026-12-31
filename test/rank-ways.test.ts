@@ -21,11 +21,11 @@ test("the lowest risk among open ways is the pick, by closure and then convoy dr
   assert.deepEqual([tie.order, tie.pick], [[1, 0], 1]);
 });
 
-test("status comes first: open, a warning, convoy, closed at times, unknown, closed", () => {
-  const r = rankWays([way("winter_closed"), way("something_new"), way("intermittent_closures", 0, 0), way("convoy", 0, 0), way("caution", 0, 0), way("open", 2, 4)]);
+test("open roads come first, with a warning or not, then convoy, closed at times, unknown, closed", () => {
+  const r = rankWays([way("winter_closed"), way("something_new"), way("intermittent_closures", 0, 0), way("convoy", 0, 0), way("caution", 30, 40), way("open", 2, 4)]);
   assert.deepEqual(r.order, [5, 4, 3, 2, 1, 0]);
   assert.equal(r.pick, 5);
-  assert.equal(r.basis, "status");
+  assert.equal(r.basis, "risk");
   assert.equal(r.someUnknown, true);
 });
 
@@ -48,18 +48,38 @@ test("a closed tunnel shared by two ways closes both, and an unknown one makes t
   assert.equal(wayState({ state: null, tunnels: [] }), "unknown");
 });
 
-test("under 5 points on both numbers is about equal; better on one and worse on the other is no pick either", () => {
+test("the risk decides between open roads, not whether one has a warning", () => {
+  // Oslo to Bergen on 31 December 2026 at 23:31Z: Rv7 had no warning, but far more risk of convoy driving.
+  const tunnel = "Vegarbeid. Lysregulering.";
+  const tonight = rankWays([
+    way("open", 4, 45),
+    { ...way("open", 0, 9, [{ name: "Lærdalstunnelen", state: "caution" }]), notices: [tunnel] },
+    { ...way("open", 1, 4, [{ name: "Lærdalstunnelen", state: "caution" }]), notices: [tunnel] },
+    { ...way("caution", 2, 17), notices: ["Glatt vegbane."] },
+  ]);
+  assert.deepEqual(tonight.order, [2, 1, 3, 0], "Rv52, E16, E134, and Rv7 last");
+  assert.deepEqual([tonight.pick, tonight.basis, tonight.about], [null, "equal", [2, 1]]);
+  assert.match(routeCopy.en.pick(pickParts(tonight, (i) => ["Rv7", "E16", "Rv52", "E134"][i], (s) => s)), /Rv52 \(caution\) and E16 \(caution\) have about the same risk\. Rv52 has 1% for a closure and 4% for convoy driving, E16 has 0%/);
+  // A clear gap is a pick, warning or not.
+  const clear = rankWays([way("open", 45, 60), way("caution", 1, 2)]);
+  assert.deepEqual([clear.pick, clear.basis], [1, "risk"]);
+  // Convoy driving that is there now isn't made up for by a low forecast.
+  assert.equal(rankWays([way("open", 45, 60), way("convoy", 1, 2)]).pick, 0);
+});
+
+test("a warning counts by what it says", () => {
+  const with_ = (text: string) => rankWays([way("open", 2, 4), { ...way("caution", 1, 0), notices: [text] }]).order;
+  assert.deepEqual(with_("Vegarbeid."), [1, 0]);
+  assert.deepEqual(with_("Fare for steinsprang."), [0, 1]);
+});
+
+test("about equal, a clear lead, and better on closure but worse on convoy driving", () => {
   const equal = rankWays([way("open", 4, 9), way("open", 1, 5), way("open", 40, 60)]);
   assert.deepEqual([equal.pick, equal.basis, equal.about], [null, "equal", [1, 0]]);
-  const five = rankWays([way("open", 6, 5), way("open", 1, 5)]);
-  assert.deepEqual([five.pick, five.basis], [1, "risk"]);
-  const mixed = rankWays([way("open", 1, 40), way("open", 3, 5)]);
-  assert.deepEqual([mixed.pick, mixed.basis], [null, "mixed"]);
-  // An open road with a high risk doesn't beat one with a mere warning and a low risk.
-  const warned = rankWays([way("open", 45, 60), way("caution", 1, 2)]);
-  assert.deepEqual([warned.pick, warned.basis, warned.about], [null, "mixed", [0, 1]]);
-  // But convoy driving now isn't made up for by a low forecast.
-  assert.equal(rankWays([way("open", 45, 60), way("convoy", 1, 2)]).pick, 0);
+  assert.equal(rankWays([way("open", 6, 5), way("open", 1, 5)]).pick, 1);
+  assert.equal(rankWays([way("open", 1, 40), way("open", 3, 5)]).pick, 1);
+  const mixed = rankWays([way("open", 8, 0), way("open", 1, 40)]);
+  assert.deepEqual([mixed.pick, mixed.basis, mixed.about], [null, "mixed", [0, 1]]);
 });
 
 test("a missing risk sorts after a known one and is said", () => {
@@ -86,10 +106,9 @@ test("a published closure during the trip puts a way behind the open ones", () =
 });
 
 test("a road with no risk known isn't picked over an open one that has a number", () => {
-  // The same road with a known, high risk gets no pick either: not knowing must not look better.
   const missing = rankWays([way("open"), way("caution", 0, 0)]);
-  assert.deepEqual([missing.pick, missing.basis, missing.about], [null, "no_risk", [0, 1]]);
-  assert.equal(rankWays([way("open", 60, 60), way("caution", 0, 0)]).pick, null);
+  assert.deepEqual([missing.pick, missing.basis, missing.about], [null, "no_risk", [1, 0]]);
+  assert.equal(rankWays([way("open", 60, 60), way("caution", 0, 0)]).pick, 1);
   assert.equal(rankWays([way("open", undefined, 80), way("caution", 0, 0)]).pick, null, "a convoy number alone isn't a closure risk");
   // Next to convoy driving that is there now, an open road is still the better status.
   assert.equal(rankWays([way("open"), way("convoy", 0, 0)]).pick, 0);
@@ -125,7 +144,7 @@ test("the route page's first sentence, in Norwegian and English", () => {
     [way("closed"), way("closed"), way("closed"), way("closed")],
     [way("unknown"), way("closed"), way("unknown"), way("unknown")],
     [way("open", 1, 1), way("open", 2, 2), way("closed"), way("unknown")],
-    [way("open", 1, 40), way("open", 3, 5), way("closed"), way("closed")],
+    [way("open", 8, 0), way("open", 1, 40), way("closed"), way("closed")],
     [way("open"), way("open"), way("convoy"), way("closed")],
     [way("convoy", 10, 100), way("closed"), way("unknown"), way("closed")],
     [way("open"), way("caution", 10, 20), way("closed"), way("closed")],
@@ -138,8 +157,8 @@ test("the route page's first sentence, in Norwegian and English", () => {
     }
   }
   assert.equal(say("en", cases[6]), "Right now, E16 over Filefjell (convoy driving) is the only one of the roads we have a status for that isn't closed. The risk is 10% for a closure and 100% for convoy driving in the next 6 hours.");
-  assert.match(routeCopy.nb.basisNote, /ikke kjøretid.*neste 6 timene/);
-  assert.match(routeCopy.en.basisNote, /not driving time.*next 6 hours/);
+  assert.match(routeCopy.nb.basisNote, /ikke noe om kjøretid.*neste 6 timene/);
+  assert.match(routeCopy.en.basisNote, /nothing about driving time.*next 6 hours/);
 });
 
 test("routes are found in both directions, with or without Norwegian letters", () => {

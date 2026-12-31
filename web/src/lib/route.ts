@@ -27,6 +27,8 @@ export interface RouteCrossing {
   risk: { hours: number; closure?: number; convoy?: number } | null;
   /** Statens vegvesen's warning that the pass may close or get convoy driving, which can come without a number. */
   possibly?: "closed" | "convoy";
+  /** The messages behind a warning on the pass or its tunnels. */
+  notices?: string[];
   best: CrossPick | null;
   highestM: number | null;
   chargers: Charger[] | null;
@@ -50,12 +52,13 @@ const plannedFrom = (name: string, live: LiveItem | null | undefined, now: numbe
   live?.next && ["closed", "winter_closed"].includes(live.next.effect) && Date.parse(live.next.from) - now <= TRIP_HOURS * 3600_000 ? [{ name, from: live.next.from }] : [];
 
 /** The ways in order, best first. A status that only our log has counts as unknown, so an old read never picks a way. */
-export function rankCrossings(crossings: Pick<RouteCrossing, "pass" | "state" | "risk" | "possibly" | "tunnels" | "tunnelsMissing" | "planned" | "fromLog">[]): Ranking {
+export function rankCrossings(crossings: Pick<RouteCrossing, "pass" | "state" | "risk" | "possibly" | "notices" | "tunnels" | "tunnelsMissing" | "planned" | "fromLog">[]): Ranking {
   return rankWays(
     crossings.map((x) => ({
       state: x.pass ? (x.fromLog ? "unknown" : x.state) : null,
       risk: x.risk,
       ...(x.possibly ? { possibly: x.possibly } : {}),
+      ...(x.notices ? { notices: x.notices } : {}),
       tunnels: [...x.tunnels.map((t) => ({ name: t.name, state: t.fromLog ? "unknown" : t.state })), ...x.tunnelsMissing.map((name) => ({ name, state: "unknown" }))],
       ...(x.planned.length ? { closesSoon: x.planned[0].name } : {}),
     })),
@@ -151,6 +154,7 @@ export async function loadRoute(route: Route): Promise<{ crossings: RouteCrossin
       state: c.pass ? live?.state ?? item?.state ?? "unknown" : !tunnelsMissing.length ? worstState(ways.map((t) => t.state)) : worstState([...ways.map((t) => t.state), "unknown"]),
       risk: c.pass ? riskFrom(status, c.pass, c.road) : null,
       possibly: c.pass ? forecastFrom(status, c.pass, c.road)?.possibly : undefined,
+      notices: [live, ...(c.tunnels ?? []).map((t) => tunnelState.get(t.name)?.live)].flatMap((x) => x?.notices ?? []),
       best: crossing?.best[0] ?? null,
       highestM: hasClimb(climb) ? climb.profile.highestM : null,
       chargers,
