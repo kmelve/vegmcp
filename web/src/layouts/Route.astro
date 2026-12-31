@@ -1,14 +1,15 @@
 ---
-// One page per route over the mountains (content/routes.ts): every way over it side by side,
+// One page per route over the mountains (content/routes.ts): every way over it, ranked by road
+// status and risk (lib/route.ts, rankCrossings) under a first sentence that says which way looks best,
 // with the same live data as the pass pages, fast chargers near each pass and the route guide.
 import { copy, REPO_URL, AUTHOR } from "../content/copy";
 import { roadCopy } from "../content/roads";
-import { routeCopy, ROUTE_LANGS, ROUTE_PATH, todayGroups, wayName, type Route, type RouteLang } from "../content/routes";
+import { pickParts, routeCopy, ROUTE_LANGS, ROUTE_PATH, todayGroups, wayName, wayOver, type Route, type RouteLang } from "../content/routes";
 import { roadClass } from "../lib/board";
 import { heroClass, OSLO, sceneFor } from "../lib/scene";
 import { loadWeather } from "../lib/weather";
 import { sunElevation } from "../lib/sun";
-import { loadRoute, CHARGER_RADIUS_KM } from "../lib/route";
+import { loadRoute, rankCrossings, CHARGER_RADIUS_KM } from "../lib/route";
 import { mapsUrl } from "../lib/maps";
 import { mapsCopy } from "../content/maps";
 import { ROAD_PATH } from "../lib/roads";
@@ -42,7 +43,17 @@ const afterRoad = (x: { pass: string | null; label: Record<RouteLang, string> | 
 // A logged state with no new read for over 35 minutes (the history job runs every 15) is only the last one we saw.
 const oldLog = (x: { fromLog: string | null }) => !!x.fromLog && Date.now() - Date.parse(x.fromLog) > 35 * 60_000;
 // The answer at the top counts an old logged state as unknown, so it never says "open now" on old data.
-const today = todayGroups(data.crossings.map((x) => (oldLog(x) ? { ...x, state: "unknown" } : x)), nameOf, (s) => label(s).toLowerCase());
+// A way with a closed tunnel counts as closed there, as it does in the ranking.
+const ranking = rankCrossings(data.crossings);
+const rankOf = (i: number) => ranking.ways.find((w) => w.index === i)!;
+const today = todayGroups(data.crossings.map((x, i) => ({ ...x, state: oldLog(x) ? "unknown" : x.fromLog ? x.state : rankOf(i).state })), nameOf, (s) => label(s).toLowerCase());
+const pick = rc.pick(pickParts(ranking, (i) => wayOver(data.crossings[i], lang), (s) => label(s).toLowerCase()));
+// The ways as the page lists them: best first, each with its own line about where it goes.
+const ways = ranking.order.map((i) => ({
+  x: data.crossings[i],
+  via: route.crossings[i].via[lang],
+  closedBy: data.crossings[i].pass ? rankOf(i).reasons.flatMap((r) => (r.code === "tunnel_closed" ? [r.name] : [])) : [],
+}));
 const path = `${ROUTE_PATH[lang]}${route.slug}`;
 const alternates = Object.fromEntries(ROUTE_LANGS.map((l) => [l, `${ROUTE_PATH[l]}${route.slug}`]));
 const title = rc.title(name);
@@ -103,18 +114,22 @@ const jsonLd = {
       <Translated lang={lang} original={alternates.nb} />
       <section>
         <h2>{rc.todayH}</h2>
-        <p class="route-answer">{rc.today(today)}</p>
-        {data.crossings.some((x) => x.pass && !x.fromLog) && <p class="sub">{rc.read(data.readAt)}</p>}
+        <p class="route-answer">{pick}</p>
+        <p>{rc.today(today)}</p>
+        <p class="sub">{data.crossings.some((x) => !x.fromLog && x.state !== "unknown") && `${rc.read(data.readAt)} `}{rc.basisNote}</p>
         <ol class="ways">
-          {data.crossings.map((x, i) => (
+          {ways.map(({ x, via, closedBy }) => (
             <li class="way">
               <h3><span class={roadClass("road-id", x.road)}>{x.road}</span> {afterRoad(x)}</h3>
-              <p class="via">{route.crossings[i]?.via[lang]}</p>
+              <p class="via">{via}</p>
               <p>{oldLog(x) ? <span class="state s-stale">{`${rc.lastKnown}: ${label(x.state).toLowerCase()}`}</span> : <span class={`state s-${stateOf(x.state)}`}>{label(x.state)}</span>}</p>
+              {closedBy.map((n) => <p><strong>{rc.closedBy(n)}</strong></p>)}
               {x.fromLog && <p class="sub stale" role="status">{rc.fromLog(x.fromLog)}</p>}
               {x.risk && <p class="sub">{rc.risk(x.risk.closure, x.risk.convoy, x.risk.hours)}</p>}
               {!x.pass && <p class="sub">{rc.tunnelsOnly}</p>}
-              {x.tunnels.map((tn) => <p class="sub">{tunnelHref(tn.slug) ? <a href={tunnelHref(tn.slug)}>{tn.name}</a> : tn.name}{`: ${label(tn.state).toLowerCase()}.`}</p>)}
+              {x.tunnels.map((tn) => <p class="sub">{tunnelHref(tn.slug) ? <a href={tunnelHref(tn.slug)}>{tn.name}</a> : tn.name}{`: ${tn.fromLog ? `${rc.lastKnown.toLowerCase()} ` : ""}${label(tn.state).toLowerCase()}.`}</p>)}
+              {x.tunnelsMissing.map((n) => <p class="sub">{`${n}: ${label("unknown").toLowerCase()}.`}</p>)}
+              {x.planned.map((p) => <p class="sub">{rc.planned(p.name, p.from)}</p>)}
               {x.best && (
                 <p class="best"><strong>{rc.best}:</strong> {c.span(x.best.leaveFrom, x.best.leaveTo)} <span class={`lvl l-${x.best.level}`}>{c.level[x.best.level]}</span></p>
               )}
@@ -132,7 +147,7 @@ const jsonLd = {
         <section class="chargers">
           <h2>{rc.chargersH}</h2>
           <p class="sub">{rc.chargersLead(CHARGER_RADIUS_KM)}</p>
-          {data.crossings.map((x) => (x.chargers || x.missing.chargers) && (
+          {ways.map(({ x }) => (x.chargers || x.missing.chargers) && (
             <>
               <h3><span class={roadClass("road-id", x.road)}>{x.road}</span> {afterRoad(x)}</h3>
               {!x.chargers ? <p class="sub" role="status">{rc.chargersNone}</p> : x.chargers.length ? (

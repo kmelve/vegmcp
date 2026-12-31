@@ -1,25 +1,25 @@
 // Route pages: one page per corridor over the mountains, with every way over it side by side
 // (layouts/Route.astro). Norwegian is the original and English follows it; Polish and Lithuanian
 // route pages are not made yet, so the language menu sends those readers to their front page.
+// Which passes, roads and tunnels each way has is in agent/lib/trip-routes.ts, which trip_check
+// reads too; only the words are here.
 // The route guide text is a first draft for Knut to rewrite in his own words.
 
 import type { Lang } from "./langs";
+import { TRIP_ROUTES, type TripWay } from "../../../agent/lib/trip-routes";
+import { RISK_HOURS, type Ranking } from "../../../agent/lib/rank-ways";
 
 export type RouteLang = "nb" | "en";
 export const ROUTE_LANGS: RouteLang[] = ["nb", "en"];
 export const isRouteLang = (l: Lang): l is RouteLang => l === "nb" || l === "en";
 export const ROUTE_PATH: Record<RouteLang, string> = { nb: "/rute/", en: "/en/route/" };
 
-export interface Crossing {
-  /** The pass as Statens vegvesen names it, so the tools find it. Left out on a way with no pass, only tunnels. */
-  pass?: string;
-  road: string;
-  /** Tunnels on this way that can close it too. On a way with no pass, the tunnels are the way. */
-  tunnels?: { name: string; road: string }[];
+interface WayWords {
   /** What a way with no pass is called after its road number, as in "E16 gjennom tunnelene". */
   label?: Record<RouteLang, string>;
   via: Record<RouteLang, string>;
 }
+export interface Crossing extends TripWay, WayWords {}
 
 export interface Route {
   slug: string;
@@ -28,54 +28,58 @@ export interface Route {
   guide: Record<RouteLang, string[]>;
 }
 
-export const ROUTES: Route[] = [
-  {
-    slug: "oslo-bergen",
+interface RouteWords {
+  name: Record<RouteLang, string>;
+  /** The words for each way, by its road (trip-routes.ts). */
+  ways: Record<string, WayWords>;
+  guide: Record<RouteLang, string[]>;
+}
+
+const WORDS: Record<string, RouteWords> = {
+  "oslo-bergen": {
     name: { nb: "Oslo–Bergen", en: "Oslo to Bergen" },
-    crossings: [
-      { pass: "Filefjell", road: "E16", tunnels: [{ name: "Lærdalstunnelen", road: "E16" }], via: { nb: "Via Valdres og Lærdalstunnelen", en: "Through Valdres and the Lærdal Tunnel" } },
-      { pass: "Hemsedalsfjellet", road: "Rv52", tunnels: [{ name: "Lærdalstunnelen", road: "E16" }], via: { nb: "Via Gol og Hemsedal, inn på E16 ved Borlaug og gjennom Lærdalstunnelen", en: "Through Gol and Hemsedal, joining the E16 at Borlaug and going through the Lærdal Tunnel" } },
-      { pass: "Hardangervidda", road: "Rv7", via: { nb: "Via Geilo, over vidda og ned til Eidfjord", en: "Through Geilo, across the plateau and down to Eidfjord" } },
-      { pass: "Haukelifjell", road: "E134", via: { nb: "Via Kongsberg og Røldal, den sørligste vegen", en: "Through Kongsberg and Røldal, the southernmost road" } },
-    ],
+    ways: {
+      E16: { via: { nb: "Via Valdres og Lærdalstunnelen", en: "Through Valdres and the Lærdal Tunnel" } },
+      Rv52: { via: { nb: "Via Gol og Hemsedal, inn på E16 ved Borlaug og gjennom Lærdalstunnelen", en: "Through Gol and Hemsedal, joining the E16 at Borlaug and going through the Lærdal Tunnel" } },
+      Rv7: { via: { nb: "Via Geilo, over vidda og ned til Eidfjord", en: "Through Geilo, across the plateau and down to Eidfjord" } },
+      E134: { via: { nb: "Via Kongsberg og Røldal, den sørligste vegen", en: "Through Kongsberg and Røldal, the southernmost road" } },
+    },
     guide: {
       nb: [
-        "Mellom Oslo og Bergen går det fire veger over fjellet. Når én er stengt eller har kolonnekjøring, er ofte en av de andre åpen, så sjekk alle fire før du velger.",
+        "Mellom Oslo og Bergen går det fire veger over fjellet. Når én er stengt eller har kolonnekjøring, er ofte en av de andre åpen. Øverst på siden står de i rekkefølge etter vegstatus og risiko akkurat nå.",
         "E16 over Filefjell og Rv52 over Hemsedalsfjellet går begge gjennom Lærdalstunnelen. Er tunnelen stengt, hjelper det ikke at fjellet er åpent.",
         "Rv7 over Hardangervidda og E134 over Haukelifjell går lenger sør og har ingen felles tunnel med de to andre.",
       ],
       en: [
-        "Four roads cross the mountains between Oslo and Bergen. When one is closed or has convoy driving, another is often open, so check all four before you choose.",
+        "Four roads cross the mountains between Oslo and Bergen. When one is closed or has convoy driving, another is often open. The top of this page puts them in order by road status and risk right now.",
         "The E16 over Filefjell and the Rv52 over Hemsedalsfjellet both go through the Lærdal Tunnel. If the tunnel is closed, an open pass doesn't help.",
         "The Rv7 over Hardangervidda and the E134 over Haukelifjell run further south and share no tunnel with the other two.",
       ],
     },
   },
-  {
-    slug: "oslo-trondheim",
+  "oslo-trondheim": {
     name: { nb: "Oslo–Trondheim", en: "Oslo to Trondheim" },
-    crossings: [
-      { pass: "Dovrefjell", road: "E6", via: { nb: "Via Gudbrandsdalen og over Dovrefjell", en: "Up Gudbrandsdalen and over Dovrefjell" } },
-      { pass: "Kvikne", road: "Rv3", via: { nb: "Via Østerdalen og over Kvikne, inn på E6 ved Ulsberg", en: "Up Østerdalen and over Kvikne, joining the E6 at Ulsberg" } },
-    ],
+    ways: {
+      E6: { via: { nb: "Via Gudbrandsdalen og over Dovrefjell", en: "Up Gudbrandsdalen and over Dovrefjell" } },
+      Rv3: { via: { nb: "Via Østerdalen og over Kvikne, inn på E6 ved Ulsberg", en: "Up Østerdalen and over Kvikne, joining the E6 at Ulsberg" } },
+    },
     guide: {
       nb: [
         "Mellom Oslo og Trondheim går det to veger over fjellet: E6 gjennom Gudbrandsdalen over Dovrefjell, og Rv3 gjennom Østerdalen over Kvikne. De møtes ved Ulsberg, så resten av turen til Trondheim er felles.",
-        "Er Dovrefjell stengt eller har kolonnekjøring, kan Rv3 være et alternativ, og omvendt. Sjekk begge før du velger, og husk at en omkjøring kan bety en annen ladeplan.",
+        "Er Dovrefjell stengt eller har kolonnekjøring, kan Rv3 være et alternativ, og omvendt. Øverst på siden ser du hvilken som ligger best an akkurat nå. Husk at en omkjøring kan bety en annen ladeplan.",
       ],
       en: [
         "Two roads cross the mountains between Oslo and Trondheim: the E6 up Gudbrandsdalen over Dovrefjell, and the Rv3 up Østerdalen over Kvikne. They meet at Ulsberg, so the rest of the drive to Trondheim is the same.",
-        "When Dovrefjell is closed or has convoy driving, the Rv3 can be the way round, and the other way about. Check both before you choose, and remember that a detour can mean a different charging plan.",
+        "When Dovrefjell is closed or has convoy driving, the Rv3 can be the way round, and the other way about. The top of this page shows which one looks better right now. Remember that a detour can mean a different charging plan.",
       ],
     },
   },
-  {
-    slug: "oslo-haugesund",
+  "oslo-haugesund": {
     name: { nb: "Oslo–Haugesund", en: "Oslo to Haugesund" },
-    crossings: [
-      { pass: "Haukelifjell", road: "E134", via: { nb: "Via Kongsberg, Haukeli og Røldal", en: "Through Kongsberg, Haukeli and Røldal" } },
-      { pass: "Hardangervidda", road: "Rv7", via: { nb: "Via Geilo og Hardangervidda, ned Hardanger og Sørfjorden til Odda, og inn på E134 vest for Røldal", en: "Through Geilo and over Hardangervidda, down Hardanger and the Sørfjord to Odda, joining the E134 west of Røldal" } },
-    ],
+    ways: {
+      E134: { via: { nb: "Via Kongsberg, Haukeli og Røldal", en: "Through Kongsberg, Haukeli and Røldal" } },
+      Rv7: { via: { nb: "Via Geilo og Hardangervidda, ned Hardanger og Sørfjorden til Odda, og inn på E134 vest for Røldal", en: "Through Geilo and over Hardangervidda, down Hardanger and the Sørfjord to Odda, joining the E134 west of Røldal" } },
+    },
     guide: {
       nb: [
         "E134 over Haukelifjell er den korteste vegen fra Oslo til Haugesund og Karmøy. Vest for Røldal går den også over strekningen Seljestad–Håra, som Statens vegvesen melder som egen fjellovergang.",
@@ -87,18 +91,15 @@ export const ROUTES: Route[] = [
       ],
     },
   },
-  {
-    slug: "bergen-sogndal",
+  "bergen-sogndal": {
     name: { nb: "Bergen–Sogndal", en: "Bergen to Sogndal" },
-    crossings: [
-      {
-        road: "E16",
+    ways: {
+      E16: {
         label: { nb: "gjennom tunnelene", en: "through the tunnels" },
-        tunnels: [{ name: "Gudvangatunnelen", road: "E16" }, { name: "Flenjatunnelen", road: "E16" }, { name: "Lærdalstunnelen", road: "E16" }],
         via: { nb: "Via Voss, Gudvangen, Flåm og Lærdal, så Rv5 med ferja Fodnes–Mannheller", en: "Through Voss, Gudvangen, Flåm and Lærdal, then the Rv5 and the Fodnes–Mannheller ferry" },
       },
-      { pass: "Vikafjellet", road: "Rv13", via: { nb: "Via Voss og over Vikafjellet til Vik, så ferja Vangsnes–Hella", en: "Through Voss and over Vikafjellet to Vik, then the Vangsnes–Hella ferry" } },
-    ],
+      Rv13: { via: { nb: "Via Voss og over Vikafjellet til Vik, så ferja Vangsnes–Hella", en: "Through Voss and over Vikafjellet to Vik, then the Vangsnes–Hella ferry" } },
+    },
     guide: {
       nb: [
         "Mellom Bergen og Sogndal kan du kjøre under fjellet eller over det. E16 går gjennom Gudvangatunnelen, Flenjatunnelen og Lærdalstunnelen, uten noen fjellovergang. Er én av tunnelene stengt, er vegen stengt.",
@@ -110,7 +111,12 @@ export const ROUTES: Route[] = [
       ],
     },
   },
-];
+};
+
+export const ROUTES: Route[] = TRIP_ROUTES.map(({ slug, ways }) => {
+  const w = WORDS[slug];
+  return { slug, name: w.name, crossings: ways.map((c) => ({ ...c, ...w.ways[c.road] })), guide: w.guide };
+});
 
 export const findRoute = (slug: string | undefined) => ROUTES.find((r) => r.slug === slug) ?? null;
 
@@ -121,6 +127,22 @@ export const routesWith = (pass: string, road: string) =>
 /** A way's name: road and pass, or road and label on a way with no pass. */
 export const wayName = (c: { pass?: string | null; road: string; label?: Record<RouteLang, string> | null }, lang: RouteLang) =>
   `${c.road} ${c.pass ?? c.label?.[lang] ?? ""}`.trim();
+
+/** The same way inside a sentence: "Rv52 over Hemsedalsfjellet", "E16 gjennom tunnelene". */
+export const wayOver = (c: { pass?: string | null; road: string; label?: Record<RouteLang, string> | null }, lang: RouteLang) =>
+  c.pass ? `${c.road} over ${c.pass}` : wayName(c, lang);
+
+/** One way as the pick sentence needs it. The state word is left out for an open road. */
+export interface PickWay { name: string; stateWord: string | null; risk: { closure: number; convoy?: number } | null; possibly?: "closed" | "convoy" }
+/** What the first sentence on a route page is built from: the ranking and its ways' names and risks. */
+export interface PickParts { basis: Ranking["basis"]; about: PickWay[]; someUnknown: boolean; someWithoutRisk: boolean; someClosing: boolean }
+export function pickParts(r: Ranking, nameOf: (index: number) => string, stateWord: (state: string) => string): PickParts {
+  const about = r.about.map((i): PickWay => {
+    const w = r.ways.find((x) => x.index === i)!;
+    return { name: nameOf(i), stateWord: w.state === "open" ? null : stateWord(w.state), risk: w.risk, ...(w.possibly ? { possibly: w.possibly } : {}) };
+  });
+  return { basis: r.basis, about, someUnknown: r.someUnknown, someWithoutRisk: r.someWithoutRisk, someClosing: r.someClosing };
+}
 
 /** The worst of several states, for a way that only tunnels can close. */
 const RANK: Record<string, number> = { open: 1, unknown: 2, caution: 3, convoy: 4, intermittent_closures: 5, closed: 6, winter_closed: 6 };
@@ -156,6 +178,12 @@ const ALL: Record<RouteLang, Record<number, string>> = {
   nb: { 2: "begge vegene", 3: "alle tre vegene", 4: "alle fire vegene" },
   en: { 2: "both roads", 3: "all three roads", 4: "all four roads" },
 };
+const withState = (w: PickWay) => (w.stateWord ? `${w.name} (${w.stateWord})` : w.name);
+const riskNb = (r: NonNullable<PickWay["risk"]>) => `${r.closure} % for stenging${r.convoy != null ? ` og ${r.convoy} % for kolonnekjøring` : ""}`;
+const riskEn = (r: NonNullable<PickWay["risk"]>) => `${r.closure}% for a closure${r.convoy != null ? ` and ${r.convoy}% for convoy driving` : ""}`;
+/** Statens vegvesen's own warning, where it gives no number. */
+const mayNb = (w: PickWay) => (w.possibly ? ` Statens vegvesen varsler at ${w.name} kan ${w.possibly === "closed" ? "bli stengt" : "få kolonnekjøring"}.` : "");
+const mayEn = (w: PickWay) => (w.possibly ? ` Statens vegvesen warns that ${w.name} may ${w.possibly === "closed" ? "close" : "get convoy driving"}.` : "");
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export const routeCopy = {
@@ -164,7 +192,26 @@ export const routeCopy = {
     description: (name: string, n: number) => `Hvilken veg over fjellet mellom ${name.replace("–", " og ")} er åpen nå? Status, beste tid å kjøre over, stigning og hurtigladere for ${ALL.nb[n] ?? "alle vegene"}.`,
     h1: (name: string) => `${name} over fjellet`,
     lead: (n: number) => `${cap(ALL.nb[n] ?? "alle vegene")} over fjellet på ett sted: hva som er åpent nå, når været er best for å kjøre over, hvor høyt det går og hvor du kan hurtiglade før du kjører opp.`,
-    todayH: "I dag",
+    todayH: "Hvilken veg i dag?",
+    // The first thing on the page: which way looks best right now, or why we don't point to one.
+    pick: ({ basis, about, someUnknown, someWithoutRisk, someClosing }: PickParts) => {
+      const [a, b] = about;
+      const known = someUnknown ? " av vegene vi har status for" : "";
+      const names = list(about.map(withState), "nb");
+      switch (basis) {
+        case "risk": return `Akkurat nå har ${withState(a)} lavest risiko${someWithoutRisk ? " av vegene Statens vegvesen gir en risiko for" : known}: ${riskNb(a.risk!)} de neste ${RISK_HOURS} timene.`;
+        case "status": return `Akkurat nå har ${a.name} best status${someClosing ? " av vegene uten varslet stenging" : known}: ${a.stateWord ?? "åpen"}.${a.risk ? ` Risikoen er ${riskNb(a.risk)} de neste ${RISK_HOURS} timene.` : ""}${mayNb(a)}`;
+        case "only": return `Akkurat nå er ${withState(a)} den eneste${known || " av vegene"} som ikke er stengt.${a.risk ? ` Risikoen er ${riskNb(a.risk)} de neste ${RISK_HOURS} timene.` : ""}${mayNb(a)}`;
+        case "equal": return `Akkurat nå ligger ${names} omtrent likt: mindre enn 5 prosentpoeng skiller dem på risiko.`;
+        case "mixed": return `Akkurat nå er det ingen klar favoritt. ${withState(a)} har ${riskNb(a.risk!)}, og ${withState(b)} har ${riskNb(b.risk!)} de neste ${RISK_HOURS} timene.`;
+        case "no_risk": return `Akkurat nå kan vi ikke skille ${names} på risiko, fordi Statens vegvesen ikke gir en risiko i prosent for alle.${about.map(mayNb).join("")}`;
+        case "all_closed": return "Akkurat nå er alle vegene stengt.";
+        default: return "Akkurat nå vet vi ikke nok om vegene til å si hvilken som ligger best an.";
+      }
+    },
+    basisNote: `Rekkefølgen følger vegstatus og Statens vegvesens risiko, ikke kjøretid. Risikoen gjelder bare de neste ${RISK_HOURS} timene.`,
+    closedBy: (tunnel: string) => `Vegen er stengt, fordi ${tunnel} er stengt.`,
+    planned: (name: string, iso: string) => `${name} stenger kl. ${clock(iso, "nb")}, ifølge trafikkmeldingene fra Statens vegvesen.`,
     // Open, open with a warning, trouble (convoy or closed) and unknown are four different answers.
     today: ({ open, warning, trouble, unknown }: TodayGroups) => {
       const out = [
@@ -220,7 +267,25 @@ export const routeCopy = {
     description: (name: string, n: number) => `Which road over the mountains from ${name} is open now? Status, the best time to cross, the climb and fast chargers for ${ALL.en[n] ?? "every road"}.`,
     h1: (name: string) => `${name} over the mountains`,
     lead: (n: number) => `${cap(ALL.en[n] ?? "every road")} over the mountains in one place: what's open now, when the weather is best for crossing, how high each goes and where to fast-charge before you climb.`,
-    todayH: "Today",
+    todayH: "Which way today?",
+    pick: ({ basis, about, someUnknown, someWithoutRisk, someClosing }: PickParts) => {
+      const [a, b] = about;
+      const known = someUnknown ? " of the roads we have a status for" : "";
+      const names = list(about.map(withState), "en");
+      switch (basis) {
+        case "risk": return `Right now, ${withState(a)} has the lowest risk${someWithoutRisk ? " of the roads Statens vegvesen gives a risk for" : known}: ${riskEn(a.risk!)} in the next ${RISK_HOURS} hours.`;
+        case "status": return `Right now, ${a.name} has the best status${someClosing ? " of the roads without a planned closure" : known}: ${a.stateWord ?? "open"}.${a.risk ? ` The risk is ${riskEn(a.risk)} in the next ${RISK_HOURS} hours.` : ""}${mayEn(a)}`;
+        case "only": return `Right now, ${withState(a)} is the only one${known || " of the roads"} that isn't closed.${a.risk ? ` The risk is ${riskEn(a.risk)} in the next ${RISK_HOURS} hours.` : ""}${mayEn(a)}`;
+        case "equal": return `Right now, ${names} are about equal: less than 5 percentage points between them on risk.`;
+        case "mixed": return `Right now there is no clear favourite. ${withState(a)} has ${riskEn(a.risk!)}, and ${withState(b)} has ${riskEn(b.risk!)} in the next ${RISK_HOURS} hours.`;
+        case "no_risk": return `Right now we can't tell ${names} apart on risk, because Statens vegvesen doesn't give a risk in percent for all of them.${about.map(mayEn).join("")}`;
+        case "all_closed": return "Right now, every road is closed.";
+        default: return "Right now we don't know enough about the roads to say which one looks best.";
+      }
+    },
+    basisNote: `The order follows road status and Statens vegvesen's risk, not driving time. The risk covers only the next ${RISK_HOURS} hours.`,
+    closedBy: (tunnel: string) => `The road is closed, because ${tunnel} is closed.`,
+    planned: (name: string, iso: string) => `${name} closes at ${clock(iso, "en")} Norwegian time, according to Statens vegvesen's traffic messages.`,
     today: ({ open, warning, trouble, unknown }: TodayGroups) => {
       const out = [
         open.length ? `Open now: ${list(open, "en")}.` : "",

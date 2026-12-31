@@ -11,7 +11,7 @@ import type { About } from "./about";
 // request as the code, and move UPDATED.
 
 export const PRIVACY_PATH: Record<Lang, string> = { nb: PAGE_PATH.nb.privacy, en: PAGE_PATH.en.privacy, pl: PAGE_PATH.pl.privacy, lt: PAGE_PATH.lt.privacy };
-const UPDATED = { nb: "24. desember 2026", en: "24 December 2026", pl: "24 grudnia 2026 r.", lt: "2026 m. gruodžio 24 d." };
+const UPDATED = { nb: "31. desember 2026", en: "31 December 2026", pl: "31 grudnia 2026 r.", lt: "2026 m. gruodžio 31 d." };
 const ISSUES = "https://github.com/kmelve/vegmcp/issues";
 
 export const privacy: Record<Lang, About> = {
@@ -31,7 +31,7 @@ export const privacy: Record<Lang, About> = {
       {
         h: "Når en assistent bruker verktøyene",
         p: [
-          "Assistenten din (for eksempel Claude eller ChatGPT) sender oss et verktøykall med det den vil vite: et vegnummer, navnet på en fjellovergang, et tidspunkt eller et område. Vi bruker det til å svare, og teller noe av det, som du ser under «Hva vi teller». Samtalen din ser vi ikke. Den håndterer selskapet bak assistenten etter sine egne vilkår.",
+          "Assistenten din (for eksempel Claude eller ChatGPT) sender oss et verktøykall med det den vil vite: et vegnummer, navnet på en fjellovergang, et tidspunkt, et område eller byene en tur går mellom. Vi bruker det til å svare, og teller noe av det, som du ser under «Hva vi teller». Samtalen din ser vi ikke. Den håndterer selskapet bak assistenten etter sine egne vilkår.",
           "Svaret holdes i minnet på serveren i opptil 60 sekunder, slik at like spørsmål kan dele svar. Det skrives ikke ned. Verktøyene pass_changes og crossing_window gir assistenten en markør som assistenten selv tar vare på. Vi lagrer den ikke.",
           "For crossing_window henter serveren værvarsel fra [Meteorologisk institutt](https://api.met.no/) for noen punkter langs fjellovergangen. Meteorologisk institutt får de punktene og serverens adresse, ikke noe om deg eller hva du spurte om.",
           "For heavy_vehicles, pass_profile og avsnittene om tunge kjøretøy og stigning på sidene for fjelloverganger spør serveren [NVDB](https://nvdbapiles.atlas.vegvesen.no/), Statens vegvesens vegdatabase, om vegnummeret og et område rundt fjellovergangen. NVDB får det og serverens adresse, ikke noe om deg.",
@@ -117,7 +117,7 @@ export const privacy: Record<Lang, About> = {
       {
         h: "When an assistant uses the tools",
         p: [
-          "Your assistant (Claude or ChatGPT, for example) sends us a tool call with what it wants to know: a road number, the name of a mountain pass, a time or an area. We use it to answer, and count some of it, as \"What we count\" below says. We don't see your conversation. The company behind your assistant handles that under its own terms.",
+          "Your assistant (Claude or ChatGPT, for example) sends us a tool call with what it wants to know: a road number, the name of a mountain pass, a time, an area or the towns a trip goes between. We use it to answer, and count some of it, as \"What we count\" below says. We don't see your conversation. The company behind your assistant handles that under its own terms.",
           "The answer is held in the server's memory for up to 60 seconds, so identical questions can share it. It isn't written down. The pass_changes and crossing_window tools give your assistant a cursor that the assistant keeps. We don't store it.",
           "For crossing_window the server fetches MET Norway's forecast from [api.met.no](https://api.met.no/) for a few points along the pass. MET Norway gets those points and the server's address, nothing about you or what you asked.",
           "For heavy_vehicles, pass_profile and the heavy vehicles and climb sections on pass pages, the server asks [NVDB](https://nvdbapiles.atlas.vegvesen.no/), Statens vegvesen's road database, about the road number and an area around the pass. NVDB gets that and the server's address, nothing about you.",
@@ -203,7 +203,7 @@ export const privacy: Record<Lang, About> = {
       {
         h: "Gdy asystent korzysta z narzędzi",
         p: [
-          "Twój asystent (na przykład Claude lub ChatGPT) wysyła nam wywołanie narzędzia z tym, czego chce się dowiedzieć: numer drogi, nazwę przełęczy, czas lub obszar. Używamy tego do odpowiedzi i liczymy część z tego, jak opisano niżej w części „Co liczymy”. Nie widzimy twojej rozmowy. Zajmuje się nią firma stojąca za twoim asystentem, na własnych warunkach.",
+          "Twój asystent (na przykład Claude lub ChatGPT) wysyła nam wywołanie narzędzia z tym, czego chce się dowiedzieć: numer drogi, nazwę przełęczy, czas, obszar lub miasta na początku i końcu podróży. Używamy tego do odpowiedzi i liczymy część z tego, jak opisano niżej w części „Co liczymy”. Nie widzimy twojej rozmowy. Zajmuje się nią firma stojąca za twoim asystentem, na własnych warunkach.",
           "Odpowiedź jest trzymana w pamięci serwera do 60 sekund, żeby identyczne pytania mogły z niej skorzystać. Nie jest nigdzie zapisywana. Narzędzia pass_changes i crossing_window dają asystentowi kursor, który przechowuje asystent. My go nie przechowujemy.",
           "Dla crossing_window serwer pobiera prognozę Norweskiego Instytutu Meteorologicznego z [api.met.no](https://api.met.no/) dla kilku punktów wzdłuż przełęczy. Instytut dostaje te punkty i adres serwera, nic o tobie ani o twoim pytaniu.",
           "Dla heavy_vehicles, pass_profile oraz sekcji o pojazdach ciężkich i podjeździe na stronach przełęczy serwer pyta [NVDB](https://nvdbapiles.atlas.vegvesen.no/), bazę danych dróg Statens vegvesen, o numer drogi i obszar wokół przełęczy. NVDB dostaje to i adres serwera, nic o tobie.",
@@ -289,7 +289,7 @@ export const privacy: Record<Lang, About> = {
       {
         h: "Kai asistentas naudoja įrankius",
         p: [
-          "Jūsų asistentas (pavyzdžiui, Claude ar ChatGPT) atsiunčia mums įrankio iškvietimą su tuo, ką nori sužinoti: kelio numeriu, kalnų perėjos pavadinimu, laiku ar vietove. Tai naudojame atsakymui ir dalį suskaičiuojame, kaip rašoma toliau skyriuje „Ką skaičiuojame“. Jūsų pokalbio nematome. Juo pagal savo sąlygas rūpinasi jūsų asistento įmonė.",
+          "Jūsų asistentas (pavyzdžiui, Claude ar ChatGPT) atsiunčia mums įrankio iškvietimą su tuo, ką nori sužinoti: kelio numeriu, kalnų perėjos pavadinimu, laiku, vietove ar miestais, tarp kurių keliaujate. Tai naudojame atsakymui ir dalį suskaičiuojame, kaip rašoma toliau skyriuje „Ką skaičiuojame“. Jūsų pokalbio nematome. Juo pagal savo sąlygas rūpinasi jūsų asistento įmonė.",
           "Atsakymas laikomas serverio atmintyje iki 60 sekundžių, kad vienodi klausimai galėtų juo pasinaudoti. Jis niekur neįrašomas. Įrankiai pass_changes ir crossing_window duoda asistentui žymeklį, kurį saugo asistentas. Mes jo nesaugome.",
           "Įrankiui crossing_window serveris parsisiunčia Norvegijos meteorologijos instituto prognozę iš [api.met.no](https://api.met.no/) keliems taškams palei perėją. Institutas gauna tuos taškus ir serverio adresą, nieko apie jus ar jūsų klausimą.",
           "Įrankiams heavy_vehicles ir pass_profile bei sunkiųjų transporto priemonių ir kilimo skyriams perėjų puslapiuose serveris klausia [NVDB](https://nvdbapiles.atlas.vegvesen.no/), Statens vegvesen kelių duomenų bazės, apie kelio numerį ir vietovę aplink perėją. NVDB gauna tai ir serverio adresą, nieko apie jus.",
