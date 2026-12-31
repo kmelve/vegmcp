@@ -119,6 +119,9 @@ const longDay = (iso: string) => new Intl.DateTimeFormat(LOCALE[lang], { timeZon
 // The history job runs every 15 minutes; past 35 minutes without a new read, Vegvesen (or our read of it) is down.
 const STALE_MS = 35 * 60_000;
 const stale = !!item && Date.now() - Date.parse(item.seenAt) > STALE_MS;
+// With no live answer either, the status shown is only the last one we saw: say so where the status is,
+// not further down, so an old "Åpen" never reads as open now.
+const oldStatus = stale && !live;
 const eventLabel = (e: RoadEvent) =>
   e.event === "status_changed" ? `${label(e.fromState ?? "unknown")} → ${label(e.toState)}` : `${r.events[e.event]}: ${label(e.toState)}`;
 const jsonLd = item && {
@@ -164,7 +167,7 @@ const jsonLd = item && {
           {item ? (
             <>
               <h1>{item.name} <span class={roadClass("road-id", item.road)}>{item.road}</span></h1>
-              <p class="lead">{description}</p>
+              <p class="lead">{oldStatus ? r.staleLead(item.name, item.road) : description}</p>
               {atHour && heroWeather ? (
                 <>
                   <p class="weather-now">{c.forecastLine(item.name, heroWeather)}</p>
@@ -197,9 +200,10 @@ const jsonLd = item && {
             <ul class="board history">
               <li>
                 <span class="name">{nowState !== item.state ? `${r.checked} ${osloTime(new Date().toISOString(), lang)}` : startUnknown(events) ? `${r.sinceUnknown} ${osloTime(item.since, lang)}` : `${r.since} ${osloTime(item.since, lang)}`}</span>
-                <span class={`state s-${stateOf(nowState)}`}>{label(nowState)}</span>
+                <span class={`state s-${oldStatus ? "stale" : stateOf(nowState)}`}>{oldStatus ? `${r.lastKnown}: ${label(nowState).toLowerCase()}` : label(nowState)}</span>
               </li>
             </ul>
+            {oldStatus && <p class="stale" role="status" set:html={linkify(r.stale(osloTime(item.seenAt, lang)))} />}
             {live?.next && (
               <div class="next-note" role="status">
                 <p>{nextClosureText(lang, live.next, new Date().toISOString())}</p>
@@ -215,9 +219,9 @@ const jsonLd = item && {
               </div>
             )}
             <p class="sub">{r.checked} {osloTime(item.seenAt, lang)}</p>
-            {stale && <p class="sub stale" role="status" set:html={linkify(r.stale(osloTime(item.seenAt, lang)))} />}
+            {stale && !oldStatus && <p class="sub stale" role="status" set:html={linkify(r.stale(osloTime(item.seenAt, lang)))} />}
           </section>
-          {crossing && (
+          {crossing ? (
             <section class="cross">
               <h2>{c.h}</h2>
               <p class="sub">{c.lead(crossing.minutesOver)}</p>
@@ -272,7 +276,12 @@ const jsonLd = item && {
               )}
               <p class="sub caution" set:html={linkify(c.caution)} />
             </section>
-          )}
+          ) : item && kind === "pass" ? (
+            <section class="cross">
+              <h2>{c.h}</h2>
+              <p class="sub" role="status">{r.crossNone}</p>
+            </section>
+          ) : null}
           {item && hasClimb(climb) && <PassClimb lang={lang} name={item.name} climb={climb} />}
           {item && climb && !hasClimb(climb) && <ClimbGapNote lang={lang} gap={climb.gap} />}
           {odds && (
@@ -287,7 +296,7 @@ const jsonLd = item && {
               <p class="sub" set:html={linkify(oc.source)} />
             </section>
           )}
-          {chargers && (
+          {chargers ? (
             <section class="chargers">
               <h2>{ch.h}</h2>
               <p class="sub">{ch.lead(CHARGER_RADIUS_KM, chargerSearch!.from)}</p>
@@ -303,8 +312,13 @@ const jsonLd = item && {
               ) : <p>{ch.none}</p>}
               <p class="sub">{chargers.length > 0 && `${mapsCopy[lang].tap} `}<Fragment set:html={linkify(ch.source)} /></p>
             </section>
-          )}
-          {heavy && (
+          ) : item && kind === "pass" ? (
+            <section class="chargers">
+              <h2>{ch.h}</h2>
+              <p class="sub" role="status">{r.chargersNone}</p>
+            </section>
+          ) : null}
+          {heavy ? (
             <section class="heavy">
               <h2>{h.h}</h2>
               {heavy.status && <p><strong>{h.status}:</strong> <span lang="nb">{heavy.status}</span></p>}
@@ -321,7 +335,12 @@ const jsonLd = item && {
               {heavy.road && <p class="sub" set:html={linkify(h.source)} />}
               <p><a class="more" href={TRUCK_PATH[lang]}>{h.rulesLink}</a></p>
             </section>
-          )}
+          ) : item && kind === "pass" ? (
+            <section class="heavy">
+              <h2>{h.h}</h2>
+              <p class="sub" role="status">{r.heavyNone}</p>
+            </section>
+          ) : null}
           <section class="ask-road">
             <h2>{r.askH}</h2>
             <p class="sub">{r.ask}</p>
@@ -351,17 +370,19 @@ const jsonLd = item && {
       {!slug && (
         list.length ? (
           <>
-          {hub && <p class="hub-count" role="status">{hc.count(hub.counts, readTime(hub.readAt, lang))}</p>}
+          {hub && <p class="hub-count" role="status">{hc.count(hub.counts, readTime(hub.readAt, lang))}{hub.fromLog && ` ${hc.fromLog}`}</p>}
           <AreaPicker lang={lang} kind={kind} />
           <ul class="board" data-near-list={kind} data-star-label={r.near.star}>
             {list.map((i) => {
               const row = rowOf.get(i.slug);
               const state = row?.state ?? i.state;
+              // A logged state with no live read and no new read for a while is only the last one we saw.
+              const old = !row?.live && Date.now() - Date.parse(i.seenAt) > STALE_MS;
               return (
                 <li data-lat={i.lat ?? undefined} data-lon={i.lon ?? undefined}>
                   <button type="button" class="star" aria-pressed="false" aria-label={r.near.star.replace("{name}", i.name)}><span aria-hidden="true">☆</span></button>
                   <span><a class="name" href={`${ROAD_PATH[lang][kind]}${i.slug}`}>{i.name}</a><span class={roadClass("road", i.road)}>{i.road}</span></span>
-                  <span class={`state s-${stateOf(state)}`}>{label(state)}</span>
+                  <span class={`state s-${old ? "stale" : stateOf(state)}`}>{old ? `${r.lastKnown}: ${label(state).toLowerCase()}` : label(state)}</span>
                   {row && riskShown(row.risk) && <span class="risk">{hc.riskRow(row.risk!)}</span>}
                 </li>
               );

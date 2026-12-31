@@ -14,6 +14,8 @@ const total = (c: Counts) => c.open + c.warning + c.restricted + c.closed + c.un
 export interface HubCopy {
   /** The line at the top: how many passes are open, at what time. */
   count: (c: Counts, time: string) => string;
+  /** Added to the count line when the live read failed and the statuses are the history log's last ones. */
+  fromLog: string;
   /** The small line under a pass on the list, when the risk is worth showing. */
   riskRow: (r: Risk) => string;
   faqH: string;
@@ -30,6 +32,10 @@ export interface HubCopy {
   guide: string;
 }
 
+/** The count line's extra parts as sentences of their own, each starting with a capital letter. */
+const sentences = (parts: unknown[]) =>
+  parts.length ? ` ${parts.map((p) => String(p).replace(/^./, (x) => x.toUpperCase())).join(". ")}.` : "";
+
 const pct = (r: Risk) => ({ c: r.closure ?? 0, v: r.convoy ?? 0 });
 
 export const hubCopy: Record<Lang, HubCopy> = {
@@ -41,8 +47,12 @@ export const hubCopy: Record<Lang, HubCopy> = {
         c.closed && `${c.closed} er stengt eller vinterstengt`,
         c.unknown && `for ${c.unknown} vet vi ikke status akkurat nå`,
       ].filter(Boolean);
-      return `Kl. ${time} er ${c.open + c.warning} av ${total(c)} fjelloverganger vi følger åpne.${parts.length ? ` ${parts.map((p) => String(p)).join(". ").replace(/^./, (x) => x.toUpperCase())}.` : ""}`;
+      const open = c.open + c.warning;
+      const all = total(c);
+      const head = all === 1 ? `er den ene fjellovergangen vi følger ${open ? "åpen" : "ikke åpen"}` : `er ${open} av ${all} fjelloverganger vi følger ${open === 1 ? "åpen" : "åpne"}`;
+      return `Kl. ${time} ${head}.${sentences(parts)}`;
     },
+    fromLog: "Vi fikk ikke hentet status fra Statens vegvesen akkurat nå, så dette er den siste statusen loggen vår så.",
     riskRow: (r) => {
       const { c, v } = pct(r);
       return [c >= 10 && `${c} % fare for stenging`, v >= 10 && `${v} % fare for kolonne`].filter(Boolean).join(" og ") + ` de neste ${r.hours} timene`;
@@ -78,8 +88,12 @@ export const hubCopy: Record<Lang, HubCopy> = {
         c.closed && `${c.closed} ${c.closed === 1 ? "is" : "are"} closed or closed for winter`,
         c.unknown && `for ${c.unknown} we don't know the status right now`,
       ].filter(Boolean);
-      return `At ${time} Norway time, ${c.open + c.warning} of the ${total(c)} mountain passes we follow are open.${parts.length ? ` ${parts.map((p) => String(p)).join(". ").replace(/^./, (x) => x.toUpperCase())}.` : ""}`;
+      const open = c.open + c.warning;
+      const all = total(c);
+      const head = all === 1 ? `the one mountain pass we follow ${open ? "is" : "isn't"} open` : `${open} of the ${all} mountain passes we follow ${open === 1 ? "is" : "are"} open`;
+      return `At ${time} Norway time, ${head}.${sentences(parts)}`;
     },
+    fromLog: "We couldn't get the status from Statens vegvesen just now, so this is the last status our log saw.",
     riskRow: (r) => {
       const { c, v } = pct(r);
       return [c >= 10 && `${c}% risk of closure`, v >= 10 && `${v}% risk of convoy driving`].filter(Boolean).join(" and ") + ` in the next ${r.hours} hours`;
@@ -110,6 +124,7 @@ export const hubCopy: Record<Lang, HubCopy> = {
   pl: {
     count: (c, time) =>
       [`Stan o ${time} (czas norweski). Otwarte przełęcze: ${c.open + c.warning} z ${total(c)}.`, c.warning && `Z ostrzeżeniem Statens vegvesen: ${c.warning}.`, c.restricted && `Konwój lub okresowe zamknięcia: ${c.restricted}.`, c.closed && `Zamknięte, także na zimę: ${c.closed}.`, c.unknown && `Stan nieznany: ${c.unknown}.`].filter(Boolean).join(" "),
+    fromLog: "Nie udało się teraz pobrać stanu od Statens vegvesen, więc to ostatni stan zapisany w naszym dzienniku.",
     riskRow: (r) => {
       const { c, v } = pct(r);
       return [c >= 10 && `ryzyko zamknięcia ${c}%`, v >= 10 && `ryzyko konwoju ${v}%`].filter(Boolean).join(", ") + `, następne ${r.hours} h`;
@@ -140,6 +155,7 @@ export const hubCopy: Record<Lang, HubCopy> = {
   lt: {
     count: (c, time) =>
       [`Būklė ${time} Norvegijos laiku. Atviros perėjos: ${c.open + c.warning} iš ${total(c)}.`, c.warning && `Su Statens vegvesen įspėjimu: ${c.warning}.`, c.restricted && `Važiavimas kolona arba kartais uždaroma: ${c.restricted}.`, c.closed && `Uždarytos, taip pat žiemai: ${c.closed}.`, c.unknown && `Būklė nežinoma: ${c.unknown}.`].filter(Boolean).join(" "),
+    fromLog: "Šiuo metu nepavyko gauti būklės iš Statens vegvesen, todėl tai paskutinė mūsų žurnale užfiksuota būklė.",
     riskRow: (r) => {
       const { c, v } = pct(r);
       return [c >= 10 && `uždarymo rizika ${c} %`, v >= 10 && `kolonos rizika ${v} %`].filter(Boolean).join(", ") + `, kitos ${r.hours} val.`;

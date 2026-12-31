@@ -18,7 +18,11 @@ export interface Risk { hours: number; closure?: number; convoy?: number }
 export interface HubRow { item: RoadItem; state: string; risk: Risk | null; live: boolean }
 export interface Featured { row: HubRow; nearest: Charger | null; chargers: boolean }
 export type HubGroup = "open" | "warning" | "restricted" | "closed" | "unknown";
-export interface Hub { rows: HubRow[]; counts: Record<HubGroup, number>; featured: Featured[]; readAt: string }
+/**
+ * readAt is when the status in the rows is from: now when the live read answered, else the newest
+ * time the history log saw a pass (fromLog), so the count line never puts the current time on old data.
+ */
+export interface Hub { rows: HubRow[]; counts: Record<HubGroup, number>; featured: Featured[]; readAt: string; fromLog: boolean }
 
 /** Which group a state counts in for the line at the top. */
 export function groupOf(state: string): HubGroup {
@@ -38,6 +42,13 @@ export function countGroups(rows: { state: string }[]): Record<HubGroup, number>
 /** A risk worth showing on the list: at least this many percent for a closure or convoy driving. */
 export const RISK_SHOWN = 10;
 export const riskShown = (r: Risk | null) => !!r && ((r.closure ?? 0) >= RISK_SHOWN || (r.convoy ?? 0) >= RISK_SHOWN);
+
+/** When the rows' status is from: now if any row has the live status, else the newest logged read. */
+export function hubReadAt(rows: HubRow[], now = Date.now()): { readAt: string; fromLog: boolean } {
+  if (!rows.length || rows.some((r) => r.live)) return { readAt: new Date(now).toISOString(), fromLog: false };
+  const newest = Math.max(...rows.map((r) => Date.parse(r.item.seenAt)).filter((t) => !Number.isNaN(t)));
+  return { readAt: new Date(Number.isFinite(newest) ? newest : now).toISOString(), fromLog: true };
+}
 
 /** Live status and risk on each logged pass, the logged state where the live read has none. */
 export function hubRows(items: RoadItem[], status: unknown): HubRow[] {
@@ -67,5 +78,5 @@ export async function loadHub(items: RoadItem[]): Promise<Hub> {
       return { row, nearest: search?.chargers[0] ?? null, chargers: !!search && (search.chargers.length > 0 || search.from === "ends") };
     }),
   );
-  return { rows, counts: countGroups(rows), featured, readAt: new Date().toISOString() };
+  return { rows, counts: countGroups(rows), featured, ...hubReadAt(rows) };
 }
