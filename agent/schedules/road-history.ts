@@ -25,8 +25,10 @@ export default defineSchedule({
         }
         // Keep the DATEX messages we just read as the last good copy, for when DATEX doesn't answer (agent/lib/datex.ts).
         try {
-          const { getMessages, saveLastGoodMessages } = await import("../lib/datex");
-          if (await saveLastGoodMessages(await getMessages())) console.log("datex: saved the last good copy");
+          const { getMessages, saveLastGoodMessages, saveLiveSnapshot } = await import("../lib/datex");
+          if (await saveLastGoodMessages(await getMessages(undefined, { saved: false }))) console.log("datex: saved the last good copy");
+          // And the whole snapshot, so a fresh instance answers at once (agent/lib/saved-snapshot.ts).
+          if (await saveLiveSnapshot()) console.log("datex: saved the snapshot");
         } catch (err) {
           await report(err, "datex-last-good");
         }

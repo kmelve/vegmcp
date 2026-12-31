@@ -24,6 +24,8 @@ export interface PassView {
   forecast?: { hours: number; closureRiskPercent?: number; convoyRiskPercent?: number; possibly?: "closed" | "convoy" };
   /** A planned closure or convoy hours from DATEX that start within 12 hours (agent/lib/queries.ts). */
   nextClosure?: NextClosureOut;
+  /** When this pass's status was read, when it comes from vegvesen.no's list rather than the DATEX pass feed. */
+  readAt?: string;
 }
 
 export interface NextClosureOut {

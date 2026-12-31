@@ -394,7 +394,7 @@ export async function passStatus(input: { pass?: string; at?: string }, signal?:
         const state = stateFromWeb(w);
         return {
           at: at.toISOString(),
-          passes: [{ id: `vegvesen-${w.id}`, name: w.name, road: w.roadId ?? w.road, state, summary: STATE_TEXT[state], messages: [{ roads: w.roadId ? [w.roadId] : [], ...webMessage(w), effect: w.effect ?? "other" }], page: w.url, ...(w.heavyVehicles ? { heavyVehicles: w.heavyVehicles } : {}), ...(w.forecast ? { forecast: w.forecast } : {}) }],
+          passes: [{ id: `vegvesen-${w.id}`, name: w.name, road: w.roadId ?? w.road, state, summary: STATE_TEXT[state], messages: [{ roads: w.roadId ? [w.roadId] : [], ...webMessage(w), effect: w.effect ?? "other" }], page: w.url, ...(w.heavyVehicles ? { heavyVehicles: w.heavyVehicles } : {}), ...(w.forecast ? { forecast: w.forecast } : {}), ...(w.source !== "datex" && snap.passFeed?.pilotAt ? { readAt: new Date(snap.passFeed.pilotAt).toISOString() } : {}) }],
           ...meta(snap),
         };
       }
@@ -696,6 +696,8 @@ function passViews(snap: Snapshot, at: Date): PassView[] {
         ...(w.lat != null && w.lon != null ? { lat: w.lat, lon: w.lon } : {}),
         ...(w.heavyVehicles ? { heavyVehicles: w.heavyVehicles } : {}),
         ...(w.forecast ? { forecast: w.forecast } : {}),
+        // Most passes were read at passesFetchedAt; one that only vegvesen.no's list gives has its own time.
+        ...(w.source !== "datex" && snap.passFeed?.pilotAt ? { readAt: new Date(snap.passFeed.pilotAt).toISOString() } : {}),
       };
     });
   }
@@ -704,7 +706,8 @@ function passViews(snap: Snapshot, at: Date): PassView[] {
 }
 
 export async function passChanges(input: { since?: string; passes?: string[] }, signal?: AbortSignal) {
-  const snap = await getMessages(signal);
+  // Never from the saved copy: it can be older than the caller's cursor, and would show a change backwards.
+  const snap = await getMessages(signal, { saved: false });
   const at = new Date(snap.fetchedAt);
   let views = passViews(snap, new Date());
   if (input.passes?.length) {
@@ -760,7 +763,8 @@ export interface HistoryItem {
  * Null on sample data, which must never be logged as history.
  */
 export async function historyItems(signal?: AbortSignal): Promise<{ items: HistoryItem[]; tunnelsRead: boolean } | null> {
-  const snap = await getMessages(signal);
+  // The log records what was read now, so it never uses the saved copy of an earlier read.
+  const snap = await getMessages(signal, { saved: false });
   if (snap.demo) return null;
   const views = passViews(snap, new Date());
   const passes: HistoryItem[] = views.map((v, i) => {

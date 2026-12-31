@@ -14,6 +14,7 @@ const q = await import("../agent/lib/queries");
 const { hubReadAt } = await import("../web/src/lib/hub");
 const { hubCopy } = await import("../web/src/content/hub");
 const { roadCopy } = await import("../web/src/content/roads");
+const { answerText } = await import("../web/src/content/answer");
 const { routeCopy } = await import("../web/src/content/routes");
 const { copy } = await import("../web/src/content/copy");
 const { LANGS } = await import("../web/src/content/langs");
@@ -113,7 +114,8 @@ test("every language has the words for an old status, a failed section and an em
   for (const l of LANGS) {
     const r = roadCopy[l];
     for (const k of ["lastKnown", "crossNone", "chargersNone", "heavyNone"] as const) assert.ok(r[k].length > 3, `${l} ${k}`);
-    assert.match(r.staleLead("Øse", "E6"), /Øse/);
+    const old = answerText(l, { kind: "pass", name: "Øse", road: "E6", state: "open", readAt: "2026-12-29T10:00:00Z", now: Date.parse("2026-12-31T10:00:00Z") });
+    assert.match(old, /Øse \(E6\).*2026.*vegvesen\.no\/trafikk/, `${l} gives an old status its date and points to the source`);
     assert.match(copy[l].board.none, /\[vegvesen\.no\/trafikk\]\(https:\/\/www\.vegvesen\.no\/trafikk\/\)/, `${l} empty board points to the source as a link`);
   }
   for (const l of ["nb", "en"] as const) {

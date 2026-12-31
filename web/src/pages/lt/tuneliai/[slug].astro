@@ -2,6 +2,7 @@
 // An unknown slug shows the 404 page (pages/404.astro) with a 404 status.
 import Road from "../../../layouts/Road.astro";
 import { getItem, RoadLogDown } from "../../../lib/roads";
+import { loadRoadPage } from "../../../lib/road-page";
 export const prerender = false;
 const { slug } = Astro.params;
 let found: Awaited<ReturnType<typeof getItem>> = null;
@@ -13,5 +14,8 @@ try {
   throw err;
 }
 if (!found) return Astro.rewrite("/404");
+// The page loads its data here, not in the layout, so its cache header can say whether a part failed.
+const data = await loadRoadPage("tunnel", found, "lt");
+Astro.response.headers.set("Cache-Control", data.cacheControl);
 ---
-<Road lang="lt" kind="tunnel" slug={slug} found={found} />
+<Road lang="lt" kind="tunnel" slug={slug} found={found} data={data} />
