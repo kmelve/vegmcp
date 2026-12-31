@@ -79,8 +79,10 @@ const FIXTURE_TEXTS: Record<string, string> = {
 const fixtureText = (itemId: string) => FIXTURE_TEXTS[itemId] ?? FIXTURE_TEXT;
 function fixtureList(kind: Kind): RoadItem[] {
   const at = new Date(Date.now() - 3 * 3600_000).toISOString();
+  // Read 5 minutes ago, as the 15-minute history job leaves a live row; fx-16's read is two days old.
+  const seen = new Date(Date.now() - 5 * 60_000).toISOString();
   const old = new Date(Date.now() - FIXTURE_STALE_MS).toISOString();
-  return withSlugs(fixtureRows().filter((i) => i.kind === kind)).map((i) => ({ ...i, since: at, seenAt: i.itemId === "fx-16" ? old : at }));
+  return withSlugs(fixtureRows().filter((i) => i.kind === kind)).map((i) => ({ ...i, since: at, seenAt: i.itemId === "fx-16" ? old : seen }));
 }
 
 let sql: ReturnType<typeof postgres> | null | undefined;

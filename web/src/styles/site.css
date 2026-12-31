@@ -151,6 +151,8 @@ canvas.snow[data-ready] ~ * .snow-still, .hero:has(canvas.snow[data-ready]) .sno
 .hub-answer a { display: inline-flex; align-items: center; min-height: var(--tap); font-weight: 600; }
 .s-open { color: var(--open); } .s-caution, .s-convoy, .s-intermittent_closures { color: var(--warn); }
 .s-closed, .s-winter_closed { color: var(--pole); } .s-unknown, .s-stale { color: var(--muted); }
+/* "Sist kjent: …" is longer than a state word and runs to two lines in Polish: let it wrap at the row's end. */
+.board .state.s-stale { white-space: normal; text-align: end; min-width: 0; overflow-wrap: break-word; }
 /* An old status (no new data for a while and no live read): grey, never the open green, with the note right under it. */
 .road-body > section > p.stale { margin: var(--space-3) 0 0; font-weight: 600; text-wrap: pretty; overflow-wrap: break-word; }
 .board .empty { color: var(--muted); border: 0; }
