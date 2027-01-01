@@ -24,6 +24,7 @@ import { earlierDayOf } from "../../../agent/lib/message-day";
 import PassClimb from "../components/PassClimb.astro";
 import { hasClimb } from "../lib/profile";
 import ClimbGapNote from "../components/ClimbGap.astro";
+import OpensAlert from "../components/OpensAlert.astro";
 import { passClimb } from "../content/climb";
 import Translated from "../components/Translated.astro";
 import { LANGS, LOCALE, PAGE_PATH } from "../content/langs";
@@ -216,6 +217,7 @@ const jsonLd = item && {
             <p class="sub">{r.checked} {osloTime(statusAt, lang)}</p>
           </section>
           {item && kind === "pass" && <WhyClosed lang={lang} item={item} state={nowState} log={closures} />}
+          {item && kind === "pass" && <OpensAlert lang={lang} item={item} state={nowState} />}
           {crossing ? (
             <section class="cross">
               <h2>{c.h}</h2>
