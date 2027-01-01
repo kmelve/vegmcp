@@ -167,7 +167,7 @@ Answers depend on the live data, so the expected responses describe what a good 
 1. "Is Haukelifjell open right now?"
    Calls `mountain_pass_status` with `pass: "Haukelifjell"`. Says the status (for example open or convoy driving), quotes any message in Norwegian, names Statens vegvesen and the time the data was read, and shows the map.
 2. "I'm driving Oslo to Bergen on Rv7 tomorrow at 8. Anything I should know?"
-   Calls `trip_check` with `roads: ["Rv7"]` and tomorrow's departure time. Reports Hardangervidda and any tunnels or messages on Rv7 for that time, with the six-hour outlook where there is one, and shows the map.
+   Calls `trip_check` with `roads: ["Rv7"]` and tomorrow's departure time. Reports Hardangervidda and any tunnels or messages on Rv7 for that time, and shows the map. A question without a road, such as "Which way should I drive from Oslo to Bergen today?", calls it with `from: "Oslo"` and `to: "Bergen"` and gets the four ways ranked, with the pick and Statens vegvesen's risk for the next six hours.
 3. "Is Oslofjordtunnelen closed tonight?"
    Calls `tunnel_status` for Oslofjordtunnelen. Says whether it's open or closed and any planned closure in the message, with source and time.
 4. "Any road work or closures on E6 in Trøndelag?"

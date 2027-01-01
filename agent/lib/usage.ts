@@ -278,6 +278,8 @@ export function itemsOf(tool: string, input: Record<string, unknown>, result: un
     case "trip_check":
       roads();
       for (const p of r.passes ?? []) add("pass", passName(p.id) ?? p.name);
+      // from and to are never kept, so a trip between towns with no pass on it counts as a trip and no more.
+      if (!out.length) add("none", "(all)");
       break;
     case "road_messages":
       roads();

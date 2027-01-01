@@ -204,3 +204,16 @@ test("passLines takes the ends and three points of each pass's stretch from the 
   assert.equal(rows[0].points?.length, 5);
   assert.equal("points" in rows[1], false);
 });
+
+test("a pass asked for by its exact name is that pass, not one that shares a nickname", async () => {
+  const at = { lat: 62.22, lon: 9.55 };
+  const passes = w.toWebPasses([...ROWS, { id: "91192878", name: "Dovrefjell", road: "E6", status: "Åpen", notes: [] }]).map((p) => ({ ...p, ...at }));
+  datex.setCacheForTests({ fetchedAt: Date.now(), messages: w.webPassesToMessages(passes), demo: false, web: { passes } });
+  const status = async (pass: string) => (await q.passStatus({ pass })).passes.map((p) => [p.name, p.road, p.state]);
+  assert.deepEqual(await status("Hjerkinn"), [["Hjerkinn", "Fv29", "open"]]);
+  assert.deepEqual(await status("Gardli - Bygdin"), [["Gardli - Bygdin", "Fv51", "closed"]]);
+  assert.equal((await status("Kongsvoll"))[0][0], "Dovrefjell", "a nickname no pass is listed under still works");
+  const noWeather = (async () => new Response("", { status: 503 })) as typeof fetch;
+  assert.equal((await q.crossingWindow({ pass: "Hjerkinn" }, undefined, noWeather)).pass.name, "Hjerkinn");
+  assert.equal(((await q.heavyVehicles({ pass: "Hjerkinn" }, undefined, noWeather)) as { pass: { name: string } }).pass.name, "Hjerkinn");
+});
