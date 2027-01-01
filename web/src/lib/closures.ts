@@ -3,6 +3,7 @@
 // stops at 60 rows and message edits fill it fast, so this reads the log itself. When that fails or
 // is slow, the page's list is used, and the section says how far back it reaches.
 import type { LogEvent } from "../../../agent/lib/closures";
+import { sharedRead } from "./log-read";
 import { db, type RoadEvent, type RoadItem } from "./roads";
 
 export interface ClosureLog {
@@ -35,16 +36,14 @@ async function readLog(itemId: string): Promise<LogEvent[] | null> {
   const s = db();
   if (!s) return null;
   try {
-    const query = s.unsafe<{ at: Date; event: LogEvent["event"]; from_state: string | null; to_state: string; text: string | null }[]>(
+    const rows = await sharedRead(`closures ${itemId}`, async () => [...(await s.unsafe<{ at: Date; event: LogEvent["event"]; from_state: string | null; to_state: string; text: string | null }[]>(
       `select at, event, from_state, to_state, text from road_events
         where kind = 'pass' and item_id = $1
           and (event <> 'messages_changed' or to_state in ('closed', 'convoy', 'intermittent_closures'))
         order by at desc, id desc limit ${LIMIT}`,
       [itemId],
-    );
-    query.catch(() => {});
-    const rows = await Promise.race([query, new Promise<null>((r) => setTimeout(() => r(null), TIMEOUT_MS))]);
-    return rows && rows.map((r) => ({ at: new Date(r.at).toISOString(), event: r.event, fromState: r.from_state, toState: r.to_state, text: r.text }));
+    ))], TIMEOUT_MS);
+    return rows.map((r) => ({ at: new Date(r.at).toISOString(), event: r.event, fromState: r.from_state, toState: r.to_state, text: r.text }));
   } catch (err) {
     console.error("closures: couldn't read road_events", err instanceof Error ? err.message : err);
     return null;
