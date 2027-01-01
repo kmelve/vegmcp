@@ -3,6 +3,7 @@
 // Without DATABASE_URL (local dev, or before the log has run) every lookup comes back empty.
 
 import postgres from "postgres";
+import { sharedRead } from "./log-read";
 import { LANGS, LOCALE, PAGE_PATH, type Lang } from "../content/langs";
 
 export type Kind = "pass" | "tunnel";
@@ -86,10 +87,11 @@ function fixtureList(kind: Kind): RoadItem[] {
 }
 
 let sql: ReturnType<typeof postgres> | null | undefined;
+/** The pages' reads of the log go through sharedRead (log-read.ts), so a crowd of readers can't fill these few connections. */
 export function db() {
   if (sql === undefined) {
     const url = process.env.DATABASE_URL;
-    sql = url ? postgres(url, { max: 1, prepare: false, idle_timeout: 5, connect_timeout: 5 }) : null;
+    sql = url ? postgres(url, { max: 4, prepare: false, idle_timeout: 5, connect_timeout: 5 }) : null;
   }
   return sql;
 }
@@ -126,17 +128,18 @@ export async function listItems(kind: Kind): Promise<RoadItem[]> {
   }
 }
 
+/** How long a page waits for the list it can't do without, before it answers 503, and for its events, which it can. */
+const ITEMS_WAIT_MS = 8000;
+const EVENTS_WAIT_MS = 4000;
+
 /** Like listItems, but throws RoadLogDown when road_state can't be read. */
 async function readItems(kind: Kind): Promise<RoadItem[]> {
   if (FIXTURES) return fixtureList(kind);
   const s = db();
   if (!s) return [];
   try {
-    const rows = await s.unsafe<Row[]>(
-      // select * so the page still works before the history job has added the lat and lon columns.
-      "select * from road_state where kind = $1 order by name",
-      [kind],
-    );
+    // select * so the page still works before the history job has added the lat and lon columns.
+    const rows = await sharedRead(`items ${kind}`, async () => [...(await s.unsafe<Row[]>("select * from road_state where kind = $1 order by name", [kind]))], ITEMS_WAIT_MS);
     return withSlugs(rows).map((r) => ({
       kind: r.kind,
       itemId: r.item_id,
@@ -172,10 +175,10 @@ export async function getItem(kind: Kind, slug: string): Promise<{ item: RoadIte
   const s = db();
   if (!item || !s) return null;
   try {
-    const rows = await s.unsafe<{ at: Date; event: RoadEvent["event"]; from_state: string | null; to_state: string; text: string | null }[]>(
+    const rows = await sharedRead(`events ${kind} ${item.itemId}`, async () => [...(await s.unsafe<{ at: Date; event: RoadEvent["event"]; from_state: string | null; to_state: string; text: string | null }[]>(
       "select at, event, from_state, to_state, text from road_events where kind = $1 and item_id = $2 order by at desc, id desc limit 60",
       [kind, item.itemId],
-    );
+    ))], EVENTS_WAIT_MS);
     return { item, events: rows.map((r) => ({ at: new Date(r.at).toISOString(), event: r.event, fromState: r.from_state, toState: r.to_state, text: r.text })) };
   } catch (err) {
     console.error("road pages: couldn't read road_events", err instanceof Error ? err.message : err);

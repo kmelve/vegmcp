@@ -8,6 +8,7 @@
 // - Further ahead: how much of the time this pass has been open, in convoy and closed since our
 //   log first saw it. A gap in the log (the database was paused on 23 to 24 December 2026) counts
 //   as the state before it.
+import { sharedRead } from "./log-read";
 import { db } from "./roads";
 
 export type Band = 0 | 1 | 2 | 3;
@@ -62,17 +63,16 @@ export function trackFor(rows: TrackRow[], closure: number | undefined): TrackRo
 
 const FIXTURES = process.env.VEGMCP_WEB_FIXTURES === "1" && !process.env.DATABASE_URL;
 const TRACK_TTL_MS = 60 * 60_000;
-const TRACK_TIMEOUT_MS = 2500;
-let trackCache: { at: number; rows: TrackRow[] } | null = null;
+/** The page doesn't wait long for either: without an answer in time it leaves that part out. */
+const TIMEOUT_MS = 2500;
 
 /** The track record over every pass, kept for an hour in this function instance. Empty when the log can't be read. */
 export async function trackRecord(): Promise<TrackRow[]> {
   if (FIXTURES) return [{ band: 0, hours: 9000, closed: 45 }, { band: 1, hours: 400, closed: 36 }, { band: 2, hours: 120, closed: 31 }, { band: 3, hours: 30, closed: 19 }];
-  if (trackCache && Date.now() - trackCache.at < TRACK_TTL_MS) return trackCache.rows;
   const s = db();
   if (!s) return [];
   try {
-    const query = s.unsafe<{ band: number; hours: string | number; closed: string | number }[]>(
+    const rows = await sharedRead("track record", async () => [...(await s.unsafe<{ band: number; hours: string | number; closed: string | number }[]>(
       `with closings as materialized (
          select item_id, started_at from state_periods
           where kind = 'pass' and start_known and state in ('closed', 'intermittent_closures')
@@ -86,14 +86,8 @@ export async function trackRecord(): Promise<TrackRow[]> {
             and f.state not in ('closed', 'winter_closed', 'intermittent_closures')
             and f.at < now() - interval '6 hours'
        ) x group by band`,
-    );
-    query.catch(() => {});
-    // The page doesn't wait long for it: without an answer in time it leaves the track record out.
-    const rows = await Promise.race([query, new Promise<null>((r) => setTimeout(() => r(null), TRACK_TIMEOUT_MS))]);
-    if (!rows) return [];
-    const out = rows.map((r) => ({ band: Number(r.band) as Band, hours: Number(r.hours), closed: Number(r.closed) }));
-    trackCache = { at: Date.now(), rows: out };
-    return out;
+    ))], TIMEOUT_MS, TRACK_TTL_MS);
+    return rows.map((r) => ({ band: Number(r.band) as Band, hours: Number(r.hours), closed: Number(r.closed) }));
   } catch (err) {
     console.error("closure odds: couldn't read forecast_samples", err instanceof Error ? err.message : err);
     return [];
@@ -106,7 +100,7 @@ export async function timeShare(itemId: string): Promise<TimeShare | null> {
   const s = db();
   if (!s) return null;
   try {
-    const rows = await s.unsafe<{ state: string; hours: string | number; since: Date }[]>(
+    const rows = await sharedRead(`share ${itemId}`, async () => [...(await s.unsafe<{ state: string; hours: string | number; since: Date }[]>(
       `select state,
               sum(extract(epoch from coalesce(ended_at, now()) - started_at)) / 3600 as hours,
               min(min(started_at)) over () as since
@@ -114,7 +108,7 @@ export async function timeShare(itemId: string): Promise<TimeShare | null> {
         where kind = 'pass' and item_id = $1 and state <> 'gone'
         group by state`,
       [itemId],
-    );
+    ))], TIMEOUT_MS);
     if (!rows.length) return null;
     return shareFrom(Object.fromEntries(rows.map((r) => [r.state, Number(r.hours)])), new Date(rows[0].since).toISOString());
   } catch (err) {
