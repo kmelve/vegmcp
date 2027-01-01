@@ -33,7 +33,7 @@ export const about: Record<Lang, About> = {
         ],
         list: [
           ["mountain_pass_status", "Status for de rundt 90 fjellovergangene Statens vegvesen viser: åpen, kolonnekjøring, stengt i perioder, stengt eller vinterstengt. For mange også Statens vegvesens varsel for de neste seks timene. Spør du om én fjellovergang som er stengt eller har kolonnekjøring, får du også årsaken fra meldingen og det Statens vegvesen skriver om åpning."],
-          ["trip_check", "Sjekker vegene på en planlagt tur for tidsrommet du kjører, med fjelloverganger og tunneler på ruten."],
+          ["trip_check", "Sjekker en planlagt tur for tidsrommet du kjører, med fjelloverganger og tunneler på ruten. Mellom Oslo og Bergen, Trondheim, Haugesund eller Karmøy, og mellom Bergen og Sogndal, setter den også vegene over fjellet i rekkefølge etter vegstatus og Statens vegvesens risiko for de neste seks timene, ikke etter kjøretid."],
           ["tunnel_status", "Status for tunnelene [vegvesen.no](https://www.vegvesen.no/trafikk/) viser, rundt 40, blant dem Oslofjordtunnelen."],
           ["road_messages", "Trafikkmeldinger etter vegnummer, type, tid eller område: stenginger, vegarbeid, ras og ulykker."],
           ["list_mountain_passes", "Fjellovergangene vegmcp følger, med vegnummer og område."],
@@ -118,7 +118,7 @@ export const about: Record<Lang, About> = {
         ],
         list: [
           ["mountain_pass_status", "Status for the roughly 90 mountain passes Statens vegvesen lists: open, convoy driving, closed at times, closed or closed for the winter. For many, also Statens vegvesen's forecast for the next six hours. Ask about one pass that is closed or in convoy, and you also get the reason from the message and what Statens vegvesen writes about opening."],
-          ["trip_check", "Checks the roads on a planned trip for the hours you drive, with the passes and tunnels on the route."],
+          ["trip_check", "Checks a planned trip for the hours you drive, with the passes and tunnels on the route. Between Oslo and Bergen, Trondheim, Haugesund or Karmøy, and between Bergen and Sogndal, it also ranks the ways over the mountains by road status and Statens vegvesen's risk for the next six hours, not by driving time."],
           ["tunnel_status", "Status for the tunnels [vegvesen.no](https://www.vegvesen.no/trafikk/) shows, about 40, Oslofjordtunnelen among them."],
           ["road_messages", "Traffic messages by road number, type, time or area: closures, roadworks, slides and accidents."],
           ["list_mountain_passes", "The passes vegmcp tracks, with road number and region."],
@@ -203,7 +203,7 @@ export const about: Record<Lang, About> = {
         ],
         list: [
           ["mountain_pass_status", "Stan około 90 przełęczy, które podaje Statens vegvesen: otwarta, jazda w kolumnie, okresowo zamknięta, zamknięta lub zamknięta na zimę. Dla wielu z nich także prognoza Statens vegvesen na następne sześć godzin. Gdy pytasz o jedną przełęcz, która jest zamknięta lub ma jazdę w konwoju, dostajesz też powód z komunikatu i to, co Statens vegvesen pisze o otwarciu."],
-          ["trip_check", "Sprawdza drogi na planowanej trasie w godzinach jazdy, razem z przełęczami i tunelami po drodze."],
+          ["trip_check", "Sprawdza planowaną trasę w godzinach jazdy, razem z przełęczami i tunelami po drodze. Między Oslo a Bergen, Trondheim, Haugesund lub Karmøy oraz między Bergen a Sogndal ustawia też drogi przez góry w kolejności według stanu drogi i ryzyka podawanego przez Statens vegvesen na najbliższe sześć godzin, a nie według czasu jazdy."],
           ["tunnel_status", "Stan tuneli, które pokazuje [vegvesen.no](https://www.vegvesen.no/trafikk/), około 40, w tym Oslofjordtunnelen."],
           ["road_messages", "Komunikaty drogowe według numeru drogi, rodzaju, czasu lub obszaru: zamknięcia, roboty drogowe, osuwiska i wypadki."],
           ["list_mountain_passes", "Przełęcze, które śledzi vegmcp, z numerem drogi i regionem."],
@@ -288,7 +288,7 @@ export const about: Record<Lang, About> = {
         ],
         list: [
           ["mountain_pass_status", "Maždaug 90 kalnų perėjų, kurias skelbia Statens vegvesen, būklė: atvira, važiavimas kolona, kartais uždaroma, uždaryta arba uždaryta žiemai. Daugeliui jų taip pat Statens vegvesen prognozė ateinančioms šešioms valandoms. Paklausus apie vieną uždarytą perėją arba perėją, kurioje važiuojama kolona, pateikiama ir priežastis iš pranešimo bei tai, ką Statens vegvesen rašo apie atidarymą."],
-          ["trip_check", "Patikrina planuojamos kelionės kelius tomis valandomis, kai važiuosite, kartu su perėjomis ir tuneliais maršrute."],
+          ["trip_check", "Patikrina planuojamą kelionę tomis valandomis, kai važiuosite, kartu su perėjomis ir tuneliais maršrute. Tarp Oslo ir Bergen, Trondheim, Haugesund arba Karmøy, taip pat tarp Bergen ir Sogndal, ji dar surikiuoja kelius per kalnus pagal kelio būklę ir Statens vegvesen riziką artimiausioms šešioms valandoms, o ne pagal važiavimo laiką."],
           ["tunnel_status", "Tunelių, kuriuos rodo [vegvesen.no](https://www.vegvesen.no/trafikk/), būklė: jų apie 40, tarp jų Oslofjordtunnelen."],
           ["road_messages", "Eismo pranešimai pagal kelio numerį, tipą, laiką ar vietovę: uždarymai, kelio darbai, nuošliaužos ir avarijos."],
           ["list_mountain_passes", "Perėjos, kurias stebi vegmcp, su kelio numeriu ir regionu."],

@@ -5,6 +5,10 @@ import { minDistanceKm, type LatLon } from "./geo";
 import { causeFields } from "./closures";
 import { findPass, PASSES, type MountainPass } from "./passes";
 import { normaliseRoad } from "./roads";
+import { findPlace, PLACES } from "./places";
+import { onTheWay, roadsOn, routeBetween } from "./trip-routes";
+import { rankWays, RISK_HOURS, type Ranking, type RankWay } from "./rank-ways";
+import { couldStop, listedOnly, mergeNotices } from "./trip-messages";
 import { activeAt, activeDuring, effectRank, type Effect, type RoadMessage } from "./situations";
 import { dayNote } from "./message-day";
 import { joinNotes, WEB_ATTRIBUTION, WEB_PILOT_NOTE, type WebPass, type WebTunnel } from "./web-source";
@@ -479,61 +483,219 @@ export async function roadMessages(
   };
 }
 
-export async function tripCheck(input: { roads: string[]; departure?: string; arrival?: string }, signal?: AbortSignal) {
-  const snap = await getMessages(signal);
-  const from = parseTime(input.departure, new Date());
-  const to = parseTime(input.arrival, new Date(from.getTime() + 8 * 3600_000));
-  if (to < from) throw new InputError("Arrival is before departure.");
-  const roads = input.roads.map((r) => {
+/** A pass or tunnel name as we compare it: lower case, without the part in brackets. */
+const bareName = (n: string) => n.replace(/ \(.*\)$/, "").toLowerCase();
+/** The row for a name on a road, else the only thing with that name. */
+const rowFor = <T extends { name: string; road: string }>(rows: T[], name: string, road: string): T | undefined =>
+  rows.find((r) => bareName(r.name) === name.toLowerCase() && r.road === road) ?? rows.find((r) => bareName(r.name) === name.toLowerCase());
+
+/** What the ranking needs of a pass or tunnel row in trip_check's answer. */
+interface TripRow { name: string; road: string; state: string; messages?: string[] | { text: string }[]; closesDuringTrip?: { effect: string } }
+
+/** What trip_check says about which way to take, in one line. It never says a road is safe. */
+function pickLine(r: Ranking, names: string[]): string {
+  const row = (i: number) => r.ways.find((w) => w.index === i)!;
+  const risk = (i: number) => {
+    const k = row(i).risk;
+    return k ? `${k.closure}% for a closure${k.convoy != null ? ` and ${k.convoy}% for convoy driving` : ""}` : "";
+  };
+  const state = (i: number) => row(i).state.replaceAll("_", " ");
+  const [a, b] = r.about;
+  const both = r.about.map((i) => names[i]).join(", ");
+  const known = r.someUnknown ? " of the ways with a known status" : "";
+  const warning = (i: number) => (row(i).possibly ? ` Statens vegvesen says it may ${row(i).possibly === "closed" ? "close" : "get convoy driving"}.` : "");
+  const closing = (i: number) => {
+    const c = row(i).reasons.find((x) => x.code === "planned_closure");
+    return c && "name" in c ? ` But ${c.name} has a planned closure during the trip.` : "";
+  };
+  switch (r.basis) {
+    case "risk":
+      return `${names[a]} (${state(a)}) has the lowest risk${r.someWithoutRisk ? " of the ways Statens vegvesen gives a risk for" : known} right now: ${risk(a)} in the next ${RISK_HOURS} hours.`;
+    case "status":
+      return `${names[a]} has the best road status${r.someClosing ? " of the ways without a planned closure during the trip" : known} right now: ${state(a)}.${risk(a) ? ` Its risk is ${risk(a)} in the next ${RISK_HOURS} hours.` : ""}${warning(a)}${closing(a)}`;
+    case "only":
+      return `${names[a]} (${state(a)}) is the only one${known || " of the ways"} that isn't closed right now.${risk(a) ? ` Its risk is ${risk(a)} in the next ${RISK_HOURS} hours.` : ""}${warning(a)}${closing(a)}`;
+    case "equal":
+      return `No pick: ${both} have about the same risk right now: ${r.about.map((i) => `${names[i]} (${state(i)}) ${risk(i)}`).join("; ")}, in the next ${RISK_HOURS} hours.`;
+    case "mixed":
+      return `No clear pick: ${names[a]} (${state(a)}) has ${risk(a)}, and ${names[b]} (${state(b)}) has ${risk(b)} in the next ${RISK_HOURS} hours.`;
+    case "no_risk":
+      return `No pick: Statens vegvesen doesn't give a risk in percent for all of ${both}, so they can't be compared.${r.about.map((i) => (row(i).possibly ? ` It says ${names[i]} may ${row(i).possibly === "closed" ? "close" : "get convoy driving"}.` : "")).join("")}`;
+    case "all_closed":
+      return "No pick: every way is closed right now.";
+    case "later":
+      return `No pick: the departure is more than ${RISK_HOURS} hours away, and Statens vegvesen's risk covers only the next ${RISK_HOURS} hours. The ways are in order by their status now. Check again closer to leaving.`;
+    default:
+      return "No pick: the status of the ways that aren't closed is unknown right now.";
+  }
+}
+const RANKING_NOTE = `Open roads come first, with or without a warning, and the one with the lowest risk leads. A closure risk counts twice as much as a convoy risk, and a warning adds a little, more when it is about weather, a slide, an accident or a stopped vehicle. Roads with convoy driving or closures now come after. It is not by driving time or distance, which vegmcp doesn't know. The risk covers only the next ${RISK_HOURS} hours. A low risk doesn't mean a road is safe.`;
+
+/** The places in a trip_check question. With no roads to fall back on, a place we don't know is an input error. */
+function tripPlaces(input: { from?: string; to?: string }, hasRoads: boolean) {
+  const [fromName, toName] = [input.from?.trim(), input.to?.trim()];
+  if (!fromName && !toName) {
+    if (!hasRoads) throw new InputError("Give the places the trip goes between (from and to), or the roads it uses.");
+    return null;
+  }
+  if (!fromName || !toName) throw new InputError("Give both from and to, or leave both out and give the roads.");
+  const from = findPlace(fromName);
+  const to = findPlace(toName);
+  if (from && to) {
+    if (from.id === to.id) throw new InputError("from and to are the same place.");
+    return { from, to, unknown: [] };
+  }
+  const unknown = [...(from ? [] : [fromName]), ...(to ? [] : [toName])];
+  if (!hasRoads) throw new InputError(`No coordinates for ${unknown.map((u) => `"${u}"`).join(" or ")}. Give the roads the trip uses instead, or two of these places: ${PLACES.map((p) => p.name).join(", ")}.`);
+  return { from, to, unknown };
+}
+
+export async function tripCheck(input: { roads?: string[]; from?: string; to?: string; departure?: string; arrival?: string }, signal?: AbortSignal) {
+  const given = (input.roads ?? []).map((r) => {
     const n = normaliseRoad(r);
     if (!n) throw new InputError(`Could not read the road "${r}". Use forms like E16, Rv7 or Fv55.`);
     return n;
   });
-  const window = snap.messages.filter((m) => activeDuring(m, from, to));
-  const onRoute = window.filter((m) => m.roads.some((r) => roads.includes(r)));
+  const places = tripPlaces(input, given.length > 0);
+  const between = places?.from && places.to ? { from: places.from, to: places.to } : null;
+  const route = between ? routeBetween(between.from, between.to) : null;
+  const snap = await getMessages(signal);
+  const from = parseTime(input.departure, new Date());
+  const to = parseTime(input.arrival, new Date(from.getTime() + 8 * 3600_000));
+  if (to < from) throw new InputError("Arrival is before departure.");
+  // The roads looked at: a known route's own, else the ones given. None given means every road in the area.
+  const roads = route ? roadsOn(route) : given;
+  const onRoads = (r: string) => !roads.length || roads.includes(r);
+  /** Between the two places. A thing with no known place counts only when its road was given or is on the route. */
+  const inArea = (points: LatLon[]) => !between || (points.length ? points.some((p) => onTheWay(between.from, between.to, p)) : roads.length > 0);
+  const keepPass = (v: { name: string; road: string; lat?: number; lon?: number }) =>
+    route
+      ? route.ways.some((w) => w.pass && bareName(v.name) === w.pass.toLowerCase() && v.road === w.road)
+      : onRoads(v.road) && inArea(placeOf(v));
+  const keepTunnel = (v: { name: string; road: string; lat?: number; lon?: number }) =>
+    route
+      ? route.ways.some((w) => w.tunnels?.some((t) => bareName(v.name) === t.name.toLowerCase() && v.road === t.road))
+      : onRoads(v.road) && inArea(v.lat != null && v.lon != null ? [{ lat: v.lat, lon: v.lon }] : []);
   const datex = datexOnly(snap);
   const tripMs = Math.max(0, to.getTime() - from.getTime());
   /** A planned closure that starts after departure and before arrival, as a field and a summary line. */
   const during = (next: Planned | undefined) =>
     next ? { closesDuringTrip: { ...nextClosureOut(next, from), line: `${plannedLine(next, from)} That is during this trip.` } } : {};
+  const views = snap.web ? passViews(snap, from).filter(keepPass) : [];
+  const window = snap.messages.filter((m) => activeDuring(m, from, to));
+  const onRoute = mergeNotices(
+    window.filter((m) => {
+      if (!(roads.length ? m.roads.some((r) => roads.includes(r)) : m.roads.some((r) => /^(E|Rv)\d/.test(r)))) return false;
+      // A pass's own status row has no place: it goes with its pass.
+      if (between && m.recordType === "webPassStatus") return views.some((v) => v.name === m.locationText && m.roads.includes(v.road));
+      return inArea(m.points);
+    }),
+  );
   const passes = snap.web
-    ? passViews(snap, from)
-        .filter((v) => roads.includes(v.road))
-        .map((v) => {
-          const row = snap.web!.passes.find((w) => webPassId(w) === v.id);
-          const next = row && v.state !== "closed" && v.state !== "winter_closed" ? passNextClosure(row, datex, from, tripMs) : undefined;
-          return { id: v.id, name: v.name, road: v.road, state: v.state, summary: v.summary, messages: v.messages.map((m) => m.text), page: v.page, lat: v.lat, lon: v.lon, ...during(next) };
-        })
-    : PASSES.filter((p) => roads.includes(p.road)).map((p) => {
-        const ms = messagesForPass(p, onRoute);
+    ? views.map((v) => {
+        const row = snap.web!.passes.find((w) => webPassId(w) === v.id);
+        const next = row && v.state !== "closed" && v.state !== "winter_closed" ? passNextClosure(row, datex, from, tripMs) : undefined;
+        return { id: v.id, name: v.name, road: v.road, state: v.state, summary: v.summary, messages: v.messages.map((m) => m.text), page: v.page, lat: v.lat, lon: v.lon, ...during(next) };
+      })
+    : PASSES.filter((p) => keepPass({ name: p.name, road: p.road, ...p.point })).map((p) => {
+        const ms = messagesForPass(p, window.filter((m) => m.roads.includes(p.road)));
         const state = stateFrom(ms);
         return { name: p.name, road: p.road, state, summary: STATE_TEXT[state] };
       });
   // Tunnels as they are at departure, with DATEX closures on top and a planned closure that starts on the way.
   const tunnels = snap.web?.tunnels
     ? tunnelAnswerViews(snap.web, datex, from, tripMs)
-        .filter((t) => roads.includes(t.road))
+        .filter(keepTunnel)
         .map(({ nextClosure, ...t }) => ({ ...t, ...(nextClosure ? { closesDuringTrip: { ...nextClosure, line: `${nextClosure.line} That is during this trip.` } } : {}) }))
     : undefined;
-  const blocking = onRoute.filter((m) => ["closed", "winter_closed", "convoy", "intermittent_closures", "obstruction"].includes(m.effect));
+  const blocking = onRoute.filter(couldStop);
+  const aside = onRoute.filter(listedOnly).length;
   const closesOnTheWay = [...passes, ...(tunnels ?? [])].filter((x) => "closesDuringTrip" in x && x.closesDuringTrip).map((x) => x.name);
-  const onTheWay = closesOnTheWay.length ? ` Planned closures start during the trip at: ${closesOnTheWay.join(", ")}.` : "";
+  const onTheWayLine = closesOnTheWay.length ? ` Planned closures start during the trip at: ${closesOnTheWay.join(", ")}.` : "";
+  const asideLine = aside ? ` ${aside} more ${aside === 1 ? "notice is" : "notices are"} about ramps or animals: listed, not counted.` : "";
   // What this check couldn't see: a "no closures" verdict must not read as "all clear" for those.
   const noTunnels = !!snap.web && !snap.web.tunnels;
   const missing = snap.web?.pilotPassesMissing;
-  const missingHere = missing?.passes.filter((p) => roads.includes(p.road)) ?? [];
+  const missingHere = missing?.passes.filter((p) => (route ? keepPass(p) : onRoads(p.road) && inArea(placeOf(p)))) ?? [];
+  const passRows: TripRow[] = passes;
+  const tunnelRows: TripRow[] = tunnels ?? [];
+  // A route's passes and tunnels that no source lists right now: we know they are on the way, so say so.
+  const unlisted = route
+    ? route.ways.flatMap((w) => [
+        ...(w.pass && !rowFor(passRows, w.pass, w.road) && !missingHere.some((p) => bareName(p.name) === w.pass!.toLowerCase()) ? [`${w.pass} (${w.road})`] : []),
+        ...(noTunnels ? [] : (w.tunnels ?? []).filter((t) => !rowFor(tunnelRows, t.name, t.road)).map((t) => `${t.name} (${t.road})`)),
+      ])
+    : [];
   const gaps = [
     ...(noTunnels ? ["tunnels on these roads"] : []),
     ...missingHere.map((p) => `${p.name} (${p.road})`),
-    ...(missing?.reason === "unread" ? ["passes that only vegvesen.no lists"] : []),
+    ...new Set(unlisted),
+    ...(missing?.reason === "unread" && !route ? ["passes that only vegvesen.no lists"] : []),
   ];
   const notChecked = gaps.length ? ` Not checked: ${gaps.join(", ")}, because their source isn't available right now. Their status is unknown, not open.` : "";
+  const ranked = route
+    ? (() => {
+        const names = route.ways.map((w) => (w.pass ? `${w.road} ${w.pass}` : `${w.road} (${(w.tunnels ?? []).map((t) => t.name).join(", ")})`));
+        const parts = route.ways.map((w) => {
+          const pass = w.pass ? rowFor(passRows, w.pass, w.road) : undefined;
+          const forecast = w.pass ? rowFor(views, w.pass, w.road)?.forecast : undefined;
+          const own = (w.tunnels ?? []).map((t) => ({ ...t, row: rowFor(tunnelRows, t.name, t.road) }));
+          const closing = [pass, ...own.map((t) => t.row)].find((x) => ["closed", "winter_closed"].includes(x?.closesDuringTrip?.effect ?? ""));
+          const rank: RankWay = {
+            state: w.pass ? pass?.state ?? "unknown" : null,
+            risk: forecast ? { closure: forecast.closureRiskPercent, convoy: forecast.convoyRiskPercent } : null,
+            ...(forecast?.possibly ? { possibly: forecast.possibly } : {}),
+            notices: [pass, ...own.map((t) => t.row)].flatMap((x) => (x?.state === "caution" ? (x.messages ?? []).map((m) => (typeof m === "string" ? m : m.text)) : [])),
+            tunnels: own.map((t) => ({ name: t.name, state: t.row?.state ?? "unknown" })),
+            ...(closing ? { closesSoon: closing.name } : {}),
+          };
+          return { w, rank, own };
+        });
+        const ranking = rankWays(parts.map((p) => p.rank), { now: Date.now(), departure: from.getTime() });
+        const line = pickLine(ranking, names);
+        return {
+          line,
+          fields: {
+            route: route.slug,
+            pick: ranking.pick == null ? null : names[ranking.pick],
+            pickBasis: ranking.basis,
+            pickLine: line,
+            riskHours: RISK_HOURS,
+            rankingNote: RANKING_NOTE,
+            ways: ranking.ways.map(({ index, state, risk, reasons }, i) => ({
+              rank: i + 1,
+              way: names[index],
+              road: parts[index].w.road,
+              ...(parts[index].w.pass ? { pass: parts[index].w.pass } : {}),
+              state,
+              ...(risk ? { closureRiskPercent: risk.closure, ...(risk.convoy != null ? { convoyRiskPercent: risk.convoy } : {}) } : {}),
+              tunnels: parts[index].rank.tunnels,
+              reasons,
+            })),
+          },
+        };
+      })()
+    : null;
+  const area = between ? `between ${between.from.name} and ${between.to.name}` : "";
+  const where = between && !route && !roads.length ? `on E and Rv roads ${area}` : "on these roads";
+  const scopeNote = route
+    ? `Covers the ways over the mountains ${area} that vegmcp knows, with their passes and tunnels, and messages on those roads ${area}.${given.length ? " All the ways are here, not only the roads you gave." : ""}`
+    : between
+      ? `Covers ${roads.length ? `the roads ${roads.join(", ")}` : "passes and tunnels on every road, and messages on E and Rv roads,"} in the area ${area}.${roads.length ? "" : " The trip may not use all of them: give the roads too to narrow it. Anything without a known place is left out."}`
+      : `Covers these road numbers in all of Norway, so it can include places far from the trip.${places?.unknown.length ? ` No coordinates for ${places.unknown.join(" or ")}, so from and to weren't used.` : " Give from and to to narrow it to the trip."}`;
   return {
     window: { from: from.toISOString(), to: to.toISOString() },
+    ...(between ? { from: between.from.name, to: between.to.name } : {}),
     roads,
-    verdict: (blocking.length
-      ? `${blocking.length} message(s) could stop or delay the trip. Check them before you leave.${onTheWay}`
-      : `No closures or convoy driving reported on these roads for this window.${onTheWay}`) + notChecked,
+    verdict:
+      (ranked ? `${ranked.line} ` : "") +
+      (blocking.length
+        ? `${blocking.length} ${blocking.length === 1 ? "message" : "messages"} ${where} could stop or delay the trip. Check ${blocking.length === 1 ? "it" : "them"} before you leave.${onTheWayLine}`
+        : `No closures or convoy driving reported ${where} for this window.${onTheWayLine}`) +
+      asideLine +
+      notChecked,
+    scopeNote,
+    ...(ranked ? ranked.fields : {}),
     ...(gaps.length ? { notChecked: gaps } : {}),
     passes: [...passes, ...missingHere.map((p) => ({ id: `vegvesen-${p.id}`, name: p.name, road: p.road, state: "unknown" as const, summary: unknownPassSummary(p.name, missing!), messages: [] }))],
     ...(noTunnels ? { tunnelsUnavailable: TUNNELS_UNAVAILABLE_NOTE } : {}),
@@ -541,11 +703,18 @@ export async function tripCheck(input: { roads: string[]; departure?: string; ar
     ...(tunnels && snap.web?.tunnelsFallback?.statusUnknown
       ? { tunnelsStatusUnknown: true, tunnelsNote: tunnelUnknownNote(snap.web.tunnelsFetchedAt ?? snap.fetchedAt, tunnels.filter((t) => t.state !== "unknown").length, from.getTime()) }
       : {}),
-    messages: onRoute.sort((a, b) => effectRank(a.effect) - effectRank(b.effect)).slice(0, 40).map(out),
+    messages: onRoute.sort((a, b) => Number(couldStop(b)) - Number(couldStop(a)) || effectRank(a.effect) - effectRank(b.effect)).slice(0, 40).map(out),
     plannedNote: PLANNED_NOTE,
     note: "Messages describe reported conditions, not forecasts. Closures and convoys can start at short notice.",
     ...meta(snap),
   };
+}
+
+/** Where a pass is: its own place, else the curated point for the same pass. */
+function placeOf(p: { name: string; road: string; lat?: number; lon?: number }): LatLon[] {
+  if (p.lat != null && p.lon != null) return [{ lat: p.lat, lon: p.lon }];
+  const c = PASSES.find((x) => x.road === p.road && bareName(x.name) === bareName(p.name));
+  return c ? [c.point] : [];
 }
 
 /** A pilot pass keeps the curated id (e.g. "hardangervidda") when it is the same pass, so ids stay stable. */
