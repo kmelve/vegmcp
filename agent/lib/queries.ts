@@ -363,6 +363,19 @@ function stateFromWeb(p: { effect: Effect | null }): PassState {
   }
 }
 
+/**
+ * The curated pass a query means, by name or nickname. A pass Vegvesen lists under exactly that
+ * name comes first: Hjerkinn is a pass of its own on Fv29, though people also say it for Dovrefjell.
+ */
+function curatedPass(snap: Snapshot, query: string) {
+  const q = query.trim().toLowerCase();
+  const p = findPass(q);
+  if (!p || p.id === q || p.name.toLowerCase() === q) return p;
+  const listed = snap.web?.passes.find((w) => w.name.toLowerCase() === q);
+  if (listed) return webPassId(listed) === p.id ? p : undefined;
+  return snap.web?.pilotPassesMissing?.passes.some((w) => w.name.toLowerCase() === q) ? undefined : p;
+}
+
 /** Pilot source only: the page lists about 100 passes, more than the curated list. */
 function findWebPass(snap: Snapshot, query: string): WebPass | undefined {
   const q = query.trim().toLowerCase();
@@ -392,7 +405,7 @@ export async function passStatus(input: { pass?: string; at?: string }, signal?:
   }
   let passes = PASSES;
   if (input.pass) {
-    const p = findPass(input.pass);
+    const p = curatedPass(snap, input.pass);
     if (!p) {
       const w = findWebPass(snap, input.pass);
       if (w) {
@@ -995,7 +1008,7 @@ export async function crossingWindow(
   const now = new Date();
   const views = passViews(snap, now);
   const q = input.pass.trim().toLowerCase();
-  const curated = findPass(q);
+  const curated = curatedPass(snap, q);
   const view =
     views.find((v) => v.id === (curated?.id ?? q)) ??
     views.find((v) => v.name.toLowerCase() === q) ??
@@ -1087,7 +1100,7 @@ export async function heavyVehicles(
   const snap = await getMessages(signal);
   const views = passViews(snap, new Date());
   const q = input.pass.trim().toLowerCase();
-  const curated = findPass(q);
+  const curated = curatedPass(snap, q);
   const view =
     views.find((v) => v.id === (curated?.id ?? q)) ??
     views.find((v) => v.name.toLowerCase() === q) ??
@@ -1191,7 +1204,7 @@ export async function passProfile(input: { pass: string }, signal?: AbortSignal,
   const snap = await getMessages(signal);
   const views = passViews(snap, new Date());
   const q = input.pass.trim().toLowerCase();
-  const curated = findPass(q);
+  const curated = curatedPass(snap, q);
   const view =
     views.find((v) => v.id === (curated?.id ?? q)) ??
     views.find((v) => v.name.toLowerCase() === q) ??
